@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Highlight</title>
+    <script src="clock.js"></script>
+    <script src="../../test/chrome-stub.js"></script>
+  </head>
+  <body>
+    <!-- The toolbar popup (?ui=popup) or the library in the side panel (?ui=panel), as
+         the promo video shows them. Like test/preview.html, it loads the real page's
+         HTML and scripts on top of test/chrome-stub.js; messages for "the tab" go to the
+         article in the stage (store/video/promo.html). -->
+    <script>
+      (async () => {
+        const stage = parent.__promo;
+        const ui = new URLSearchParams(location.search).get('ui') || 'popup';
+        window.__hlTabSend = (msg) => stage.sendToTab(msg);
+        window.close = () => stage.closePopup();
+        chrome.sidePanel.open = async () => stage.openPanel();
+
+        const pageUrl = new URL(ui === 'popup' ? '../../popup/popup.html' : '../../library/library.html', location.href);
+        const fresh = (href) => {
+          const url = new URL(href, pageUrl);
+          url.searchParams.set('t', Date.now());
+          return url.href;
+        };
+        const doc = new DOMParser().parseFromString(await (await fetch(fresh(pageUrl))).text(), 'text/html');
+        // Relative links in the page's HTML (like its logo) are relative to the page.
+        const base = document.createElement('base');
+        base.href = pageUrl.href;
+        document.head.prepend(base);
+        await Promise.all(
+          [...doc.querySelectorAll('link[rel=stylesheet]')].map(
+            (link) =>
+              new Promise((resolve) => {
+                const el = document.createElement('link');
+                el.rel = 'stylesheet';
+                el.href = fresh(link.getAttribute('href'));
+                el.onload = el.onerror = resolve;
+                document.head.append(el);
+              })
+          )
+        );
+        const scripts = [...doc.querySelectorAll('script[src]')].map((s) => fresh(s.getAttribute('src')));
+        doc.querySelectorAll('script').forEach((s) => s.remove());
+        document.body.insertAdjacentHTML('afterbegin', doc.body.innerHTML);
+        for (const src of scripts) {
+          await new Promise((resolve) => {
+            const s = document.createElement('script');
+            s.src = src;
+            s.onload = resolve;
+            document.body.append(s);
+          });
+        }
+        window.__uiLoaded = true;
+      })();
+    </script>
+  </body>
+</html>

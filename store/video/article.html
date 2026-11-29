@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The quiet art of reading slowly</title>
+    <script src="clock.js"></script>
+    <style>
+      html { background: #fbfaf7; }
+      body { margin: 0; color: #2b2b2b; font: 19px/1.7 Georgia, 'Times New Roman', serif; }
+      .site { display: flex; align-items: center; gap: 10px; padding: 14px 32px; border-bottom: 1px solid #e7e3da; font: 600 15px system-ui, sans-serif; color: #444; }
+      .site .logo { width: 22px; height: 22px; border-radius: 6px; background: #2f5d50; }
+      .site nav { margin-left: auto; display: flex; gap: 22px; font-weight: 400; color: #777; }
+      article { max-width: 680px; margin: 0 auto; padding: 32px 28px 160px; }
+      .kicker { margin: 0; font: 600 13px system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #2f5d50; }
+      h1 { margin: 6px 0 6px; font-size: 40px; line-height: 1.15; }
+      .byline { margin: 0 0 24px; font: 14px system-ui, sans-serif; color: #888; }
+      p { margin: 0 0 20px; }
+    </style>
+  </head>
+  <body>
+    <!-- The article in the promo video (original text). Opened with ?stub, it runs the
+         extension's content scripts; store/video/promo.js drives them. Each phrase the
+         video selects sits on one source line. -->
+    <header class="site">
+      <span class="logo"></span> Field Notes
+      <nav><span>Essays</span><span>Archive</span><span>About</span></nav>
+    </header>
+    <article>
+      <p class="kicker">Reading</p>
+      <h1>The quiet art of reading slowly</h1>
+      <p class="byline">6 min read</p>
+      <p>Most of what we read online is skimmed, not read. Our eyes slide down the page looking for the next heading, and by the time we close the tab the ideas have already started to fade. Reading is not a race; it is a conversation with someone who is not in the room.</p>
+      <p>Slowing down does not mean reading less. It means choosing a few pieces worth your attention and giving them all of it. When something surprises you, stop and mark the sentence that changed your mind, then keep going. That small act turns a passing thought into something you can find again.</p>
+      <p>For centuries, the margins of a page were where thinking happened. Readers argued with authors in pencil, underlined what mattered and left notes for their future selves. The web took away the margins, but the habit is still worth keeping.</p>
+      <p>The trick is to make marking cheap. If it takes more than a second, you will stop doing it, and if your marks vanish when you close the tab, you will stop trusting them.</p>
+      <p>Return to your highlights a week later. Most of them will feel obvious, and that is fine. The two or three that still feel sharp are the ideas you actually learned.</p>
+      <p>And when you have to stop halfway through, leave yourself a sign. Tomorrow you will not remember where you were, only that the piece was worth finishing.</p>
+      <p>Good reading is slow, a little messy and full of returns. The margins are back; use them.</p>
+    </article>
+    <script src="../../test/load-extension.js"></script>
+  </body>
+</html>

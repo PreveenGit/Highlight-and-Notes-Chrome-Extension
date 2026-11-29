@@ -92,6 +92,12 @@ Works on most web pages. Chrome doesn't allow extensions on chrome:// pages, the
 
 Small promo tile (440×280) and marquee (1400×560) are optional and not included.
 
+**Promo video** (optional; the store takes a YouTube link)
+
+`dist/highlight-promo.mp4`: about a minute, 1920×1080, no sound. It shows highlighting, a note, a Learn more question, a bookmark and Continue reading, then the side panel library (To learn, Learned, search and export). Upload it to YouTube as Public or Unlisted. YouTube Studio's Audio Library has free music if you want some. Then paste the link into **Store listing → Global promo video**.
+
+To make it again after changing the extension, serve the project folder (`python -m http.server 8000`), then run `node store/video/record.mjs`. This needs Node 22+ and ffmpeg. The video runs the real extension code inside `store/video/promo.html`, with the timeline in `store/video/promo.js`.
+
 ## Privacy practices tab
 
 **Single purpose**

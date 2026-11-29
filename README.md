@@ -77,6 +77,7 @@ Everything for the Chrome Web Store is in `store/` and `docs/`:
 | `store/package.ps1` | Builds `dist/highlight-<version>.zip` with only the extension files; checks that every file `manifest.json` references is included |
 | `store/screenshots/*.png` | Five 1280×800 store screenshots |
 | `store/screenshots/capture.ps1` | Re-captures the screenshots with headless Chrome (needs the test server running) |
+| `store/video/record.mjs` | Records the one-minute promo video, `dist/highlight-promo.mp4`. It runs the real extension in `store/video/promo.html`, which holds the storyboard in `promo.js`. Needs the test server, Node 22+ and ffmpeg. |
 | `store/make-icons.ps1` | Redraws `icons/` (the 128 px icon has the store's 16 px padding) |
 | `docs/privacy-policy.html` | Privacy policy to host and link from the listing (replace `CONTACT_EMAIL` first) |
 
