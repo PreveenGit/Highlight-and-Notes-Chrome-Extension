@@ -8,6 +8,14 @@
   HL.demoRoot = () => $('demo'); // content/main.js only highlights in the practice article
 
   const CHANGES = [
+    {
+      version: '1.10',
+      title: 'Topics and progress',
+      items: [
+        'Tag highlights with topics, then filter, search (#topic) and export by topic.',
+        'A daily goal, your streak and the last 7 days, on the Timeline and in the popup.'
+      ]
+    },
     { version: '1.9', title: 'A guide to Highlight', items: ['This page, with a practice area to try everything.', 'Open it from the "?" in the toolbar popup, or the library menu.'] },
     { version: '1.8', title: 'Learn more, tracked', items: ['Learn more has its own question, separate from notes.', 'Got it moves a passage to your Learned list, with what you learned.', 'A new popup and a modern note box.'] },
     { version: '1.7', title: 'Your colors everywhere', items: ['Add your own colors from the library too.', 'A clearer "This page" view in the side panel.'] },
@@ -47,6 +55,7 @@
     $('statNotes').textContent = all.filter((h) => HL.noteOf(h)).length;
     $('statLearn').textContent = all.filter((h) => HL.learnStateOf(h) === 'learn').length;
     $('statLearned').textContent = all.filter((h) => HL.learnStateOf(h) === 'learned').length;
+    $('statStreak').textContent = HL.data.progress(pages).streak.current;
   }
   renderStats();
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -75,7 +84,11 @@
     const commands = await chrome.commands.getAll();
     const rows = commands.filter((c) => COMMANDS[c.name]).map((c) => row(COMMANDS[c.name], c.shortcut));
     const mac = /Mac|iP(hone|ad)/.test(navigator.platform);
-    rows.push(row('Save a note or question', mac ? '⌘+Return' : 'Ctrl+Enter'), row('Close the note box or a menu', 'Esc'));
+    rows.push(
+      row('Save a note or question', mac ? '⌘+Return' : 'Ctrl+Enter'),
+      row('Save topics', mac ? 'Return' : 'Enter'),
+      row('Close the note box or a menu', 'Esc')
+    );
     $('shortcutList').replaceChildren(...rows);
   })();
 

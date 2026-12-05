@@ -1895,6 +1895,480 @@ main {
   background: rgba(138, 180, 248, 0.26);
 }
 
+/* ---- Topics ---- */
+
+/* Filter row: "All topics", then each topic with its count, on one line that
+   scrolls sideways. */
+.topic-filter {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+  padding-bottom: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* Fades out at the right edge, a hint that more topics scroll into view. */
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+
+.topic-filter::-webkit-scrollbar {
+  display: none;
+}
+
+.topic {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--topic) 11%, transparent);
+  color: var(--topic);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.topic:hover {
+  background: color-mix(in srgb, var(--topic) 19%, transparent);
+}
+
+.topic.on {
+  background: var(--topic);
+  color: var(--bg);
+}
+
+.topic svg {
+  width: 13px;
+  height: 13px;
+  margin-right: -3px;
+  fill: currentColor;
+}
+
+.topic-count {
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.topic-filter .topic[data-tag=''] {
+  border-color: var(--line);
+  background: none;
+  color: var(--muted);
+}
+
+.topic-filter .topic[data-tag=''].on {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+  color: var(--fg);
+}
+
+/* Under a highlight: its topics, then a small button to edit them. */
+.topics,
+.topic-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.topics .topic,
+.topic-suggest .topic {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 11.5px;
+}
+
+.topics .topic.edit {
+  justify-content: center;
+  width: 22px;
+  padding: 0;
+  border-color: var(--line);
+  background: none;
+  color: var(--muted);
+}
+
+.topics .topic.edit svg {
+  margin: 0;
+}
+
+.topics .topic.edit:hover {
+  border-color: var(--topic);
+  color: var(--topic);
+}
+
+.topic-suggest {
+  margin-top: 8px;
+  font-size: 11.5px;
+}
+
+.topic-suggest .muted {
+  margin-right: 2px;
+}
+
+.pill[data-action='tags']:hover {
+  border-color: color-mix(in srgb, var(--topic) 45%, var(--line));
+  background: color-mix(in srgb, var(--topic) 9%, var(--bg));
+  color: var(--topic);
+}
+
+.note-editor.tags .editor-label {
+  color: var(--topic);
+}
+
+.note-editor.tags textarea {
+  min-height: 0;
+  resize: none;
+}
+
+.note-editor.tags textarea:focus {
+  border-color: var(--topic);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--topic) 22%, transparent);
+}
+
+/* ---- Progress (top of the Timeline) ---- */
+
+/* Chart series, checked for color-blind separation and contrast in both modes. */
+.progress-card {
+  --made: #1a73e8;
+  --learned: #188038;
+  --flame: #e8710a;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+}
+
+.progress-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.streak-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--flame) 15%, transparent);
+  color: var(--flame);
+}
+
+.streak-icon.cold {
+  background: var(--hover);
+  color: var(--muted);
+}
+
+.streak-icon svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+.progress-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.progress-text h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.progress-text p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* Today against the daily goal. */
+.goal {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.goal-ring {
+  position: relative;
+  width: 38px;
+  height: 38px;
+}
+
+.goal-ring svg:first-child {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.goal-ring circle {
+  fill: none;
+  stroke-width: 4;
+}
+
+.goal-ring .track {
+  stroke: color-mix(in srgb, var(--made) 18%, transparent);
+}
+
+.goal-ring .fill {
+  stroke: var(--made);
+  stroke-linecap: round;
+}
+
+.goal.met .goal-ring .track {
+  stroke: color-mix(in srgb, var(--learned) 20%, transparent);
+}
+
+.goal.met .goal-ring .fill {
+  stroke: var(--learned);
+}
+
+.goal-check {
+  position: absolute;
+  inset: 9px;
+  width: 20px;
+  height: 20px;
+  fill: var(--learned);
+}
+
+.goal-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.goal-text strong {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.goal-text span {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+/* The last 7 days. */
+.week-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.week-title {
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.week-legend {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.week-legend .key {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.week-legend .key.goal {
+  width: 12px;
+  height: 0;
+  border-radius: 0;
+  border-top: 1px solid color-mix(in srgb, var(--fg) 45%, transparent);
+}
+
+.week-legend .key ~ .key {
+  margin-left: 6px;
+}
+
+.key.made {
+  background: var(--made);
+}
+
+.key.learned {
+  background: var(--learned);
+}
+
+.week-plot {
+  --area: 84px; /* height of the bars' area, above the day labels */
+  position: relative;
+  display: grid;
+  margin-top: 16px; /* room for the value over the tallest bar */
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+/* The baseline the bars grow from. */
+.week-plot::before {
+  content: '';
+  position: absolute;
+  top: var(--area);
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--line);
+}
+
+.week-col {
+  display: grid;
+  grid-template-rows: var(--area) auto;
+  justify-items: center;
+  border-radius: 8px;
+  outline-offset: 1px;
+  transition: background-color 0.12s;
+}
+
+.week-col:hover,
+.week-col:focus-visible {
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+}
+
+.week-col:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.week-bar {
+  position: relative;
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: min(22px, 60%);
+}
+
+.week-bar .made,
+.week-bar .learned {
+  display: block;
+  flex-basis: 0;
+  min-height: 2px;
+}
+
+.week-bar .made {
+  background: var(--made);
+}
+
+.week-bar .learned {
+  background: var(--learned);
+}
+
+/* Rounded at the top, square on the baseline. */
+.week-bar > :first-child {
+  border-radius: 4px 4px 0 0;
+}
+
+.week-value {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  margin-bottom: 3px;
+  color: var(--fg);
+  font-size: 11px;
+  font-weight: 650;
+  transform: translateX(-50%);
+}
+
+.week-day {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.week-col.today .week-day {
+  color: var(--fg);
+  font-weight: 650;
+}
+
+/* The daily goal, across the bars. */
+.goal-line {
+  position: absolute;
+  top: calc(var(--area) * (1 - var(--at)));
+  left: 0;
+  right: 0;
+  z-index: 1;
+  border-top: 1px solid color-mix(in srgb, var(--fg) 45%, transparent);
+  pointer-events: none;
+}
+
+.week-tip {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: var(--fg);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  color: var(--bg);
+  font-size: 11.5px;
+  line-height: 1.35;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.week-tip.start {
+  transform: translateX(-18px);
+}
+
+.week-tip.end {
+  transform: translateX(calc(-100% + 18px));
+}
+
+.week-tip strong {
+  font-weight: 650;
+}
+
+.week-tip span {
+  opacity: 0.75;
+}
+
+.week-summary {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.week-summary strong {
+  color: var(--fg);
+  font-weight: 650;
+}
+
+.delta {
+  margin-left: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.delta.up {
+  color: var(--success);
+}
+
+@media (prefers-color-scheme: dark) {
+  .progress-card {
+    --made: #669df6;
+    --learned: #34a853;
+    --flame: #fcad70;
+  }
+}
+
 /* ---- Full tab ---- */
 
 body.in-tab {
@@ -1948,6 +2422,7 @@ body.in-tab .filter-row {
   }
 
   body.in-tab .timeline,
+  body.in-tab .progress-card,
   body.in-tab .learn-card,
   body.in-tab .rail-item,
   body.in-tab .page-hero {

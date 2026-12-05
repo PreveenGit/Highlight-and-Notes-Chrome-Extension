@@ -662,6 +662,146 @@
         eq(HL.moveLearnNotes(clean), clean, 'unchanged list returned as is');
       });
 
+      // ---- Topics ----
+
+      test('topic helpers clean, split and dedupe topics', () => {
+        eq(HL.cleanTag('#Machine Learning!'), 'machine-learning', 'case, #, spaces, symbols');
+        eq(HL.cleanTag('  ##Bio  '), 'bio', 'trimmed');
+        eq(HL.cleanTag('a - - b'), 'a-b', 'dashes collapsed');
+        eq(HL.cleanTag('Ünïcode Straße'), 'ünïcode-straße', 'letters in any script');
+        eq(HL.cleanTag('!!!'), '', 'nothing usable');
+        eq(HL.cleanTag(null), '', 'null');
+        eq(HL.cleanTag('a'.repeat(40)).length, HL.MAX_TAG_LENGTH, 'length limit');
+        eq(HL.parseTags('biology, machine learning #memory').join(), 'biology,machine-learning,memory', 'commas and #');
+        eq(HL.parseTags('Bio, bio, #BIO,, ').join(), 'bio', 'duplicates and blanks');
+        eq(HL.parseTags(Array.from({ length: 12 }, (_, i) => 't' + i).join(',')).length, HL.MAX_TAGS, 'at most MAX_TAGS');
+        eq(HL.parseTags('').length, 0, 'empty text');
+        eq(HL.tagsOf({ tags: 'bio' }).length, 0, 'tags must be a list');
+        eq(HL.tagsOf({ tags: ['A', 'a', 5, '?'] }).join(), 'a,5', 'stored tags cleaned');
+        const base = hl('a', 'pink', 'A', 1);
+        eq(HL.withTags(base, ['X', '#y']).tags.join(), 'x,y', 'set');
+        eq('tags' in HL.withTags({ ...base, tags: ['a'] }, []), false, 'empty list removes the field');
+        eq('tags' in HL.withTags(base, 'nope'), false, 'non-list ignored');
+      });
+
+      test('tooltipOf and diffHighlights include topics', () => {
+        eq(HL.tooltipOf({ ...hl('a', 'pink', 'A', 1), note: 'N', tags: ['bio', 'memory'] }), 'N\n\nTopics: #bio #memory', 'tooltip');
+        const before = [hl('a', 'pink', 'A', 1), { ...hl('b', 'blue', 'B', 2), tags: ['x'] }];
+        const after = [{ ...hl('a', 'pink', 'A', 1), tags: ['y'] }, { ...hl('b', 'blue', 'B', 2), tags: ['x'] }];
+        eq(ids(HL.diffHighlights(before, after).noted), 'a', 'a topic change reaches open tabs');
+      });
+
+      test('topics are counted, filtered and searched', () => {
+        const pages = HL.data.toPages(STORAGE);
+        const tagged = { f1: ['biology', 'memory'], f2: ['biology'], d1: ['memory-palace'] };
+        for (const page of pages) page.highlights = page.highlights.map((h) => (tagged[h.id] ? { ...h, tags: tagged[h.id] } : h));
+        eq(HL.data.topics(pages).map((t) => `${t.tag}:${t.count}`).join(' '), 'biology:2 memory:1 memory-palace:1', 'most used first, then A-Z');
+        const found = (opts) => ids(HL.data.filterAndSort(pages, opts).timeline.map((t) => t.highlight));
+        eq(found({ tag: 'biology' }), 'f2,f1', 'topic filter');
+        eq(found({ tag: 'memory' }), 'f1', 'whole topic, not a prefix');
+        eq(found({ tag: 'biology', colors: ['green'] }), 'f2', 'with a color filter');
+        eq(found({ query: '#mem' }), 'd1,f1', '#word matches the start of a topic');
+        eq(found({ query: '#Memory-P' }), 'd1', '#word is cleaned like a topic');
+        eq(found({ query: 'palace' }), 'd1', 'plain words match topic text too');
+        eq(found({ query: '#bio fox' }), 'f2,f1', 'with other words');
+        eq(HL.data.filterAndSort(pages, { query: '#' }).count, 5, 'a bare # matches everything');
+      });
+
+      test('Markdown export and backups keep topics', () => {
+        const md = HL.data.toMarkdown([{ title: 'P', url: 'https://x.test/', highlights: [{ text: 'one', note: 'n', tags: ['bio', 'memory'] }] }]);
+        eq(md, '## [P](https://x.test/)\n\n> one\n\n**Note:** n\n\n**Topics:** #bio #memory\n', 'markdown');
+        const pages = [
+          {
+            url: 'https://a.test/',
+            title: 'A',
+            highlights: [
+              { ...hl('x', 'pink', 'X', 1), tags: ['Bio', 'bio', '#Memory'] },
+              { ...hl('y', 'blue', 'Y', 2), tags: 'bad' },
+              { ...hl('z', 'green', 'Z', 3), tags: ['!!'] }
+            ]
+          }
+        ];
+        const back = HL.data.parseBackup(JSON.stringify(HL.data.toBackup(pages)))[0].highlights;
+        eq(back[0].tags.join(), 'bio,memory', 'cleaned and kept');
+        eq(['tags' in back[1], 'tags' in back[2]].join(), 'false,false', 'bad topics dropped');
+      });
+
+      // ---- Progress ----
+
+      // Times relative to a fixed "now": Saturday 5 Dec 2026, 3 pm local time.
+      const NOW = new Date(2026, 11, 5, 15).getTime();
+      const daysAgo = (n, hour = 10) => new Date(2026, 11, 5 - n, hour).getTime();
+      const PROGRESS_PAGES = [
+        {
+          key: 'hl:a',
+          url: 'https://a.test/',
+          title: 'A',
+          highlights: [
+            hl('t1', 'yellow', 'today 1', daysAgo(0, 9)),
+            hl('t2', 'yellow', 'today 2', daysAgo(0, 11)),
+            { ...hl('l1', 'green', 'learned today', daysAgo(10)), learnedAt: daysAgo(0, 14) },
+            { ...hl('o1', 'green', 'still to learn', daysAgo(2)), learn: true },
+            ...[8, 9, 11, 12].map((n) => hl('w' + n, 'blue', 'last week', daysAgo(n))),
+            { ...hl('bad', 'blue', 'no date', 0), createdAt: undefined }
+          ]
+        },
+        { key: 'hl:b', url: 'https://b.test/', title: 'B', highlights: [hl('y1', 'pink', 'yesterday', daysAgo(1, 23))] },
+        { key: 'hl:c', url: 'https://c.test/', title: 'C', highlights: [hl('c1', 'pink', 'five days ago', daysAgo(5, 0))] }
+      ];
+
+      test('dayKey uses the local calendar day', () => {
+        eq(HL.data.dayKey(new Date(2026, 0, 9, 0, 0).getTime()), '2026-01-09', 'just after midnight');
+        eq(HL.data.dayKey(new Date(2026, 0, 9, 23, 59).getTime()), '2026-01-09', 'just before midnight');
+      });
+
+      test('progress counts today against the daily goal', () => {
+        const p = HL.data.progress(PROGRESS_PAGES, { now: NOW, goal: 3 });
+        eq([p.today.highlights, p.today.learned, p.today.total].join(), '2,1,3', 'made, learned, total');
+        eq(p.today.goalMet, true, 'goal of 3 met');
+        eq(HL.data.progress(PROGRESS_PAGES, { now: NOW, goal: 4 }).today.goalMet, false, 'goal of 4 not met');
+        eq(HL.data.progress(PROGRESS_PAGES, { now: NOW, goal: 0 }).today.goalMet, false, 'no goal, never met');
+      });
+
+      test('progress: current streak, its grace day, and the best streak', () => {
+        const p = HL.data.progress(PROGRESS_PAGES, { now: NOW });
+        eq([p.streak.current, p.streak.today].join(), '3,true', 'today, yesterday and the day before');
+        eq(p.streak.best, 5, 'best: 8 to 12 days ago');
+        const tomorrow = HL.data.progress(PROGRESS_PAGES, { now: new Date(2026, 11, 6, 8).getTime() });
+        eq([tomorrow.streak.current, tomorrow.streak.today].join(), '3,false', 'still alive the next day before any activity');
+        const later = HL.data.progress(PROGRESS_PAGES, { now: new Date(2026, 11, 7, 8).getTime() });
+        eq(later.streak.current + ' ' + later.streak.best, '0 5', 'broken after a day off');
+        const empty = HL.data.progress([], { now: NOW, goal: 3 });
+        eq([empty.streak.current, empty.streak.best, empty.today.total, empty.week.pages].join(), '0,0,0,0', 'no highlights');
+      });
+
+      test('progress: the last 7 days and this week against last week', () => {
+        const p = HL.data.progress(PROGRESS_PAGES, { now: NOW });
+        eq(p.days.length, 7, 'seven days');
+        eq(p.days[0].key + ' ' + p.days[6].key, '2026-11-29 2026-12-05', 'oldest first, ending today');
+        eq(p.days.map((d) => d.highlights).join(), '0,1,0,0,1,1,2', 'highlights made per day');
+        eq(p.days.map((d) => d.learned).join(), '0,0,0,0,0,0,1', 'learned on the day it was learned');
+        eq(p.days.map((d) => d.today).join(), 'false,false,false,false,false,false,true', 'today flagged');
+        eq([p.week.highlights, p.week.learned, p.week.pages].join(), '5,1,3', 'this week');
+        eq([p.lastWeek.highlights, p.lastWeek.learned, p.lastWeek.pages].join(), '5,0,1', 'last week');
+      });
+
+      test('streakNote says what to do next, or the best streak', () => {
+        const note = (current, best, today) => HL.data.streakNote({ current, best, today });
+        eq(note(0, 0, false), 'Highlight something or learn a passage', 'nothing yet');
+        eq(note(0, 5, false), 'Best: 5 days', 'broken');
+        eq(note(3, 5, false), 'Highlight or learn something today to keep it going', 'not yet today');
+        eq(note(3, 5, true), 'Best: 5 days', 'behind the best');
+        eq(note(1, 1, true), 'Come back tomorrow to keep it going', 'day one');
+        eq(note(4, 4, true), 'Your best streak yet', 'a new best');
+      });
+
+      test('cleanSettings keeps the daily goal a whole number from 0 to 50', () => {
+        const goal = (dailyGoal) => HL.cleanSettings(dailyGoal === undefined ? {} : { dailyGoal }).dailyGoal;
+        eq(goal(undefined), 3, 'default');
+        eq([goal(0), goal(7.6), goal(500), goal(-2)].join(), '0,8,50,0', 'rounded and clamped');
+        eq([goal('5'), goal(null), goal(NaN), goal(Infinity)].join(), '3,3,3,3', 'bad values use the default');
+      });
+
       // Runs after the synchronous tests: migrateLearnQuestions against a fake
       // chrome.storage.local, twice, to show it runs only once.
       async function migrationTest() {

@@ -50,17 +50,28 @@ Turn the parts you don't understand yet into a study list, and watch it shrink a
 • Click Got it once you understand: the passage moves to your Learned list with the date, and you can write down what you learned.
 • A progress bar shows how much you've learned. Change your mind? Learn again puts it back on the list.
 
+TOPICS
+Group what you read by subject, across every site.
+• Tag a highlight with topics like biology or memory, right on the page or in the library. Topics you've used before are one click away.
+• Click a topic to see only those highlights, from every page. Search #memory to find a topic, and export just one topic as Markdown.
+
+PROGRESS AND STREAKS
+Build a reading habit you can see.
+• Set a daily goal (or turn it off) and watch today's ring fill as you highlight and learn.
+• Keep a streak going: every day you make a highlight or learn a passage counts.
+• The Timeline shows your last 7 days and this week compared with last week. It's all worked out on your computer from dates Highlight already keeps.
+
 ONE LIBRARY FOR EVERYTHING
 All your reading in one place, not scattered across tabs and bookmarks.
 • See every highlight from every page in Chrome's side panel (Alt+Shift+L) or in a full tab.
-• Search highlight text, notes, page titles and sites. Filter by color. Sort by date, site or number of highlights.
+• Search highlight text, notes, topics, page titles and sites. Filter by color or topic. Sort by date, site or number of highlights.
 • Browse page by page, as a timeline, or as your To learn list.
 • Click any highlight to jump straight to it on its page.
 • Recolor or delete from the library, with undo. Open tabs update instantly.
 
 EXPORT, IMPORT AND BACK UP
 Your highlights are yours: take them anywhere, and don't lose them when you change computers.
-• Export highlights, notes, bookmarks and Learn more items as Markdown, ready to paste into Obsidian, Notion, a document or an email.
+• Export highlights, notes, topics, bookmarks and Learn more items as Markdown, ready to paste into Obsidian, Notion, a document or an email.
 • Save everything to one JSON backup file and import it on another computer or after reinstalling. Importing skips anything you already have, so nothing is duplicated.
 
 PRIVATE BY DESIGN
@@ -84,17 +95,17 @@ Works on most web pages. Chrome doesn't allow extensions on chrome:// pages, the
 
 | File | Shows |
 | --- | --- |
-| `store/screenshots/1-highlight.png` | An article with highlights, note badges, a "?" (learn more) and a bookmarked line with its "Resume" tag; the toolbar over a selection shows the note, bookmark and learn-more buttons |
-| `store/screenshots/2-side-panel.png` | The side panel listing the page's highlights with notes, a Learn more item and the bookmark |
-| `store/screenshots/3-bookmark.png` | The toolbar popup with the Continue reading card and the color palette with custom colors, next to the bookmarked line and its "Resume" tag |
-| `store/screenshots/4-to-learn.png` | The library's To learn tab: progress, the To learn / Learned switch, and passages to learn with their questions, from several sites |
-| `store/screenshots/5-backup.png` | The full-tab library with the Export Markdown / Export backup / Import backup menu open |
+| `store/screenshots/1-highlight.png` | An article with highlights, note badges, a "?" (learn more) and a bookmarked line with its "Resume" tag; the toolbar over a selection shows the note, topics, bookmark and learn-more buttons |
+| `store/screenshots/2-side-panel.png` | The side panel listing the page's highlights with notes, topics, a Learn more item and the bookmark, under the topics filter |
+| `store/screenshots/3-bookmark.png` | The toolbar popup with the streak and today's goal, the Continue reading card and the page's highlights with their topics, next to the bookmarked line and its "Resume" tag |
+| `store/screenshots/4-to-learn.png` | The library's To learn tab: progress, the To learn / Learned switch, and passages to learn with their questions and topics, from several sites |
+| `store/screenshots/5-progress.png` | The full-tab library's Timeline: the progress card (streak, daily goal, last 7 days, this week against last) above the topics filter and highlights with topics |
 
 Small promo tile (440×280) and marquee (1400×560) are optional and not included.
 
 **Promo video** (optional; the store takes a YouTube link)
 
-`dist/highlight-promo.mp4`: about a minute, 1920×1080, no sound. It shows highlighting, a note, a Learn more question, a bookmark and Continue reading, then the side panel library (To learn, Learned, search and export). Upload it to YouTube as Public or Unlisted. YouTube Studio's Audio Library has free music if you want some. Then paste the link into **Store listing → Global promo video**.
+`dist/highlight-promo.mp4`: about a minute, 1920×1080, no sound. It shows highlighting, a note, a Learn more question, a bookmark and Continue reading (with the popup's streak), then the side panel library (To learn, Learned, search and export). Upload it to YouTube as Public or Unlisted. YouTube Studio's Audio Library has free music if you want some. Then paste the link into **Store listing → Global promo video**.
 
 To make it again after changing the extension, serve the project folder (`python -m http.server 8000`), then run `node store/video/record.mjs`. This needs Node 22+ and ffmpeg. The video runs the real extension code inside `store/video/promo.html`, with the timeline in `store/video/promo.js`.
 
@@ -108,7 +119,7 @@ To make it again after changing the extension, serve the project folder (`python
 
 | Permission | Justification |
 | --- | --- |
-| `storage` | Saves the user's highlights, the notes they add to them, and their settings in Chrome's local storage on their device. |
+| `storage` | Saves the user's highlights, the notes and topics they add to them, and their settings in Chrome's local storage on their device. |
 | `unlimitedStorage` | Lets large highlight libraries and imported backups exceed the default local storage quota. Data stays on the device. |
 | `sidePanel` | Shows the highlight library in Chrome's side panel next to the page the user is reading. |
 | `favicon` | Shows each page's icon next to its highlights in the library, using Chrome's local favicon cache. |
@@ -118,10 +129,10 @@ To make it again after changing the extension, serve the project folder (`python
 
 **Data usage — what user data do you collect?** The store counts data the extension stores locally as "handling" user data, even when it never leaves the device. Tick:
 
-- [x] **Website content** — the highlighted text and a few characters around it, plus any note, Learn more question or "what I learned" text the user writes on a highlight.
+- [x] **Website content** — the highlighted text and a few characters around it, plus any note, topics, Learn more question or "what I learned" text the user writes on a highlight.
 - [x] **Web history** — the URL and title of pages where the user made a highlight, and when.
 
-Leave everything else unticked (no personally identifiable, health, financial, authentication, communications, location or user activity data). Notes are text the user chooses to save next to a highlight, not keystroke logging, so they don't make it "user activity"; they're disclosed under website content and in the privacy policy.
+Leave everything else unticked (no personally identifiable, health, financial, authentication, communications, location or user activity data). Notes and topics are text the user chooses to save next to a highlight, not keystroke logging, so they don't make it "user activity"; they're disclosed under website content and in the privacy policy. The streak and daily goal are calculated on the device from the highlights' own dates; nothing about page visits or time spent is recorded.
 
 **Certifications** — tick all three:
 
@@ -141,4 +152,4 @@ GitHub Pages publishes `docs/` from the `main` branch of `PreveenGit/Highlight-a
 
 ## Test instructions tab (optional)
 
-> No account or setup is needed. Open any article, select a sentence, and click a color in the toolbar that appears (or press Alt+Shift+H). Click the highlight to recolor or delete it. Reload the page: the highlight is restored. In the toolbar, the speech-bubble button adds a note, the bookmark button bookmarks the line (the toolbar icon's popup then shows Continue reading), and the graduation-cap button marks a passage to learn more and asks for a question. In the popup, the "+" after the colors adds a custom color by code or picker. Press Alt+Shift+L (or the side-panel button in the popup) to open the library; the To learn tab lists passages marked to learn more with their questions; Got it moves one to the Learned list, where you can add what you learned.
+> No account or setup is needed. Open any article, select a sentence, and click a color in the toolbar that appears (or press Alt+Shift+H). Click the highlight to recolor or delete it. Reload the page: the highlight is restored. In the toolbar, the speech-bubble button adds a note, the bookmark button bookmarks the line (the toolbar icon's popup then shows Continue reading), and the graduation-cap button marks a passage to learn more and asks for a question. In the popup, the "+" after the colors adds a custom color by code or picker. Press Alt+Shift+L (or the side-panel button in the popup) to open the library; the To learn tab lists passages marked to learn more with their questions; Got it moves one to the Learned list, where you can add what you learned. Click a highlight on the page, then the tag button, to add topics (press Enter to save); in the library, click a topic to filter by it. The library's Timeline starts with a progress card (streak, daily goal, last 7 days), and the popup shows the streak at the top; the daily goal is in the popup's Settings.

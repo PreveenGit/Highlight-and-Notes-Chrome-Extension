@@ -74,6 +74,7 @@
           <div class="stat"><strong id="statNotes">0</strong><span>Notes</span></div>
           <div class="stat learn"><strong id="statLearn">0</strong><span>To learn</span></div>
           <div class="stat learned"><strong id="statLearned">0</strong><span>Learned</span></div>
+          <div class="stat streak"><strong id="statStreak">0</strong><span>Day streak</span></div>
         </div>
         <ol id="start" class="start" hidden>
           <li>
@@ -82,7 +83,7 @@
           </li>
           <li>
             <span class="step">2</span>
-            <div><strong>Pick a color</strong><p>Or add a note, bookmark the line, or mark it to learn more.</p></div>
+            <div><strong>Pick a color</strong><p>Or add a note or topics, bookmark the line, or mark it to learn more.</p></div>
           </li>
           <li>
             <span class="step">3</span>
@@ -170,6 +171,22 @@
             <h3>One library</h3>
             <p>Every highlight in the side panel or a tab. Search, filter by color, browse by page or by day.</p>
           </article>
+          <article class="card reveal">
+            <div class="card-art topics" aria-hidden="true">
+              <span class="topic">#biology</span><span class="topic on">#memory</span><span class="topic">#writing</span><span class="topic">#design</span>
+            </div>
+            <h3>Topics</h3>
+            <p>Tag highlights by subject, on the page or in the library. Then see, search (#memory) or export one topic from every page.</p>
+          </article>
+          <article class="card wide reveal">
+            <div class="card-art progress" aria-hidden="true">
+              <span class="flame">4-day streak</span>
+              <span class="week"><i style="height: 40%"></i><i style="height: 0"></i><i style="height: 70%"></i><i style="height: 55%"></i><i class="learned" style="height: 30%"></i><i style="height: 85%"></i><i class="today" style="height: 100%"></i></span>
+              <span class="goal-ring"><b>3/3</b></span>
+            </div>
+            <h3>Progress and streaks</h3>
+            <p>Set a daily goal, keep a streak going and see your last 7 days: highlights made and passages learned. Worked out on your computer from dates Highlight already keeps.</p>
+          </article>
           <article class="card wide reveal">
             <div class="card-art backup" aria-hidden="true">
               <span class="file">highlights.md</span>
@@ -249,6 +266,14 @@
           <details>
             <summary>How do I remove a highlight?</summary>
             <p>Click it on the page and choose the bin icon, or hover it in the library or the toolbar popup and delete it there. Deleting from the library can be undone.</p>
+          </details>
+          <details>
+            <summary>How do I tag a highlight with a topic?</summary>
+            <p>Click the highlight and choose the tag button, or click Add topic under it in the library. Type topics separated by commas, or click one you've used before, then press Enter. Click a topic in the library to see only those highlights.</p>
+          </details>
+          <details>
+            <summary>How is my streak counted?</summary>
+            <p>A day counts when you make at least one highlight or move a passage to Learned. Your streak is the number of days in a row; today counts as soon as you do something, and until then yesterday's streak is still alive. Change or turn off the daily goal in the popup's Settings.</p>
           </details>
           <details>
             <summary>Can I turn off the toolbar that appears when I select text?</summary>

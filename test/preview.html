@@ -20,7 +20,7 @@
            float                (popup) float over the page at the top right
            seed[=<json>]        first add sample pages: the built-in set, or a JSON file of
                                 [{ url, title, highlights: [{ id, color, text, daysAgo, note?, bookmark?, learn?,
-                                                              question?, learnedDaysAgo?, answer? }] }]
+                                                              question?, learnedDaysAgo?, answer?, tags? }] }]
            settings             (popup) open the Settings screen
            view=page|pages|timeline|learn, search=<text>   (library) starting view and search
            menu                 (library) open the export/import menu
@@ -186,6 +186,7 @@
               ...(h.learn ? { learn: true } : {}),
               ...(h.question ? { question: h.question } : {}),
               ...(h.answer ? { answer: h.answer } : {}),
+              ...(Array.isArray(h.tags) ? { tags: h.tags } : {}),
               ...(h.learnedDaysAgo !== undefined ? { learnedAt: now - h.learnedDaysAgo * 86400000 } : {})
             }))
           };

@@ -1,6 +1,6 @@
-// Floating toolbar shown next to selected text (pick a color, add a note, bookmark
-// the line, or mark it to learn more) or a clicked highlight (recolor, note, learn
-// more / got it, copy, delete). It also hosts the note editor.
+// Floating toolbar shown next to selected text (pick a color, add a note or topics,
+// bookmark the line, or mark it to learn more) or a clicked highlight (recolor, note,
+// topics, learn more / got it, copy, delete). It also hosts the note editor.
 // It lives in a closed Shadow DOM so page CSS can't reach it.
 (() => {
   const HL = globalThis.HL;
@@ -14,7 +14,8 @@
       'M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z',
     note: 'M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18zM18 14H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z',
     copy: 'M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z',
-    delete: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z'
+    delete: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
+    tag: 'M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z'
   };
 
   // A dark, frosted pill that reads well on light and dark pages. Icon buttons get
@@ -44,7 +45,7 @@
     @keyframes hl-in {
       from { opacity: 0; transform: translateY(var(--shift)) scale(0.97); }
     }
-    /* The note box: blue for a note, purple for a Learn more question. */
+    /* The note box: blue for a note, purple for a Learn more question, teal for topics. */
     .bar.note-mode {
       --accent: #8ab4f8;
       --accent-soft: rgba(138, 180, 248, 0.16);
@@ -59,6 +60,10 @@
     .bar.note-mode.question {
       --accent: #d7aefb;
       --accent-soft: rgba(215, 174, 251, 0.16);
+    }
+    .bar.note-mode.tags {
+      --accent: #78d9ec;
+      --accent-soft: rgba(120, 217, 236, 0.16);
     }
     button { all: unset; box-sizing: border-box; cursor: pointer; }
     button:focus-visible { outline: 2px solid #8ab4f8; outline-offset: 2px; }
@@ -91,6 +96,7 @@
     .icon[data-action='bookmark'] { color: #8ab4f8; }
     .icon[data-action='learn'],
     .icon[data-action='question'] { color: #d7aefb; }
+    .icon[data-action='tags'] { color: #78d9ec; }
     .note-head { display: flex; align-items: center; gap: 10px; }
     .note-tile {
       display: grid;
@@ -197,6 +203,21 @@
       transition: border-color 0.12s, box-shadow 0.12s, background-color 0.12s;
     }
     textarea::placeholder { color: #80868b; }
+    .bar.tags textarea { min-height: 42px; }
+    /* Topics already in use elsewhere, most used first: click to add one. */
+    .suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .suggest-label { margin-right: 2px; color: #9aa0a6; font-size: 11px; }
+    .chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font: 600 11.5px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif;
+      transition: background-color 0.12s, transform 0.12s ease-out;
+    }
+    .chip:hover { background: rgba(120, 217, 236, 0.28); }
+    .chip:active { transform: scale(0.95); }
+    .chip[hidden], .suggest[hidden] { display: none; }
     textarea:focus { border-color: var(--accent); background: rgba(255, 255, 255, 0.07); box-shadow: 0 0 0 3px var(--accent-soft); }
     .row { display: flex; align-items: center; gap: 8px; }
     .hint { flex: 1; padding-left: 2px; color: #80868b; font-size: 11px; line-height: 1.6; white-space: nowrap; }
@@ -216,13 +237,16 @@
     .text-btn.primary:hover { background: var(--accent); filter: brightness(1.08); }
     .text-btn svg { width: 15px; height: 15px; fill: currentColor; }
     @media (prefers-reduced-motion: reduce) {
-      .bar, .swatch, .icon, .icon::after, .text-btn, textarea, .note-close { animation: none; transition: none; }
+      .bar, .swatch, .icon, .icon::after, .text-btn, textarea, .note-close, .chip { animation: none; transition: none; }
     }
   `;
 
   let host = null;
   let bar = null;
   let noteArea = null; // the note editor's textarea while it is open
+  let noteKind = 'note'; // 'note', 'question' or 'tags'
+  let syncChips = () => {}; // hides suggestion chips already in the topics box
+  let onNoteInput = () => {}; // grows the open text box and updates its chips
   let onAction = () => {};
 
   function init(callback) {
@@ -257,18 +281,19 @@
       const button = e.target.closest('button');
       if (!button) return;
       const action = button.dataset.action;
+      if (action === 'tag-suggest') return addTag(button.dataset.tag);
       onAction(action, action === 'note-save' ? noteValue() : button.dataset.color);
     });
     root.append(bar);
     document.documentElement.append(host);
   }
 
-  // mode "create": color swatches, plus note, bookmark and learn-more buttons for the
-  //   current selection.
-  // mode "edit": swatches to recolor plus note, learn more / got it, copy and delete
-  //   for a clicked highlight. A clicked bookmark has no color, so no swatches.
+  // mode "create": color swatches, plus note, topics, bookmark and learn-more buttons
+  //   for the current selection.
+  // mode "edit": swatches to recolor plus note, topics, learn more / got it, copy and
+  //   delete for a clicked highlight. A clicked bookmark has no color, so no swatches.
   // `colors` is the palette to offer: built-in names and the user's custom "#rrggbb".
-  function show(rect, { mode, color, colors = HL.COLOR_NAMES, hasNote = false, bookmark = false, learn = false, hasQuestion = false }) {
+  function show(rect, { mode, color, colors = HL.COLOR_NAMES, hasNote = false, hasTags = false, bookmark = false, learn = false, hasQuestion = false }) {
     ensure();
     noteArea = null;
     bar.className = 'bar';
@@ -290,6 +315,7 @@
       note.classList.toggle('on', hasNote);
       bar.append(
         note,
+        iconButton('tags', hasTags ? 'Edit topics' : 'Add topics', 'tag'),
         ...(learn
           ? [
               iconButton('question', hasQuestion ? 'Edit your question' : 'Add your question'),
@@ -302,6 +328,7 @@
     } else {
       bar.append(
         iconButton('note', 'Highlight and add a note'),
+        iconButton('tags', 'Highlight and add topics', 'tag'),
         iconButton('bookmark', 'Bookmark this line (one per page)'),
         iconButton('learn', 'Highlight to learn more')
       );
@@ -310,20 +337,24 @@
     place(rect);
   }
 
-  // The text box for a note or a Learn more question (kind 'question' is purple):
-  // a header with a close button, the highlighted passage (`quote`, shown with its
-  // `color`), a box that grows as you type, and Save. Ctrl/Cmd+Enter saves and
-  // Escape cancels.
-  function showNote(rect, { text = '', placeholder = 'Add a note…', title = 'Note', kind = 'note', quote = '', color = '' } = {}) {
+  // The text box for a note, a Learn more question (kind 'question', purple) or
+  // topics (kind 'tags', green): a header with a close button, the highlighted
+  // passage (`quote`, shown with its `color`), a box that grows as you type, and
+  // Save. Ctrl/Cmd+Enter saves (plain Enter too for topics) and Escape cancels.
+  // For topics, `suggestions` (topics used elsewhere, most used first) show as chips
+  // that add themselves to the box.
+  function showNote(rect, { text = '', placeholder = 'Add a note…', title = 'Note', kind = 'note', quote = '', color = '', suggestions = [] } = {}) {
     ensure();
-    bar.className = `bar note-mode ${kind === 'question' ? 'question' : ''}`.trim();
+    noteKind = kind;
+    syncChips = () => {};
+    bar.className = `bar note-mode ${kind === 'note' ? '' : kind}`.trim();
     bar.replaceChildren();
 
     const heading = document.createElement('div');
     heading.className = 'note-head';
     const tile = document.createElement('span');
     tile.className = 'note-tile';
-    tile.append(svgIcon(kind === 'question' ? 'learn' : 'note'));
+    tile.append(svgIcon(kind === 'question' ? 'learn' : kind === 'tags' ? 'tag' : 'note'));
     const headingText = document.createElement('span');
     headingText.className = 'note-title';
     headingText.textContent = title;
@@ -345,7 +376,7 @@
     noteArea.value = text;
     noteArea.placeholder = placeholder;
     noteArea.setAttribute('aria-label', title);
-    noteArea.rows = 3;
+    noteArea.rows = kind === 'tags' ? 1 : 3;
     // Grows with the text; while above the passage it grows upward, so it never
     // covers the line it's about.
     const grow = () => {
@@ -353,10 +384,14 @@
       noteArea.style.height = `${Math.min(noteArea.scrollHeight + 2, 220)}px`;
       place(rect);
     };
-    noteArea.addEventListener('input', grow);
-    // content/guard.js normally stops these keys at the window, before the page sees
-    // them, and calls handleKey itself. These listeners are the fallback for when it
-    // isn't loaded.
+    onNoteInput = () => {
+      grow();
+      syncChips();
+    };
+    // content/guard.js normally stops these events at the window, before the page
+    // sees them, and calls handleKey / handleInput itself. These listeners are the
+    // fallback for when it isn't loaded.
+    noteArea.addEventListener('input', () => onNoteInput());
     noteArea.addEventListener('keydown', (e) => {
       e.stopPropagation();
       handleKey(e);
@@ -372,7 +407,8 @@
       return k;
     };
     const mac = /Mac|iP(hone|ad)/.test(navigator.platform);
-    hint.append(key(mac ? '⌘' : 'Ctrl'), key(mac ? 'Return' : 'Enter'), ' save · ', key('Esc'), ' cancel');
+    if (kind === 'tags') hint.append(key(mac ? 'Return' : 'Enter'), ' save · ', key('Esc'), ' cancel');
+    else hint.append(key(mac ? '⌘' : 'Ctrl'), key(mac ? 'Return' : 'Enter'), ' save · ', key('Esc'), ' cancel');
     const save = textButton('note-save', 'Save');
     save.classList.add('primary');
     save.prepend(svgIcon('check'));
@@ -380,11 +416,54 @@
     row.className = 'row';
     row.append(hint, save);
 
-    bar.append(noteArea, row);
+    bar.append(noteArea);
+    if (kind === 'tags' && suggestions.length) bar.append(suggestionChips(suggestions));
+    bar.append(row);
     bar.hidden = false;
+    syncChips();
     grow();
     noteArea.focus({ preventScroll: true });
     noteArea.setSelectionRange(text.length, text.length);
+  }
+
+  // "Your topics: #biology #memory …": at most 8 chips showing, leaving out topics
+  // already typed in the box.
+  function suggestionChips(suggestions) {
+    const MAX_SHOWN = 8;
+    const wrap = document.createElement('div');
+    wrap.className = 'suggest';
+    const label = document.createElement('span');
+    label.className = 'suggest-label';
+    label.textContent = 'Your topics';
+    wrap.append(label);
+    const chips = suggestions.map((tag) => {
+      const chip = button('tag-suggest', `Add topic ${tag}`);
+      chip.className = 'chip';
+      chip.dataset.tag = tag;
+      chip.textContent = `#${tag}`;
+      wrap.append(chip);
+      return chip;
+    });
+    syncChips = () => {
+      const typed = HL.parseTags(noteValue());
+      let shown = 0;
+      for (const chip of chips) {
+        chip.hidden = typed.includes(chip.dataset.tag) || shown >= MAX_SHOWN;
+        if (!chip.hidden) shown++;
+      }
+      wrap.hidden = shown === 0;
+    };
+    return wrap;
+  }
+
+  // Adds a suggested topic to the end of the topics box.
+  function addTag(tag) {
+    if (!noteArea || !tag) return;
+    const typed = noteArea.value.replace(/[\s,]+$/, '');
+    noteArea.value = typed ? `${typed}, ${tag}, ` : `${tag}, `;
+    noteArea.focus({ preventScroll: true });
+    noteArea.setSelectionRange(noteArea.value.length, noteArea.value.length);
+    onNoteInput();
   }
 
   function svgIcon(name) {
@@ -401,16 +480,23 @@
     return noteArea ? noteArea.value : '';
   }
 
-  // The note editor's shortcuts: Escape cancels, Ctrl/Cmd+Enter saves.
+  // The note editor's shortcuts: Escape cancels, Ctrl/Cmd+Enter saves. In the topics
+  // box plain Enter saves too (Shift+Enter still starts a new line).
   function handleKey(e) {
-    if (!isEditingNote()) return;
+    if (!isEditingNote() || e.isComposing) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       onAction('note-cancel');
-    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || (noteKind === 'tags' && !e.shiftKey))) {
       e.preventDefault();
       onAction('note-save', noteValue());
     }
+  }
+
+  // Typing in the text box (called by content/guard.js, which keeps the input event
+  // from reaching the page and so from the box's own listener too).
+  function handleInput() {
+    if (isEditingNote()) onNoteInput();
   }
 
   function button(action, label) {
@@ -463,6 +549,8 @@
   function hide() {
     if (bar) bar.hidden = true;
     noteArea = null;
+    syncChips = () => {};
+    onNoteInput = () => {};
   }
 
   function isOpen() {
@@ -483,5 +571,5 @@
     return !!host && event.composedPath().includes(host);
   }
 
-  HL.toolbar = { init, show, showNote, hide, isOpen, isEditingNote, commitNote, handleKey, owns };
+  HL.toolbar = { init, show, showNote, hide, isOpen, isEditingNote, commitNote, handleKey, handleInput, owns };
 })();

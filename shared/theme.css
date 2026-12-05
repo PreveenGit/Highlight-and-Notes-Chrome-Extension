@@ -12,6 +12,7 @@
   --hit: #fde293;
   --learn: #8430ce;
   --success: #188038;
+  --topic: #007b83;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -27,5 +28,6 @@
     --hit: #5c4d0f;
     --learn: #d7aefb;
     --success: #81c995;
+    --topic: #78d9ec;
   }
 }

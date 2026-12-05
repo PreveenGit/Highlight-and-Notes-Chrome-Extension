@@ -51,14 +51,14 @@
 
     <script src="../../test/load-extension.js"></script>
     <script>
-      // Highlights to create, in order, with an optional note and whether each is a
-      // bookmark or marked "learn more"; each scene adds something on top.
+      // Highlights to create, in order, with an optional note and topics, and whether
+      // each is a bookmark or marked "learn more"; each scene adds something on top.
       const LEARN_QUESTION = 'Why does marking a sentence help me remember it?';
       const MARKS = [
-        ['Reading is not a race; it is a conversation with someone who is not in the room.', 'yellow', { note: 'Opening line for my talk on attention?' }],
-        ['mark the sentence that changed your mind', 'green', { learn: true, question: LEARN_QUESTION }],
-        ['the margins of a page were where thinking happened', 'blue', { note: 'Compare with the essay on marginalia in old books.' }],
-        ['Return to your highlights a week later.', 'pink'],
+        ['Reading is not a race; it is a conversation with someone who is not in the room.', 'yellow', { note: 'Opening line for my talk on attention?', tags: ['attention', 'talks'] }],
+        ['mark the sentence that changed your mind', 'green', { learn: true, question: LEARN_QUESTION, tags: ['memory'] }],
+        ['the margins of a page were where thinking happened', 'blue', { note: 'Compare with the essay on marginalia in old books.', tags: ['history'] }],
+        ['Return to your highlights a week later.', 'pink', { tags: ['habits'] }],
         // Phrases must sit on one source line: the page text keeps the HTML's line breaks.
         ['still feel sharp are the ideas you actually learned.', 'yellow', { bookmark: true }]
       ];
@@ -89,7 +89,7 @@
         };
 
         await __hlSend({ type: 'clear' });
-        for (const [phrase, color, { note, learn, question, bookmark } = {}] of MARKS) {
+        for (const [phrase, color, { note, learn, question, bookmark, tags } = {}] of MARKS) {
           await useColor(color);
           select(phrase);
           await __hlSend({ type: 'highlight-selection' });
@@ -100,6 +100,7 @@
             await HL.store.setLearnState(id, 'learn');
           }
           if (question) await HL.store.setQuestion(id, question);
+          if (tags) await HL.store.setTags(id, tags);
           const saved = HL.store.get(id);
           HL.marker.setNote(id, HL.noteOf(saved), HL.tooltipOf(saved));
           if (bookmark) {

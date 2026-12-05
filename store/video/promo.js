@@ -587,6 +587,7 @@
         ...(h.learn ? { learn: true } : {}),
         ...(h.question ? { question: h.question } : {}),
         ...(h.answer ? { answer: h.answer } : {}),
+        ...(Array.isArray(h.tags) ? { tags: h.tags } : {}),
         ...(h.learnedDaysAgo !== undefined ? { learnedAt: base - h.learnedDaysAgo * 86400000 } : {})
       }));
       localStorage.setItem(`chrome-stub:hl:${page.url}`, JSON.stringify({ url: page.url, title: page.title, highlights }));

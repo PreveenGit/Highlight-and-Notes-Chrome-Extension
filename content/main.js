@@ -17,7 +17,7 @@
   let checkTimer = null;
   let pendingRange = null; // selection the "create" toolbar acts on
   let activeId = null; // highlight the "edit" toolbar acts on
-  let editingField = 'note'; // what the toolbar's text box saves to: 'note' or 'question'
+  let editingField = 'note'; // what the toolbar's text box saves to: 'note', 'question' or 'tags'
 
   init();
 
@@ -163,10 +163,17 @@
     HL.marker.setNote(h.id, HL.noteOf(h), HL.tooltipOf(h));
   }
 
-  // Saves the toolbar text box to the highlight's note or Learn more question.
+  // Saves the toolbar text box to the highlight's note, Learn more question or topics.
   function saveField(id, field, text) {
     const saved = HL.store.get(id);
     if (!saved) return;
+    if (field === 'tags') {
+      const tags = HL.parseTags(text);
+      if (tags.join() === HL.tagsOf(saved).join()) return;
+      HL.store.setTags(id, tags);
+      showNote(HL.store.get(id));
+      return;
+    }
     const read = field === 'question' ? HL.questionOf : HL.noteOf;
     if (read(saved) === String(text || '').trim()) return;
     if (field === 'question') HL.store.setQuestion(id, text);
@@ -205,10 +212,27 @@
     return true;
   }
 
-  // Opens the toolbar's text box for the note or the Learn more question of the
-  // clicked highlight, or first highlights the selection (in the default color)
-  // when the toolbar was shown for one.
-  function openEditor(field = 'note') {
+  // Topics used on any page, most used first, to suggest in the topics box.
+  async function topicSuggestions() {
+    const counts = new Map();
+    const add = (h) => HL.tagsOf(h).forEach((tag) => counts.set(tag, (counts.get(tag) || 0) + 1));
+    try {
+      const all = await chrome.storage.local.get(null);
+      for (const [key, page] of Object.entries(all)) {
+        if (key === HL.store.key() || !key.startsWith(HL.PAGE_KEY_PREFIX) || !page || !Array.isArray(page.highlights)) continue;
+        page.highlights.forEach(add);
+      }
+    } catch {
+      // No suggestions from other pages; this page's own still count.
+    }
+    HL.store.all().forEach(add); // this page from memory: newer than storage
+    return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([tag]) => tag);
+  }
+
+  // Opens the toolbar's text box for the note, the Learn more question or the
+  // topics of the clicked highlight, or first highlights the selection (in the
+  // default color) when the toolbar was shown for one.
+  async function openEditor(field = 'note') {
     if (!activeId) {
       activeId = highlightRange(pendingRange, settings.defaultColor);
       pendingRange = null;
@@ -219,6 +243,9 @@
       HL.toolbar.hide();
       return;
     }
+    const id = activeId;
+    const suggestions = field === 'tags' ? await topicSuggestions() : [];
+    if (activeId !== id) return; // the toolbar moved on while topics were read
     editingField = field;
     const saved = HL.store.get(activeId);
     const rect = Array.from(marks[0].getClientRects()).find((r) => r.width && r.height) || marks[0].getBoundingClientRect();
@@ -231,7 +258,9 @@
       rect,
       field === 'question'
         ? { ...passage, text: HL.questionOf(saved), placeholder: 'Write your question…', title: QUESTION_PROMPT, kind: 'question' }
-        : { ...passage, text: HL.noteOf(saved), placeholder: 'Write your note…', title: HL.noteOf(saved) ? 'Edit note' : 'Add a note', kind: 'note' }
+        : field === 'tags'
+          ? { ...passage, text: HL.tagsOf(saved).join(', '), placeholder: 'e.g. biology, memory', title: HL.tagsOf(saved).length ? 'Edit topics' : 'Add topics', kind: 'tags', suggestions }
+          : { ...passage, text: HL.noteOf(saved), placeholder: 'Write your note…', title: HL.noteOf(saved) ? 'Edit note' : 'Add a note', kind: 'note' }
     );
   }
 
@@ -265,7 +294,7 @@
 
   // `value` is the color for "color" and the typed text for "note-save".
   function onToolbarAction(action, value) {
-    if (action === 'note' || action === 'question') {
+    if (action === 'note' || action === 'question' || action === 'tags') {
       openEditor(action); // keeps activeId for the editor's Save
       return;
     }
@@ -348,6 +377,7 @@
       color,
       colors,
       hasNote: !!HL.noteOf(saved),
+      hasTags: HL.tagsOf(saved).length > 0,
       bookmark: !!(saved && saved.bookmark),
       learn: !!(saved && saved.learn),
       hasQuestion: !!HL.questionOf(saved)
@@ -469,6 +499,7 @@
       learnedAt: HL.learnStateOf(h) === 'learned' ? h.learnedAt : undefined,
       question: HL.questionOf(h) || undefined,
       answer: HL.answerOf(h) || undefined,
+      tags: HL.tagsOf(h).length ? HL.tagsOf(h) : undefined,
       createdAt: h.createdAt,
       found: !!mark
     }));

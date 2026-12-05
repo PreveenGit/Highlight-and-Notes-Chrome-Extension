@@ -8,7 +8,10 @@
   const ICONS = {
     close: 'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
     plus: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
-    check: 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'
+    check: 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+    flame:
+      'M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z',
+    chevron: 'M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z'
   };
 
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -18,6 +21,7 @@
 
   renderColors();
   $('showToolbar').checked = settings.showToolbar;
+  renderGoalSetting();
   renderShortcut();
   await refresh();
 
@@ -54,7 +58,74 @@
     $('page').hidden = !page;
     $('site').textContent = page ? HL.data.siteOf(page.url) : '';
     if (page) renderPage();
+    await renderProgress();
   }
+
+  // ---- Progress --------------------------------------------------------------
+
+  // "4-day streak" and today against the daily goal, from every page's highlights.
+  // Hidden until there is a highlight somewhere.
+  async function renderProgress() {
+    let pages;
+    try {
+      pages = HL.data.toPages(await chrome.storage.local.get(null));
+    } catch {
+      return;
+    }
+    const strip = $('progress');
+    strip.hidden = !pages.length;
+    if (!pages.length) return;
+    const goal = settings.dailyGoal;
+    const { streak, today } = HL.data.progress(pages, { goal });
+
+    const flame = el('span', 'streak-icon');
+    flame.classList.toggle('cold', !streak.current);
+    flame.append(svg(ICONS.flame));
+    const text = el('span', 'strip-text');
+    const title = streak.current ? `${streak.current}-day streak` : 'Start a streak today';
+    const sub = HL.data.streakNote(streak);
+    text.append(el('strong', '', title), el('span', '', sub));
+
+    const meter = el('span', 'goal');
+    let goalText;
+    if (goal) {
+      meter.classList.toggle('met', today.goalMet);
+      const r = 9;
+      const length = 2 * Math.PI * r;
+      const done = Math.min(1, today.total / goal);
+      const ring = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      ring.setAttribute('viewBox', '0 0 24 24');
+      ring.setAttribute('class', 'goal-ring');
+      ring.setAttribute('aria-hidden', 'true');
+      ring.innerHTML =
+        `<circle class="track" cx="12" cy="12" r="${r}"/>` +
+        (done ? `<circle class="fill" cx="12" cy="12" r="${r}" stroke-dasharray="${(done * length).toFixed(2)} ${length.toFixed(2)}"/>` : '') +
+        // The ring is turned -90deg in CSS; the check is turned back and shrunk into its middle.
+        (today.goalMet ? `<path class="check" transform="rotate(90 12 12) translate(6 6) scale(.5)" d="${ICONS.check}"/>` : '');
+      goalText = `${today.total} of ${goal} today`;
+      meter.append(ring, el('span', '', goalText));
+    } else {
+      goalText = `${today.total} today`;
+      meter.append(el('strong', '', String(today.total)), ' today');
+    }
+    const arrow = svg(ICONS.chevron);
+    arrow.classList.add('strip-arrow');
+    strip.replaceChildren(flame, text, meter, arrow);
+    strip.setAttribute('aria-label', `${title}. ${goalText}${today.goalMet ? ', goal met' : ''}. See your progress`);
+  }
+
+  $('progress').addEventListener('click', () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL('library/library.html#timeline') });
+    window.close();
+  });
+
+  // Changes made by the page (a highlight, Got it) land in storage a moment later.
+  let progressTimer = null;
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !Object.keys(changes).some((k) => k.startsWith(HL.PAGE_KEY_PREFIX))) return;
+    clearTimeout(progressTimer);
+    progressTimer = setTimeout(renderProgress, 150);
+  });
 
   function renderPage() {
     const { highlights } = page;
@@ -108,6 +179,7 @@
     }
 
     if (h.note) body.append(el('span', 'user-note', h.note));
+    if (h.tags && h.tags.length) body.append(el('span', 'topics', h.tags.map((t) => `#${t}`).join(' ')));
 
     if (h.learn) {
       const box = el('div', 'learn-row');
@@ -360,6 +432,24 @@
 
   $('showToolbar').addEventListener('change', async (e) => {
     settings = HL.cleanSettings(await HL.setSettings({ showToolbar: e.target.checked }));
+  });
+
+  // The daily goal: Off or a number a day. A goal not in the list (from a backup
+  // or an older version) gets its own option.
+  function renderGoalSetting() {
+    const select = $('dailyGoal');
+    const value = String(settings.dailyGoal);
+    if (![...select.options].some((o) => o.value === value)) {
+      const option = el('option', '', `${value} a day`);
+      option.value = value;
+      select.append(option);
+    }
+    select.value = value;
+  }
+
+  $('dailyGoal').addEventListener('change', async (e) => {
+    settings = HL.cleanSettings(await HL.setSettings({ dailyGoal: Number(e.target.value) }));
+    await renderProgress();
   });
 
   async function renderShortcut() {

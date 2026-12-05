@@ -9,7 +9,8 @@
   const EDITORS = {
     note: { placeholder: 'Add a note…', label: 'Note' },
     question: { placeholder: 'What do you want to find out?', label: 'Your question' },
-    answer: { placeholder: 'What did you learn?', label: 'What I learned' }
+    answer: { placeholder: 'What did you learn?', label: 'What I learned' },
+    tags: { placeholder: 'e.g. biology, memory', label: 'Topics' }
   };
 
   const ICONS = {
@@ -24,6 +25,9 @@
     bookmark: 'M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z',
     arrow: 'M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z',
     plus: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+    tag: 'M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z',
+    flame:
+      'M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z',
     close: 'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
     highlighter:
       'M22 24H2v-4h20v4zM13.06 5.19l3.75 3.75L7.75 18H4v-3.75l9.06-9.06zm4.82 2.68-3.75-3.75 1.83-1.83a.996.996 0 0 1 1.41 0l2.34 2.34c.39.39.39 1.02 0 1.41l-1.83 1.83z'
@@ -39,16 +43,20 @@
     view: inTab ? 'pages' : 'page',
     query: '',
     colors: new Set(),
+    tag: '', // the topic to show ('' = all)
     sort: 'newest',
     collapsed: new Set(),
     timelineLimit: TIMELINE_PAGE,
-    editing: null, // text being edited: { key, id, field: 'note'|'question'|'answer', draft }; survives re-renders
+    editing: null, // text being edited: { key, id, field: 'note'|'question'|'answer'|'tags', draft }; survives re-renders
     learnView: 'open' // To learn tab: 'open' (to learn) or 'done' (learned)
   };
-  // library.html#learn / #learned opens the To learn tab (the popup links there).
+  // library.html#learn / #learned opens the To learn tab, #timeline the Timeline
+  // with its progress card (the popup links there).
   if (location.hash === '#learn' || location.hash === '#learned') {
     state.view = 'learn';
     state.learnView = location.hash === '#learned' ? 'done' : 'open';
+  } else if (location.hash === '#timeline') {
+    state.view = 'timeline';
   }
   let pages = []; // every stored page (HL.data.toPages)
   let settings = HL.cleanSettings(); // for the palette (custom colors)
@@ -108,7 +116,11 @@
 
   // In the "To learn" view only highlights marked "learn more" are shown (and exported).
   function filters() {
-    return { query: state.query, colors: [...state.colors], sort: state.sort, learn: state.view === 'learn' ? state.learnView : false };
+    return { query: state.query, colors: [...state.colors], tag: state.tag, sort: state.sort, learn: state.view === 'learn' ? state.learnView : false };
+  }
+
+  function filtering() {
+    return !!(state.query.trim() || state.colors.size || state.tag);
   }
 
   // The page as currently shown, i.e. with search and color filters applied.
@@ -120,6 +132,7 @@
   // ---- Rendering -----------------------------------------------------------
 
   function render() {
+    buildTopicChips();
     const total = pages.reduce((n, p) => n + p.highlights.length, 0);
     $('summary').textContent = total ? `${total} highlight${plural(total)} · ${pages.length} page${plural(pages.length)}` : '';
     for (const b of document.querySelectorAll('.views button')) {
@@ -292,11 +305,180 @@
     return bar;
   }
 
+  // Your reading over time: the progress card (unless filtered), then every
+  // highlight by day.
   function renderTimeline() {
     if (!pages.length) return [empty('No highlights yet. Select text on any page and pick a color.')];
     const { timeline } = HL.data.filterAndSort(pages, filters());
     if (!timeline.length) return [empty('No highlights match your search.')];
-    return timelineList(timeline);
+    return [...(filtering() ? [] : [progressCard()]), ...timelineList(timeline)];
+  }
+
+  // ---- Progress ------------------------------------------------------------
+
+  // Streak, today's goal, the last 7 days as a chart and this week against last.
+  function progressCard() {
+    const goal = settings.dailyGoal;
+    const p = HL.data.progress(pages, { goal });
+    const card = el('section', 'progress-card');
+    card.setAttribute('aria-label', 'Your progress');
+
+    const top = el('div', 'progress-top');
+    const flame = el('span', 'streak-icon');
+    flame.classList.toggle('cold', !p.streak.current);
+    flame.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.flame}"/></svg>`;
+    const text = el('div', 'progress-text');
+    const title = el('h2');
+    title.textContent = p.streak.current ? `${p.streak.current}-day streak` : 'Start a streak today';
+    const sub = el('p');
+    sub.textContent = HL.data.streakNote(p.streak);
+    text.append(title, sub);
+    top.append(flame, text, goalMeter(p.today));
+
+    card.append(top, weekChart(p.days, goal), weekSummary(p.week, p.lastWeek));
+    return card;
+  }
+
+  // Today against the daily goal: a ring that fills up and turns green when met.
+  // With no goal, just today's count.
+  function goalMeter({ total, goal, goalMet }) {
+    const box = el('div', 'goal');
+    const label = el('div', 'goal-text');
+    const value = el('strong');
+    const caption = el('span');
+    if (!goal) {
+      value.textContent = String(total);
+      caption.textContent = 'today';
+      label.append(value, caption);
+      box.append(label);
+      return box;
+    }
+    box.classList.toggle('met', goalMet);
+    box.setAttribute('role', 'meter');
+    box.setAttribute('aria-label', "Today's goal");
+    box.setAttribute('aria-valuemin', '0');
+    box.setAttribute('aria-valuemax', String(goal));
+    box.setAttribute('aria-valuenow', String(Math.min(total, goal)));
+    box.setAttribute('aria-valuetext', `${total} of ${goal}${goalMet ? ', goal met' : ''}`);
+    const r = 15;
+    const length = 2 * Math.PI * r;
+    const done = Math.min(1, total / goal);
+    const ring = el('span', 'goal-ring');
+    ring.innerHTML =
+      `<svg viewBox="0 0 36 36" aria-hidden="true"><circle class="track" cx="18" cy="18" r="${r}"/>` +
+      (done ? `<circle class="fill" cx="18" cy="18" r="${r}" stroke-dasharray="${(done * length).toFixed(2)} ${length.toFixed(2)}"/>` : '') +
+      '</svg>' +
+      (goalMet ? `<svg class="goal-check" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.check}"/></svg>` : '');
+    value.textContent = `${total} of ${goal}`;
+    caption.textContent = goalMet ? 'Goal met today' : "Today's goal";
+    label.append(value, caption);
+    box.append(ring, label);
+    return box;
+  }
+
+  const SHORT_DAY = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+  const LONG_DAY = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+
+  // The last 7 days: highlights made and passages learned, stacked, with the goal
+  // as a reference line. Each day shows its numbers on hover and keyboard focus.
+  function weekChart(days, goal) {
+    const wrap = el('div', 'week');
+    const head = el('div', 'week-head');
+    const name = el('span', 'week-title');
+    name.textContent = 'Last 7 days';
+    const legend = el('span', 'week-legend');
+    legend.setAttribute('aria-hidden', 'true'); // each day's label names both series
+    const keys = [['made', 'Highlights'], ['learned', 'Learned'], ...(goal ? [['goal', `Goal ${goal}`]] : [])];
+    for (const [cls, label] of keys) {
+      const key = el('span', `key ${cls}`);
+      const text = el('span');
+      text.textContent = label;
+      legend.append(key, text);
+    }
+    head.append(name, legend);
+
+    const plot = el('div', 'week-plot');
+    plot.setAttribute('role', 'list');
+    plot.setAttribute('aria-label', 'Highlights made and passages learned, last 7 days');
+    const totals = days.map((d) => d.highlights + d.learned);
+    const max = Math.max(goal, ...totals, 1);
+    const peak = Math.max(...totals);
+    if (goal) {
+      const line = el('div', 'goal-line');
+      line.style.setProperty('--at', String(goal / max));
+      plot.append(line);
+    }
+    const tip = el('div', 'week-tip');
+    tip.hidden = true;
+    const tipValue = el('strong');
+    const tipDay = el('span');
+    tip.append(tipValue, tipDay);
+
+    days.forEach((d, i) => {
+      const total = totals[i];
+      const summary = `${d.highlights} highlight${plural(d.highlights)} · ${d.learned} learned`;
+      const col = el('div', 'week-col');
+      col.classList.toggle('today', d.today);
+      col.setAttribute('role', 'listitem');
+      col.tabIndex = 0;
+      col.setAttribute('aria-label', `${d.today ? 'Today' : LONG_DAY.format(d.time)}: ${summary}`);
+      const bar = el('div', 'week-bar');
+      bar.style.height = `${(total / max) * 100}%`;
+      for (const [cls, n] of [['learned', d.learned], ['made', d.highlights]]) {
+        if (!n) continue;
+        const seg = el('span', cls);
+        seg.style.flexGrow = String(n);
+        bar.append(seg);
+      }
+      // Labeled sparingly: today, and the busiest day.
+      if (total && (d.today || (total === peak && !totals.slice(i + 1).includes(peak)))) {
+        const value = el('span', 'week-value');
+        value.textContent = String(total);
+        bar.append(value);
+      }
+      const label = el('span', 'week-day');
+      label.textContent = d.today ? 'Today' : SHORT_DAY.format(d.time);
+      col.append(bar, label);
+      const show = () => {
+        tipValue.textContent = summary;
+        tipDay.textContent = d.today ? 'Today' : LONG_DAY.format(d.time);
+        tip.hidden = false;
+        tip.style.left = `${((i + 0.5) / days.length) * 100}%`;
+        tip.classList.toggle('start', i === 0);
+        tip.classList.toggle('end', i === days.length - 1);
+      };
+      const hide = () => {
+        tip.hidden = true;
+      };
+      col.addEventListener('pointerenter', show);
+      col.addEventListener('focus', show);
+      col.addEventListener('pointerleave', hide);
+      col.addEventListener('blur', hide);
+      plot.append(col);
+    });
+    plot.append(tip);
+    wrap.append(head, plot);
+    return wrap;
+  }
+
+  // "This week: 12 highlights on 4 pages · 2 learned", and ↑/↓ against last week.
+  function weekSummary(week, lastWeek) {
+    const line = el('p', 'week-summary');
+    const parts = [`${week.highlights} highlight${plural(week.highlights)}`];
+    if (week.highlights) parts[0] += ` on ${week.pages} page${plural(week.pages)}`;
+    parts.push(`${week.learned} learned`);
+    const label = el('strong');
+    label.textContent = 'This week';
+    line.append(label, `: ${parts.join(' · ')}`);
+    const now = week.highlights + week.learned;
+    const before = lastWeek.highlights + lastWeek.learned;
+    if (before) {
+      const diff = now - before;
+      const delta = el('span', `delta ${diff > 0 ? 'up' : diff < 0 ? 'down' : 'same'}`);
+      delta.textContent = diff ? `${diff > 0 ? '↑' : '↓'} ${Math.abs(diff)} vs last week` : 'Same as last week';
+      line.append(delta);
+    }
+    return line;
   }
 
   // Learn more on every page: a header with progress and a To learn / Learned
@@ -460,6 +642,12 @@
         box.append(label, body);
         card.append(box);
       }
+    }
+
+    if (editing('tags')) card.append(noteEditor());
+    else {
+      const topics = topicChips(h, terms);
+      if (topics) card.append(topics);
     }
 
     const foot = el('div', 'learn-foot');
@@ -712,6 +900,8 @@
     body.append(main);
     if (noteEl) body.append(noteEl);
     if (questionEl) body.append(questionEl);
+    const topics = editingField === 'tags' ? null : topicChips(h, terms);
+    if (topics) body.append(topics);
     // The meta line and the tools share a row when there's room. The tools are the
     // quick actions (always visible, so notes and Learn more are easy to find) and
     // the color/copy/delete icons, which show on hover but keep their place so
@@ -720,6 +910,7 @@
     const tools = el('div', 'tools');
     if (!editing) {
       if (!note) tools.append(pillButton('note', 'Add note', 'note'));
+      if (!HL.tagsOf(h).length) tools.append(pillButton('tag', 'Add topic', 'tags', 'Add topics, like biology or memory'));
       // Learned passages are managed in the To learn tab (Learned), so no button here.
       if (learnState !== 'learned') {
         tools.append(
@@ -762,32 +953,93 @@
     return li;
   }
 
-  // The text box for the note, the Learn more question or what was learned
-  // (state.editing.field), with a small label.
+  // The text box for the note, the Learn more question, what was learned or the
+  // topics (state.editing.field), with a small label. Topics get one line (Enter
+  // saves) and chips of the topics already in use, to add with a click.
   function noteEditor() {
-    const kind = EDITORS[state.editing.field] || EDITORS.note;
-    const box = el('div', `note-editor ${state.editing.field || 'note'}`);
+    const field = state.editing.field || 'note';
+    const kind = EDITORS[field] || EDITORS.note;
+    const box = el('div', `note-editor ${field}`);
     box.dataset.action = 'noop'; // clicks inside must not open the highlight
     const label = el('span', 'editor-label');
     label.textContent = kind.label;
     box.append(label);
     const area = el('textarea');
     area.value = state.editing.draft;
-    area.rows = 3;
+    area.rows = field === 'tags' ? 1 : 3;
     area.placeholder = kind.placeholder;
     area.setAttribute('aria-label', kind.label);
+    let syncChips = () => {};
+    let suggest = null;
+    if (field === 'tags') {
+      const chips = HL.data.topics(pages).map(({ tag }) => {
+        const chip = el('button', 'topic');
+        chip.type = 'button';
+        chip.dataset.action = 'tag-suggest';
+        chip.dataset.tag = tag;
+        chip.title = `Add #${tag}`;
+        chip.textContent = `#${tag}`;
+        return chip;
+      });
+      if (chips.length) {
+        suggest = el('div', 'topic-suggest');
+        const caption = el('span', 'muted');
+        caption.textContent = 'Your topics';
+        suggest.append(caption, ...chips);
+        syncChips = () => {
+          const typed = HL.parseTags(area.value);
+          let shown = 0;
+          for (const chip of chips) {
+            chip.hidden = typed.includes(chip.dataset.tag) || shown >= 8;
+            if (!chip.hidden) shown++;
+          }
+          suggest.hidden = !shown;
+        };
+        syncChips();
+      }
+    }
     area.addEventListener('input', () => {
       if (state.editing) state.editing.draft = area.value;
+      syncChips();
     });
     const row = el('div', 'note-row');
     const hint = el('span', 'hint muted');
-    hint.textContent = /Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘↵ to save' : 'Ctrl+Enter to save';
+    const mac = /Mac|iP(hone|ad)/.test(navigator.platform);
+    hint.textContent = field === 'tags' ? 'Separate with commas · ↵ to save' : mac ? '⌘↵ to save' : 'Ctrl+Enter to save';
     const cancel = textButton('Cancel', 'note-cancel');
     const save = textButton('Save', 'note-save');
     save.classList.add('primary');
     row.append(hint, cancel, save);
-    box.append(area, row);
+    box.append(area, ...(suggest ? [suggest] : []), row);
     return box;
+  }
+
+  // A highlight's topics as chips: clicking one shows only that topic (again: all
+  // topics); the last chip edits them. Nothing when it has none.
+  function topicChips(h, terms) {
+    const tags = HL.tagsOf(h);
+    if (!tags.length) return null;
+    const row = el('div', 'topics');
+    for (const tag of tags) {
+      const on = state.tag === tag;
+      const chip = el('button', 'topic');
+      chip.type = 'button';
+      chip.dataset.action = 'tag-filter';
+      chip.dataset.tag = tag;
+      chip.classList.toggle('on', on);
+      chip.setAttribute('aria-pressed', String(on));
+      chip.title = on ? 'Show all topics' : `Show only #${tag}`;
+      appendWithHits(chip, `#${tag}`, terms);
+      row.append(chip);
+    }
+    const edit = el('button', 'topic edit');
+    edit.type = 'button';
+    edit.dataset.action = 'tags';
+    edit.title = 'Edit topics';
+    edit.setAttribute('aria-label', 'Edit topics');
+    edit.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.plus}"/></svg>`;
+    row.append(edit);
+    return row;
   }
 
   // A small labeled button with an icon, for the quick actions under a highlight.
@@ -873,6 +1125,49 @@
       addColorButton('Add your own color', 'add-color')
     );
     $('colors').classList.toggle('filtering', state.colors.size > 0);
+  }
+
+  // The topics row under the filters: "All topics", then each topic in use with
+  // its count, most used first. Hidden until a highlight has a topic.
+  function buildTopicChips() {
+    const box = $('topics');
+    const list = HL.data.topics(pages);
+    if (state.tag && !list.some((t) => t.tag === state.tag)) state.tag = '';
+    const focused = box.contains(document.activeElement) ? document.activeElement.dataset.tag : null;
+    box.hidden = !list.length;
+    const chip = (tag, label, count) => {
+      const on = state.tag === tag;
+      const b = el('button', 'topic');
+      b.type = 'button';
+      b.dataset.tag = tag;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+      b.textContent = label;
+      if (count) {
+        const n = el('span', 'topic-count');
+        n.textContent = String(count);
+        b.append(n);
+      }
+      if (on && tag) {
+        b.title = 'Show all topics';
+        b.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.close}"/></svg>`);
+      } else if (tag) b.title = `Show only #${tag}`;
+      return b;
+    };
+    box.replaceChildren(chip('', 'All topics'), ...list.map(({ tag, count }) => chip(tag, `#${tag}`, count)));
+    if (focused != null) {
+      const again = [...box.children].find((b) => b.dataset.tag === focused);
+      if (again) again.focus();
+    }
+  }
+
+  // Shows only highlights with this topic ('' = all), with its chip in view.
+  function setTag(tag) {
+    state.tag = tag;
+    state.timelineLimit = TIMELINE_PAGE;
+    render();
+    const chip = [...$('topics').children].find((b) => b.dataset.tag === tag);
+    if (chip) chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   function addColorButton(label, action) {
@@ -1155,8 +1450,23 @@
       case 'note':
       case 'question':
       case 'answer':
+      case 'tags':
         await editField(key, id, action);
         break;
+      case 'tag-filter':
+        setTag(state.tag === target.dataset.tag ? '' : target.dataset.tag);
+        window.scrollTo({ top: 0 });
+        break;
+      case 'tag-suggest': {
+        // Add a topic already in use to the topics box.
+        const area = target.closest('.note-editor').querySelector('textarea');
+        const typed = area.value.replace(/[\s,]+$/, '');
+        area.value = typed ? `${typed}, ${target.dataset.tag}, ` : `${target.dataset.tag}, `;
+        area.dispatchEvent(new Event('input'));
+        area.focus();
+        area.setSelectionRange(area.value.length, area.value.length);
+        break;
+      }
       case 'learn': {
         // Learn more (then ask the question), or Got it (move to Learned).
         const h = findHighlight(key, id);
@@ -1250,7 +1560,7 @@
     if (edit && edit.id === id && edit.key === key && edit.field === field) return;
     if (edit) await saveNote(); // keep what was typed in another box
     const h = findHighlight(key, id);
-    const read = { note: HL.noteOf, question: HL.questionOf, answer: HL.answerOf }[field];
+    const read = { note: HL.noteOf, question: HL.questionOf, answer: HL.answerOf, tags: (x) => HL.tagsOf(x).join(', ') }[field];
     state.editing = { key, id, field, draft: read(h) };
     render();
   }
@@ -1260,7 +1570,9 @@
     const edit = state.editing;
     if (!edit) return;
     state.editing = null;
-    const write = { note: HL.withNote, question: HL.withQuestion, answer: HL.withAnswer }[edit.field] || HL.withNote;
+    const write =
+      { note: HL.withNote, question: HL.withQuestion, answer: HL.withAnswer, tags: (h, draft) => HL.withTags(h, HL.parseTags(draft)) }[edit.field] ||
+      HL.withNote;
     await updateHighlight(edit.key, edit.id, (h) => write(h, edit.draft));
   }
 
@@ -1316,9 +1628,9 @@
     const shown = HL.data.filterAndSort(source, filters()).pages;
     if (!shown.length) return toast('Nothing to export.');
     const filtered =
-      state.view === 'learn'
-        ? state.learnView === 'done' ? ' (learned)' : ' (to learn)'
-        : state.query.trim() || state.colors.size ? ' (filtered)' : '';
+      (state.view === 'learn' ? (state.learnView === 'done' ? ' (learned)' : ' (to learn)') : '') +
+      (state.tag ? ` (#${state.tag})` : '') +
+      (state.view !== 'learn' && (state.query.trim() || state.colors.size) ? ' (filtered)' : '');
     const header = `# Highlights\n\nExported ${new Date().toLocaleString()}${filtered}\n\n`;
     download(`highlights-${today()}.md`, header + HL.data.toMarkdown(shown), 'text/markdown');
   }
@@ -1407,7 +1719,9 @@
     $('content').addEventListener('click', onAction);
     $('content').addEventListener('keydown', (e) => {
       if (e.target.matches('.note-editor textarea')) {
-        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        // Ctrl/Cmd+Enter saves; in the one-line topics box, Enter does.
+        const oneLine = !!e.target.closest('.note-editor.tags') && !e.shiftKey;
+        if (e.key === 'Enter' && !e.isComposing && (e.ctrlKey || e.metaKey || oneLine)) {
           e.preventDefault();
           saveNote();
         }
@@ -1451,6 +1765,11 @@
       b.setAttribute('aria-pressed', String(on));
       $('colors').classList.toggle('filtering', state.colors.size > 0);
       render();
+    });
+
+    $('topics').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-tag]');
+      if (b) setTag(b.dataset.tag === state.tag ? '' : b.dataset.tag);
     });
 
     $('sort').addEventListener('change', (e) => {

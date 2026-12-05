@@ -21,8 +21,10 @@
   HL.DEFAULT_SETTINGS = {
     defaultColor: 'yellow', // also the last color picked in the toolbar
     showToolbar: true, // show the color toolbar when text is selected
-    customColors: [] // the user's own colors ("#rrggbb"), shown after the built-in ones
+    customColors: [], // the user's own colors ("#rrggbb"), shown after the built-in ones
+    dailyGoal: 3 // highlights made + passages learned a day; 0 = no goal
   };
+  HL.MAX_DAILY_GOAL = 50;
 
   // ---- Colors ---------------------------------------------------------------
   // A highlight's `color` is a built-in name ("yellow") or a custom "#rrggbb".
@@ -171,12 +173,60 @@
     return rest;
   };
 
-  // Hover text on the page: the note, then the question and what was learned.
+  // ---- Topics -------------------------------------------------------------------
+  // A highlight can have topics (tags): `tags: string[]`, each lowercase letters,
+  // digits, "-" and "_", like "biology" or "machine-learning".
+  HL.MAX_TAGS = 10;
+  HL.MAX_TAG_LENGTH = 32;
+
+  // "#Machine Learning!" -> "machine-learning"; '' when nothing usable is left.
+  HL.cleanTag = function cleanTag(raw) {
+    return String(raw == null ? '' : raw)
+      .trim()
+      .replace(/^#+/, '')
+      .toLowerCase()
+      .replace(/\s+/g, '-')
+      .replace(/[^\p{L}\p{N}_-]/gu, '')
+      .replace(/-{2,}/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, HL.MAX_TAG_LENGTH)
+      .replace(/-+$/, '');
+  };
+
+  // Clean, unique topics (at most MAX_TAGS) from a list.
+  function uniqueTags(list) {
+    const out = [];
+    for (const raw of list) {
+      const tag = HL.cleanTag(raw);
+      if (tag && !out.includes(tag) && out.length < HL.MAX_TAGS) out.push(tag);
+    }
+    return out;
+  }
+
+  // What the user typed -> topics: "biology, machine learning #memory" ->
+  // ['biology', 'machine-learning', 'memory'].
+  HL.parseTags = function parseTags(text) {
+    return uniqueTags(String(text == null ? '' : text).split(/[,#\n]/));
+  };
+
+  HL.tagsOf = (h) => (h && Array.isArray(h.tags) ? uniqueTags(h.tags) : []);
+
+  // Copy of `h` with these topics; none removes the field.
+  HL.withTags = function withTags(h, tags) {
+    const { tags: _old, ...rest } = h;
+    const clean = Array.isArray(tags) ? uniqueTags(tags) : [];
+    return clean.length ? { ...rest, tags: clean } : rest;
+  };
+
+  // Hover text on the page: the note, then the question and what was learned,
+  // then the topics.
   HL.tooltipOf = function tooltipOf(h) {
     const state = HL.learnStateOf(h);
     const parts = [HL.noteOf(h)];
     if (state !== 'none' && HL.questionOf(h)) parts.push(`Question: ${HL.questionOf(h)}`);
     if (state === 'learned' && HL.answerOf(h)) parts.push(`Learned: ${HL.answerOf(h)}`);
+    const tags = HL.tagsOf(h);
+    if (tags.length) parts.push(`Topics: ${tags.map((t) => '#' + t).join(' ')}`);
     return parts.filter(Boolean).join('\n\n');
   };
 
@@ -235,6 +285,11 @@
     const settings = { ...HL.DEFAULT_SETTINGS, ...stored };
     settings.customColors = HL.customColors(settings);
     if (!HL.isColor(settings.defaultColor)) settings.defaultColor = HL.DEFAULT_SETTINGS.defaultColor;
+    const goal = settings.dailyGoal;
+    settings.dailyGoal =
+      typeof goal === 'number' && Number.isFinite(goal)
+        ? Math.min(HL.MAX_DAILY_GOAL, Math.max(0, Math.round(goal)))
+        : HL.DEFAULT_SETTINGS.dailyGoal;
     return settings;
   };
 

@@ -30,6 +30,9 @@
         </button>
       </header>
 
+      <!-- Your streak and today's goal; opens the progress card on the library's Timeline. -->
+      <button id="progress" type="button" class="progress-strip" title="See your progress in the library" hidden></button>
+
       <section id="unavailable" class="state" hidden>
         <span class="state-icon">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9C4.63 15.55 4 13.85 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1C19.37 8.45 20 10.15 20 12c0 4.42-3.58 8-8 8z" /></svg>
@@ -127,6 +130,21 @@
         <label class="row">
           <span>Show toolbar when selecting text</span>
           <input id="showToolbar" type="checkbox" class="switch" />
+        </label>
+        <label class="row">
+          <span class="row-text">
+            <span>Daily goal</span>
+            <span class="hint">Highlights made plus passages learned</span>
+          </span>
+          <select id="dailyGoal" class="select">
+            <option value="0">Off</option>
+            <option value="1">1 a day</option>
+            <option value="2">2 a day</option>
+            <option value="3">3 a day</option>
+            <option value="5">5 a day</option>
+            <option value="10">10 a day</option>
+            <option value="20">20 a day</option>
+          </select>
         </label>
         <div class="row">
           <span class="muted">Shortcut <kbd id="shortcut">not set</kbd></span>

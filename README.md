@@ -17,10 +17,11 @@ To use it on local `file://` pages, open the extension's **Details** and turn on
 
 - **Highlight:** select text and click a color in the toolbar that pops up. Or press **Alt+Shift+H** to use your last color.
 - **Change or remove:** click a highlight to recolor it, copy its text, or delete it.
-- **Popup** (toolbar icon): lists the page's highlights. Click one to jump to it, ✕ to delete it, plus **Copy as Markdown** and **Clear page**. It also holds the default color, the "show toolbar" setting and a link to change the shortcuts (`chrome://extensions/shortcuts`).
+- **Topics:** click a highlight, then the tag button, and type topics separated by commas (or click one you've used). In the library, click a topic to see only those highlights, or search `#topic`.
+- **Popup** (toolbar icon): your streak and today's goal at the top (click for the Timeline), then the page's highlights. Click one to jump to it, ✕ to delete it, plus **Copy as Markdown** and **Clear page**. Settings hold the default color, the "show toolbar" setting, the daily goal and a link to change the shortcuts (`chrome://extensions/shortcuts`).
 - **Library** — every highlight on every page. Open it in the **side panel** with the popup's side-panel button or **Alt+Shift+L**, or in a **full tab** with the popup's other button (or **Open in a tab** inside the side panel).
-  - **This page** (side panel only) follows the tab you're on. **All pages** shows one card per page. **Timeline** lists every highlight, newest first.
-  - Search matches highlight text, page titles and URLs (every word must match). Color chips filter by color, and the menu sorts by newest, oldest, site or most highlights.
+  - **This page** (side panel only) follows the tab you're on. **All pages** shows one card per page. **Timeline** lists every highlight, newest first, under a progress card: your streak, today's goal and the last 7 days (highlights made and passages learned), worked out from the dates already stored.
+  - Search matches highlight text, notes, topics, page titles and URLs (every word must match; `#word` matches topics starting with it). Color chips filter by color, topic chips by topic, and the menu sorts by newest, oldest, site or most highlights.
   - Click a highlight to jump to it: on the current tab it scrolls there, otherwise the page opens in a new tab and scrolls once the highlight is restored.
   - Recolor, copy or delete single highlights, or copy/delete a whole page's. Deleting shows **Undo** for a few seconds. Open tabs update right away.
   - The **⋮** menu exports what you see as Markdown, exports everything as a JSON backup, and imports a backup. Importing merges: highlights you already have are kept and skipped.
@@ -89,4 +90,4 @@ To build the upload, in PowerShell from the project folder:
 
 ## Not yet
 
-Notes on highlights, highlights inside iframes or shadow DOM, syncing across devices, and automatic keyword highlighting.
+Highlights inside iframes or shadow DOM, syncing across devices, and automatic keyword highlighting.

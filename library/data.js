@@ -43,17 +43,19 @@
     most: (a, b) => b.highlights.length - a.highlights.length || b.lastAt - a.lastAt
   };
 
-  // Applies search and color filters, then sorts.
-  //   query:  every word must appear in the highlight text, its note, question or
-  //           what was learned, or the page title or URL
+  // Applies search, color and topic filters, then sorts.
+  //   query:  every word must appear in the highlight text, its note, question,
+  //           what was learned or its topics, or the page title or URL; a word
+  //           starting with # matches topics that start with it ("#bio")
   //   colors: color names to keep (empty = all)
+  //   tag:    a topic to keep ('' = all)
   //   sort:   newest | oldest | site | most
   //   learn:  'open' to keep only highlights to learn, 'done' only learned ones
   //           (true means 'open')
   // Returns { pages, timeline, count }. Pages keep only their matching highlights,
   // in page order; the timeline is every match, newest first (or oldest first).
   // For 'done' the timeline is ordered by when each was learned.
-  function filterAndSort(pages, { query = '', colors = [], sort = 'newest', learn = false } = {}) {
+  function filterAndSort(pages, { query = '', colors = [], tag = '', sort = 'newest', learn = false } = {}) {
     const terms = searchTerms(query);
     const colorSet = new Set(colors);
     const want = learn === true ? 'open' : learn;
@@ -65,8 +67,16 @@
         if (want === 'done' && HL.learnStateOf(h) !== 'learned') return false;
         // A bookmark has no highlight color, so color filters leave it out.
         if (colorSet.size && (h.bookmark || !colorSet.has(h.color))) return false;
-        const own = `${h.text || ''}\n${HL.noteOf(h)}\n${HL.questionOf(h)}\n${HL.answerOf(h)}`.toLowerCase();
-        return terms.every((t) => pageText.includes(t) || own.includes(t));
+        const tags = HL.tagsOf(h);
+        if (tag && !tags.includes(tag)) return false;
+        const own = `${h.text || ''}\n${HL.noteOf(h)}\n${HL.questionOf(h)}\n${HL.answerOf(h)}\n${tags.join(' ')}`.toLowerCase();
+        return terms.every((t) => {
+          if (t.startsWith('#')) {
+            const wanted = HL.cleanTag(t);
+            return !wanted || tags.some((name) => name.startsWith(wanted));
+          }
+          return pageText.includes(t) || own.includes(t);
+        });
       });
       if (highlights.length) out.push({ ...page, highlights: inPageOrder(highlights) });
     }
@@ -104,9 +114,121 @@
         block('Note', HL.noteOf(h));
         if (state !== 'none') block('Question', HL.questionOf(h));
         if (state === 'learned') block('Learned', HL.answerOf(h));
+        block('Topics', HL.tagsOf(h).map((t) => '#' + t).join(' '));
       }
     }
     return lines.join('\n').trim() + '\n';
+  }
+
+  // Every topic in use, most used first: [{ tag, count }].
+  function topics(pages) {
+    const counts = new Map();
+    for (const page of pages) {
+      for (const h of page.highlights) for (const tag of HL.tagsOf(h)) counts.set(tag, (counts.get(tag) || 0) + 1);
+    }
+    return [...counts]
+      .map(([tag, count]) => ({ tag, count }))
+      .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+  }
+
+  // ---- Progress -------------------------------------------------------------------
+  // Worked out from the dates already stored: when each highlight was made
+  // (createdAt) and when each passage was learned (learnedAt). Days are local
+  // calendar days.
+
+  // "2026-12-05" for a time, in local time.
+  function dayKey(time) {
+    const d = new Date(time);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  // Noon (safe from daylight-saving shifts) `days` days after `time`'s day.
+  function shiftDays(time, days) {
+    const d = new Date(time);
+    d.setHours(12, 0, 0, 0);
+    d.setDate(d.getDate() + days);
+    return d.getTime();
+  }
+
+  // Activity and streaks for the progress views:
+  //   today:    { highlights, learned, total, goal, goalMet }
+  //   streak:   { current, best, today }: days in a row with at least one highlight
+  //             made or passage learned. Today still counts as "on the streak"
+  //             until it ends, so `current` runs from yesterday while today is empty.
+  //   days:     the last 7 days, oldest first: { key, time, highlights, learned, today }
+  //   week:     { highlights, learned, pages } over the last 7 days, and lastWeek
+  //             over the 7 days before.
+  function progress(pages, { now = Date.now(), goal = 0 } = {}) {
+    const byDay = new Map();
+    const count = (time, field, pageKey) => {
+      if (!Number.isFinite(time) || time <= 0) return;
+      const key = dayKey(time);
+      let day = byDay.get(key);
+      if (!day) byDay.set(key, (day = { highlights: 0, learned: 0, pages: new Set() }));
+      day[field]++;
+      if (field === 'highlights') day.pages.add(pageKey); // "12 highlights on 4 pages"
+    };
+    for (const page of pages) {
+      for (const h of page.highlights) {
+        count(h.createdAt, 'highlights', page.key);
+        if (HL.learnStateOf(h) === 'learned') count(h.learnedAt, 'learned', page.key);
+      }
+    }
+    const day = (offset) => {
+      const time = shiftDays(now, offset);
+      const key = dayKey(time);
+      const found = byDay.get(key);
+      return { key, time, highlights: found ? found.highlights : 0, learned: found ? found.learned : 0, pages: found ? found.pages : new Set() };
+    };
+    const total = (d) => d.highlights + d.learned;
+
+    const today = day(0);
+    let current = 0;
+    for (let offset = total(today) ? 0 : -1; total(day(offset)); offset--) current++;
+    let best = current;
+    let run = 0;
+    let expected = null;
+    for (const key of [...byDay.keys()].sort()) {
+      run = key === expected ? run + 1 : 1;
+      best = Math.max(best, run);
+      const [y, m, d] = key.split('-').map(Number);
+      expected = dayKey(new Date(y, m - 1, d + 1, 12).getTime());
+    }
+
+    const week = (end) => {
+      const pageKeys = new Set();
+      let highlights = 0;
+      let learned = 0;
+      for (let i = 0; i < 7; i++) {
+        const d = day(end - i);
+        highlights += d.highlights;
+        learned += d.learned;
+        d.pages.forEach((p) => pageKeys.add(p));
+      }
+      return { highlights, learned, pages: pageKeys.size };
+    };
+
+    const days = [];
+    for (let offset = -6; offset <= 0; offset++) {
+      const { key, time, highlights, learned } = day(offset);
+      days.push({ key, time, highlights, learned, today: offset === 0 });
+    }
+    return {
+      today: { highlights: today.highlights, learned: today.learned, total: total(today), goal, goalMet: goal > 0 && total(today) >= goal },
+      streak: { current, best, today: total(today) > 0 },
+      days,
+      week: week(0),
+      lastWeek: week(-7)
+    };
+  }
+
+  // The line under "4-day streak": what to do next, or the best streak so far.
+  function streakNote({ current, best, today }) {
+    const bestText = `Best: ${best} day${best === 1 ? '' : 's'}`;
+    if (!current) return best ? bestText : 'Highlight something or learn a passage';
+    if (!today) return 'Highlight or learn something today to keep it going';
+    if (best > current) return bestText;
+    return current === 1 ? 'Come back tomorrow to keep it going' : 'Your best streak yet';
   }
 
   function toBackup(pages, now = Date.now()) {
@@ -177,6 +299,7 @@
     clean = HL.withNote(clean, h.note);
     clean = HL.withQuestion(clean, h.question);
     clean = HL.withAnswer(clean, h.answer);
+    clean = HL.withTags(clean, h.tags);
     return clean;
   }
 
@@ -210,5 +333,5 @@
     return list.filter((h) => !h.bookmark || h === newest);
   }
 
-  HL.data = { toPages, siteOf, filterAndSort, searchTerms, toMarkdown, toBackup, parseBackup, mergeHighlights };
+  HL.data = { toPages, siteOf, filterAndSort, searchTerms, toMarkdown, toBackup, parseBackup, mergeHighlights, topics, progress, streakNote, dayKey };
 })();
