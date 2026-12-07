@@ -1,26 +1,46 @@
 # Highlight — a Chrome extension
 
-Highlight words and sentences on any web page, like a highlighter pen. Highlights are saved per page and come back when you revisit it. A library lists the highlights from every page, in Chrome's side panel or a full tab.
+Read the web the way you read a good book. Highlight text on any page, add notes, bookmark your place and mark what to learn later. Everything is saved on your computer and comes back when you return to the page.
 
-## Install (unpacked)
+**[Add to Chrome](https://chromewebstore.google.com/detail/hmkkngoakbmjbglnjohkjlaibagmkadl)** · [Watch the one-minute demo](https://youtu.be/G6EQ_FWqFbQ) · [Product page](https://preveenchandran.in/extensions/highlight) · [Privacy policy](https://preveengit.github.io/Highlight-and-Notes-Chrome-Extension/privacy-policy.html)
 
-1. Open `chrome://extensions`.
-2. Turn on **Developer mode** (top right).
-3. Click **Load unpacked** and pick this folder (`highlight`).
-4. Reload any tabs that were already open — the extension only starts in pages loaded after it is installed.
+![An article with highlights in several colors, note badges and a bookmarked line, with the Highlight toolbar open over a selected sentence](store/screenshots/1-highlight.png)
 
-After pulling changes, click the reload icon on the extension's card in `chrome://extensions`, then reload your tabs.
+## Features
 
-To use it on local `file://` pages, open the extension's **Details** and turn on **Allow access to file URLs**.
+- **Highlight in color.** Select text and pick a color, or press **Alt+Shift+H**. Add up to five colors of your own.
+- **Notes.** Write your thoughts next to any highlight, on the page or in the library.
+- **Topics.** Tag highlights with subjects like memory or design, then filter, search and export by topic.
+- **Bookmark your place.** Mark the line where you stopped. Next time, **Continue reading** scrolls straight back to it.
+- **Learn more later.** Mark a passage you don't understand yet and write down your question. **Got it** moves it to your Learned list, and a progress bar fills up.
+- **One library.** Every highlight from every page, in Chrome's side panel (**Alt+Shift+L**) or a full tab. Search, filter by color or topic, and jump back to any passage.
+- **Progress and streaks.** Set a daily goal and keep a streak going. The Timeline shows your last 7 days and this week compared with last week.
+- **Export and back up.** Export as Markdown for Obsidian, Notion or a document, or save everything to one backup file and import it on another computer.
+- **Private.** Everything stays in Chrome's local storage on your computer. No account, no servers, no tracking, no ads.
+
+## Install
+
+Install it from the **[Chrome Web Store](https://chromewebstore.google.com/detail/hmkkngoakbmjbglnjohkjlaibagmkadl)**. It's free and works in Chrome on a computer.
+
+A guide opens when you first install it, with a practice area where nothing you try is saved. Open it again any time from the **?** in the toolbar popup, or **How Highlight works** in the library's **⋮** menu.
+
+Reload any tabs that were already open: the extension only starts in pages loaded after it is installed. To use it on local `file://` pages, open the extension's **Details** in `chrome://extensions` and turn on **Allow access to file URLs**.
+
+When you install it, Chrome warns that it can "read and change all your data on all websites". Highlight needs that access to draw your highlights on the pages you read and bring them back when you return. It reads page text only on your computer, and never sends it anywhere.
+
+To run your own copy from this folder instead, see [Development](#development).
 
 ## Use
 
-- **Highlight:** select text and click a color in the toolbar that pops up. Or press **Alt+Shift+H** to use your last color.
+- **Highlight:** select text and click a color in the toolbar that pops up. Or press **Alt+Shift+H** to use your last color. Add up to five colors of your own from the popup (the **+** after the colors) or the library, by color code (like `#C4B5FD`) or with the color picker.
 - **Change or remove:** click a highlight to recolor it, copy its text, or delete it.
+- **Notes:** click a highlight, then the speech-bubble button, and type your note. A small badge marks highlights with notes; hover over one to read it. You can also add or edit notes in the library.
 - **Topics:** click a highlight, then the tag button, and type topics separated by commas (or click one you've used). In the library, click a topic to see only those highlights, or search `#topic`.
-- **Popup** (toolbar icon): your streak and today's goal at the top (click for the Timeline), then the page's highlights. Click one to jump to it, ✕ to delete it, plus **Copy as Markdown** and **Clear page**. Settings hold the default color, the "show toolbar" setting, the daily goal and a link to change the shortcuts (`chrome://extensions/shortcuts`).
+- **Bookmark:** select a line and click the bookmark button in the toolbar. A **Resume** tag marks the line, and each page keeps one bookmark. When you come back, click the toolbar icon, then **Continue reading**: the page scrolls to that line.
+- **Learn more:** click the graduation-cap button on a passage and write down your question. A **?** badge marks it on the page, and the library's **To learn** tab collects these passages from every page. Click **Got it** once you understand: the passage moves to your **Learned** list with the date, and you can write down what you learned. **Learn again** puts it back on the list.
+- **Popup** (toolbar icon): your streak and today's goal at the top (click for the Timeline), **Continue reading** if the page has a bookmark, then the page's highlights. Click one to jump to it, ✕ to delete it, plus **Copy as Markdown** and **Clear page**. Settings hold the default color, the "show toolbar" setting, the daily goal and a link to change the shortcuts (`chrome://extensions/shortcuts`).
 - **Library** — every highlight on every page. Open it in the **side panel** with the popup's side-panel button or **Alt+Shift+L**, or in a **full tab** with the popup's other button (or **Open in a tab** inside the side panel).
-  - **This page** (side panel only) follows the tab you're on. **All pages** shows one card per page. **Timeline** lists every highlight, newest first, under a progress card: your streak, today's goal and the last 7 days (highlights made and passages learned), worked out from the dates already stored.
+  - **This page** (side panel only) follows the tab you're on. **All pages** shows one card per page. **To learn** lists the passages to learn, and its switch shows the ones you've learned. **Timeline** lists every highlight, newest first, under a progress card: your streak, today's goal and the last 7 days (highlights made and passages learned), worked out from the dates already stored.
   - Search matches highlight text, notes, topics, page titles and URLs (every word must match; `#word` matches topics starting with it). Color chips filter by color, topic chips by topic, and the menu sorts by newest, oldest, site or most highlights.
   - Click a highlight to jump to it: on the current tab it scrolls there, otherwise the page opens in a new tab and scrolls once the highlight is restored.
   - Recolor, copy or delete single highlights, or copy/delete a whole page's. Deleting shows **Undo** for a few seconds. Open tabs update right away.
@@ -35,17 +55,19 @@ Highlights can't be added on Chrome's own pages (`chrome://…`), the Chrome Web
 | `manifest.json` | Manifest V3: content scripts on all pages, side panel, keyboard commands; permissions `storage`, `unlimitedStorage`, `sidePanel`, `favicon` |
 | `shared/common.js` | Color palette, storage keys, message types, settings, page keys, shared storage writes (used everywhere) |
 | `shared/theme.css` | Color tokens for the popup and library (light and dark) |
+| `content/guard.js` | Runs first on every page and keeps typing in the note box away from the page's own key handlers |
 | `content/anchor.js` | Converts a selection into a saveable anchor and finds it again |
 | `content/marker.js` | Wraps / unwraps the `<mark class="hl-mark">` elements |
 | `content/store.js` | Per-page storage, and syncing with changes made elsewhere |
-| `content/toolbar.js` | Floating toolbar (closed Shadow DOM, so page CSS can't touch it) |
+| `content/toolbar.js` | Floating toolbar and note box (closed Shadow DOM, so page CSS can't touch it) |
 | `content/main.js` | Wiring: selection events, restore on load, messages |
 | `content/highlight.css` | Highlight styles |
-| `background.js` | Keyboard commands: highlight the selection, open the side panel |
+| `background.js` | Keyboard commands (highlight the selection, open the side panel); opens the guide on first install |
 | `popup/` | The toolbar popup |
 | `library/` | The library page (side panel and tab); `data.js` holds its search, sort, export and import logic |
+| `guide/` | The built-in guide, with a practice area that runs the real highlighter without saving anything |
 
-**Saving.** Each page is stored under the key `hl:<url>` (the `#hash` and `utm_*` parameters are dropped, so they count as the same page). Every highlight keeps two anchors: its character offsets in the page text, and a quote — the exact text plus 32 characters of context on each side.
+**Saving.** Each page is stored under the key `hl:<url>` (the `#hash` and `utm_*` parameters are dropped, so they count as the same page). Every highlight keeps its color, the date it was made and two anchors: its character offsets in the page text, and a quote — the exact text plus 32 characters of context on each side. A note, topics, the bookmark and the Learn more state are optional fields on the same highlight, so they move, export and back up with it. Settings, including custom colors and the daily goal, are under `settings`.
 
 **Restoring.** On load the extension searches the page text for each quote and picks the occurrence whose surrounding context matches best, using the old offset only to break ties. This still works when text is added or removed elsewhere on the page. A short quote (under 10 characters) whose context is gone is not restored, since it would likely land on the wrong word. Highlights that can't be found are kept and shown greyed out in the popup.
 
@@ -53,9 +75,22 @@ Highlights can't be added on Chrome's own pages (`chrome://…`), the Chrome Web
 
 **Live sync.** The library edits storage directly. Each open tab listens for changes to its own page key, re-reads storage once its own pending writes have landed, and adds, removes or recolors marks to match. The same mechanism keeps two tabs of the same page in step.
 
+**Progress.** The streak, daily goal and last-7-days chart are worked out from the dates the highlights already keep. Nothing about page visits or time spent is recorded.
+
 ## Development
 
+### Install unpacked
+
+1. Open `chrome://extensions`.
+2. Turn on **Developer mode** (top right).
+3. Click **Load unpacked** and pick this folder (`highlight`).
+4. Reload any tabs that were already open.
+
+The unpacked copy has its own ID and its own storage, so it doesn't see the highlights you made with the store version. Turn one of them off while you use the other, or both will run on every page.
+
 There is no build step: edit a file, then click the reload icon on the extension's card in `chrome://extensions` and reload the page.
+
+### Tests and previews
 
 The `test/` folder runs the extension code on plain pages. Serve the project folder first:
 
@@ -78,9 +113,9 @@ Everything for the Chrome Web Store is in `store/` and `docs/`:
 | `store/package.ps1` | Builds `dist/highlight-<version>.zip` with only the extension files; checks that every file `manifest.json` references is included |
 | `store/screenshots/*.png` | Five 1280×800 store screenshots |
 | `store/screenshots/capture.ps1` | Re-captures the screenshots with headless Chrome (needs the test server running) |
-| `store/video/record.mjs` | Records the one-minute promo video, `dist/highlight-promo.mp4`. It runs the real extension in `store/video/promo.html`, which holds the storyboard in `promo.js`. Needs the test server, Node 22+ and ffmpeg. |
+| `store/video/record.mjs` | Records the one-minute promo video, `dist/highlight-promo.mp4`. It runs the real extension in `store/video/promo.html`, which holds the storyboard in `promo.js`. Needs the test server, Node 22+ and ffmpeg. The published copy is [on YouTube](https://youtu.be/G6EQ_FWqFbQ). |
 | `store/make-icons.ps1` | Redraws `icons/` (the 128 px icon has the store's 16 px padding) |
-| `docs/privacy-policy.html` | Privacy policy to host and link from the listing (replace `CONTACT_EMAIL` first) |
+| `docs/privacy-policy.html` | The privacy policy. GitHub Pages publishes `docs/` from `main`, so pushing a change updates [the live page](https://preveengit.github.io/Highlight-and-Notes-Chrome-Extension/privacy-policy.html). |
 
 To build the upload, in PowerShell from the project folder:
 
@@ -88,6 +123,12 @@ To build the upload, in PowerShell from the project folder:
 .\store\package.ps1
 ```
 
+`store/extension-key.pem` fixes the unpacked copy's ID. It's private: git ignores it, and it must never be committed or shared.
+
 ## Not yet
 
 Highlights inside iframes or shadow DOM, syncing across devices, and automatic keyword highlighting.
+
+## Feedback
+
+Found a bug or have an idea? [Open an issue](https://github.com/PreveenGit/Highlight-and-Notes-Chrome-Extension/issues).
