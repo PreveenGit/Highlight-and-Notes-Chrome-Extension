@@ -1,11 +1,13 @@
-# Captures the Chrome Web Store screenshots (1280x800 PNG) into this folder with
-# headless Chrome (or Edge). The scenes run the real extension code on a sample
-# article through test/preview.html and test/chrome-stub.js.
+# Captures the Chrome Web Store screenshots (1280x800 PNG) into this folder, and the
+# promo tiles into store/tiles, with headless Chrome (or Edge). The scenes run the
+# real extension code on a sample article through test/preview.html and
+# test/chrome-stub.js.
 #
 # Serve the project folder first, then run from the project folder:
 #   python -m http.server 8000
 #   .\store\screenshots\capture.ps1
-param([string]$BaseUrl = 'http://localhost:8000')
+#   .\store\screenshots\capture.ps1 -Only tiles   # just the promo tiles (any part of the path)
+param([string]$BaseUrl = 'http://localhost:8000', [string]$Only = '')
 $ErrorActionPreference = 'Stop'
 
 $browser = @(
@@ -26,25 +28,30 @@ try {
 $article = 'store/screenshots/article.html?stub&scene='
 $library = '../store/screenshots/sample-library.json'
 $inPreview = [uri]::EscapeDataString("../${article}marks") # article as the page beside the library
-$shots = [ordered]@{
-  '1-highlight.png'  = "${article}toolbar"
-  '2-side-panel.png' = "test/preview.html?ui=panel&side=right&seed=$library&page=$inPreview"
-  '3-bookmark.png'   = "test/preview.html?ui=popup&float&colors=c4b5fd,99f6e4&seed=$library&page=$inPreview"
-  '4-to-learn.png'   = "test/preview.html?ui=tab&page=none&seed=$library&view=learn"
-  '5-progress.png'   = "test/preview.html?ui=tab&page=none&seed=$library&view=timeline"
-}
+# Out is relative to this folder; Size defaults to the store's 1280x800 screenshots.
+$shots = @(
+  @{ Out = '1-highlight.png'; Url = "${article}toolbar" }
+  @{ Out = '2-side-panel.png'; Url = "test/preview.html?ui=panel&side=right&seed=$library&page=$inPreview" }
+  @{ Out = '3-bookmark.png'; Url = "test/preview.html?ui=popup&float&colors=c4b5fd,99f6e4&seed=$library&page=$inPreview" }
+  @{ Out = '4-to-learn.png'; Url = "test/preview.html?ui=tab&page=none&seed=$library&view=learn" }
+  @{ Out = '5-progress.png'; Url = "test/preview.html?ui=tab&page=none&seed=$library&view=timeline" }
+  # The promo tiles (store/tiles/tiles.html).
+  @{ Out = '..\tiles\small-tile.png'; Url = 'store/tiles/tiles.html?tile=small'; Size = '440,280' }
+  @{ Out = '..\tiles\marquee.png'; Url = 'store/tiles/tiles.html?tile=marquee'; Size = '1400,560' }
+) | Where-Object { -not $Only -or $_.Out -like "*$Only*" }
 
-foreach ($name in $shots.Keys) {
-  $out = Join-Path $PSScriptRoot $name
+foreach ($shot in $shots) {
+  $out = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot $shot.Out))
+  $size = if ($shot.Size) { $shot.Size } else { '1280,800' }
   $profileDir = Join-Path ([IO.Path]::GetTempPath()) ('hl-screenshot-' + [guid]::NewGuid())
   $arguments = @(
     # Reduced motion: the capture happens right after a resize re-shows the toolbar,
     # before its fade-in animation could run.
     '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--force-prefers-reduced-motion',
-    '--force-device-scale-factor=1', '--window-size=1280,800', '--virtual-time-budget=15000',
-    "--user-data-dir=`"$profileDir`"", "--screenshot=`"$out`"", "`"$BaseUrl/$($shots[$name])`""
+    '--force-device-scale-factor=1', "--window-size=$size", '--virtual-time-budget=15000',
+    "--user-data-dir=`"$profileDir`"", "--screenshot=`"$out`"", "`"$BaseUrl/$($shot.Url)`""
   )
   Start-Process -FilePath $browser -ArgumentList $arguments -Wait -NoNewWindow -RedirectStandardError (Join-Path $env:TEMP 'hl-screenshot.log')
   Remove-Item $profileDir -Recurse -Force -ErrorAction SilentlyContinue
-  if (Test-Path $out) { "Saved $name" } else { Write-Warning "No screenshot for $name" }
+  if (Test-Path $out) { "Saved $($shot.Out)" } else { Write-Warning "No screenshot for $($shot.Out)" }
 }

@@ -1,0 +1,488 @@
+<!doctype html>
+<!--
+  The Chrome Web Store promo tiles, in the promo video's look. One page draws either
+  tile: ?tile=small (440x280) or ?tile=marquee (1400x560). store/screenshots/capture.ps1
+  saves them as small-tile.png and marquee.png next to this file.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Highlight promo tiles</title>
+    <style>
+      :root {
+        --brand: #4f46e5;
+        --ink: #1e1b4b;
+        --marker: #ffd60a;
+        --muted: #5b5f6b;
+        --topic: #007b83;
+        --flame: #e8710a;
+        --learned: #188038;
+        --sans: 'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, sans-serif;
+        --serif: Georgia, 'Times New Roman', serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #f4f4fb;
+      }
+
+      .tile {
+        position: relative;
+        overflow: hidden;
+        color: var(--ink);
+        font-family: var(--sans);
+        background:
+          radial-gradient(60% 75% at 6% 0%, rgba(79, 70, 229, 0.17), transparent 70%),
+          radial-gradient(55% 75% at 100% 100%, rgba(255, 214, 10, 0.24), transparent 70%),
+          radial-gradient(45% 60% at 94% 6%, rgba(215, 174, 251, 0.22), transparent 70%),
+          #f4f4fb;
+      }
+
+      .tile[hidden] {
+        display: none;
+      }
+
+      .icon {
+        display: block;
+        filter: drop-shadow(0 10px 22px rgba(79, 70, 229, 0.35));
+      }
+
+      .name {
+        margin: 0;
+        font-weight: 750;
+        letter-spacing: -0.02em;
+        line-height: 1;
+      }
+
+      .tagline {
+        margin: 0;
+        color: #3f4257;
+        font-family: var(--serif);
+      }
+
+      /* The yellow marker stroke behind "good book". */
+      .brush {
+        position: relative;
+        display: inline-block;
+        padding: 0 4px;
+      }
+
+      .brush::before {
+        content: '';
+        position: absolute;
+        inset: 12% -2px 6% -2px;
+        z-index: -1;
+        border-radius: 6px 10px 8px 12px;
+        background: var(--marker);
+        opacity: 0.85;
+      }
+
+      .brush span {
+        position: relative;
+      }
+
+      /* ---- Small tile: 440x280 ------------------------------------------------ */
+
+      .small {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 440px;
+        height: 280px;
+        text-align: center;
+        isolation: isolate;
+      }
+
+      .small .icon {
+        width: 72px;
+        height: 72px;
+      }
+
+      .small .name {
+        margin-top: 16px;
+        font-size: 52px;
+      }
+
+      .small .tagline {
+        margin-top: 14px;
+        font-size: 21px;
+        line-height: 1.35;
+      }
+
+      /* ---- Marquee: 1400x560 ---------------------------------------------------- */
+
+      .marquee {
+        width: 1400px;
+        height: 560px;
+        isolation: isolate;
+      }
+
+      .pitch {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 96px;
+        width: 590px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+      }
+
+      .marquee .icon {
+        width: 84px;
+        height: 84px;
+      }
+
+      .marquee .name {
+        font-size: 76px;
+      }
+
+      .marquee .tagline {
+        margin-top: 26px;
+        font-size: 31px;
+        line-height: 1.35;
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 30px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .chips li {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 15px 7px 11px;
+        border: 1px solid rgba(30, 27, 75, 0.08);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.88);
+        box-shadow: 0 1px 2px rgba(17, 24, 39, 0.05), 0 6px 16px rgba(17, 24, 39, 0.06);
+        font-size: 18px;
+        font-weight: 600;
+      }
+
+      .chips i {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+      }
+
+      .private {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 26px 0 0;
+        color: var(--muted);
+        font-size: 18px;
+      }
+
+      .private svg {
+        width: 20px;
+        height: 20px;
+        fill: var(--learned);
+      }
+
+      /* The page on the right: an article with highlights, a note and the streak. */
+      .page {
+        position: absolute;
+        top: 64px;
+        left: 760px;
+        width: 560px;
+        height: 432px;
+        overflow: hidden;
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 2px 6px rgba(17, 24, 39, 0.06), 0 30px 60px rgba(30, 27, 75, 0.16);
+      }
+
+      .chrome {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        height: 42px;
+        padding: 0 16px;
+        border-bottom: 1px solid #ececf3;
+        background: #f7f7fb;
+      }
+
+      .chrome b {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #dadce6;
+      }
+
+      .chrome span {
+        margin-left: 12px;
+        padding: 4px 14px;
+        border-radius: 999px;
+        background: #fff;
+        color: #6b6f7d;
+        font-size: 13px;
+      }
+
+      .article {
+        padding: 26px 34px;
+        color: #202124;
+        font-family: var(--serif);
+      }
+
+      .kicker {
+        margin: 0;
+        color: #2e6b55;
+        font-family: var(--sans);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+      }
+
+      .article h2 {
+        margin: 6px 0 14px;
+        font-size: 31px;
+        line-height: 1.15;
+      }
+
+      .article p {
+        margin: 0 0 14px;
+        font-size: 19px;
+        line-height: 1.7;
+      }
+
+      mark {
+        padding: 1px 0;
+        border-radius: 2px;
+        color: inherit;
+      }
+
+      .yellow {
+        background: #fff176;
+      }
+
+      .green {
+        background: #b9f6ca;
+      }
+
+      .blue {
+        background: #b3e5fc;
+      }
+
+      /* The note badge and the "learn more" question badge, as on a real page. */
+      .has-note::after {
+        content: '';
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin: 0 1px 0 3px;
+        vertical-align: 0.45em;
+        border-radius: 50% 50% 50% 0;
+        background: #3c4043;
+      }
+
+      .has-question::after {
+        content: '?';
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        margin: 0 1px 0 3px;
+        vertical-align: 0.2em;
+        border-radius: 50%;
+        background: #8430ce;
+        color: #fff;
+        font: 700 11px/16px var(--sans);
+        text-align: center;
+      }
+
+      .card {
+        position: absolute;
+        border: 1px solid rgba(30, 27, 75, 0.08);
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 2px 4px rgba(17, 24, 39, 0.06), 0 18px 40px rgba(30, 27, 75, 0.18);
+      }
+
+      .note {
+        top: 422px;
+        left: 712px;
+        width: 392px;
+        padding: 14px 16px 14px 20px;
+      }
+
+      .note::before {
+        content: '';
+        position: absolute;
+        top: 14px;
+        bottom: 14px;
+        left: 0;
+        width: 4px;
+        border-radius: 0 4px 4px 0;
+        background: #f5c400;
+      }
+
+      .note p {
+        display: flex;
+        gap: 10px;
+        margin: 0;
+        font-size: 17px;
+        font-weight: 600;
+        line-height: 1.35;
+      }
+
+      .note svg {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        margin-top: 1px;
+        fill: #5f6368;
+      }
+
+      .topics {
+        display: flex;
+        gap: 6px;
+        margin-top: 10px;
+        padding-left: 30px;
+      }
+
+      .topics span {
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--topic) 11%, transparent);
+        color: var(--topic);
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .streak {
+        top: 36px;
+        left: 1090px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 16px 10px 10px;
+        border-color: color-mix(in srgb, var(--flame) 30%, transparent);
+      }
+
+      .flame {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--flame) 14%, #fff);
+      }
+
+      .flame svg {
+        width: 22px;
+        height: 22px;
+        fill: var(--flame);
+      }
+
+      .streak strong {
+        display: block;
+        font-size: 17px;
+        line-height: 1.2;
+      }
+
+      .streak small {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .streak small svg {
+        width: 16px;
+        height: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <section id="small" class="tile small" hidden>
+      <img class="icon" src="../../icons/icon128.png" alt="" />
+      <h1 class="name">Highlight</h1>
+      <p class="tagline">Read the web the way you<br />read a <span class="brush"><span>good book</span></span>.</p>
+    </section>
+
+    <section id="marquee" class="tile marquee" hidden>
+      <div class="pitch">
+        <div class="brand">
+          <img class="icon" src="../../icons/icon128.png" alt="" />
+          <h1 class="name">Highlight</h1>
+        </div>
+        <p class="tagline">Read the web the way you<br />read a <span class="brush"><span>good book</span></span>.</p>
+        <ul class="chips">
+          <li><i style="background: #fff176"></i>Highlights</li>
+          <li><i style="background: #b3e5fc"></i>Notes</li>
+          <li><i style="background: #8ab4f8"></i>Bookmarks</li>
+          <li><i style="background: #d7aefb"></i>Learn more</li>
+          <li><i style="background: #80deea"></i>Topics</li>
+          <li><i style="background: #ffab91"></i>Streaks</li>
+        </ul>
+        <p class="private">
+          <svg viewBox="0 0 24 24"><path d="M18 8h-1V6A5 5 0 0 0 7 6v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm3.1-9H8.9V6a3.1 3.1 0 0 1 6.2 0v2z" /></svg>
+          Private by design: no account, no servers.
+        </p>
+      </div>
+
+      <div class="page" aria-hidden="true">
+        <div class="chrome"><b></b><b></b><b></b><span>fieldnotes.example.com/reading-slowly</span></div>
+        <div class="article">
+          <p class="kicker">READING</p>
+          <h2>The quiet art of reading slowly</h2>
+          <p>
+            Most of what we read online is skimmed, not read.
+            <mark class="yellow has-note">Reading is not a race; it is a conversation with someone who is not in the room.</mark>
+          </p>
+          <p>When something surprises you, stop and <mark class="green has-question">mark the sentence that changed your mind</mark>, then keep going.</p>
+        </div>
+      </div>
+
+      <div class="card note" aria-hidden="true">
+        <p>
+          <svg viewBox="0 0 24 24"><path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18zM18 14H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z" /></svg>
+          Opening line for my talk on attention
+        </p>
+        <div class="topics"><span>#reading</span><span>#attention</span></div>
+      </div>
+
+      <div class="card streak" aria-hidden="true">
+        <span class="flame">
+          <svg viewBox="0 0 24 24"><path d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z" /></svg>
+        </span>
+        <span>
+          <strong>4-day streak</strong>
+          <small>
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" fill="none" stroke="#188038" stroke-width="3" />
+              <path transform="translate(6 6) scale(.5)" fill="#188038" d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+            </svg>
+            3 of 3 today
+          </small>
+        </span>
+      </div>
+    </section>
+
+    <script>
+      const which = new URLSearchParams(location.search).get('tile') === 'marquee' ? 'marquee' : 'small';
+      document.getElementById(which).hidden = false;
+    </script>
+  </body>
+</html>

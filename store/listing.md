@@ -7,7 +7,7 @@ Copy-ready text for the [Developer Dashboard](https://chrome.google.com/webstore
 - [ ] Pick the final name. `manifest.json` says **Highlight**, which is generic and likely shared with other extensions. Options: *Highlight & Library*, *Margin — web highlighter*, *Keepmark*. If you change it, update `name` in `manifest.json`.
 - [x] Contact email set in `docs/privacy-policy.html`; the page is published with GitHub Pages (see "Privacy policy URL" below).
 - [ ] Bump `version` in `manifest.json` if this isn't the first upload, then run `.\store\package.ps1` and upload `dist/highlight-<version>.zip`. The script leaves the manifest's `key` out of the zip: that key only fixes the ID of the unpacked copy (`liacochebilhgigkfdjfacplcgpiohdf`), and the store gives the item its own ID. Keep `store/extension-key.pem` private and out of git.
-- [ ] Have the screenshots from `store/screenshots/` ready (1280×800 PNG).
+- [ ] Have the screenshots from `store/screenshots/` (1280×800) and the promo tiles from `store/tiles/` ready.
 
 ---
 
@@ -101,7 +101,14 @@ Works on most web pages. Chrome doesn't allow extensions on chrome:// pages, the
 | `store/screenshots/4-to-learn.png` | The library's To learn tab: progress, the To learn / Learned switch, and passages to learn with their questions and topics, from several sites |
 | `store/screenshots/5-progress.png` | The full-tab library's Timeline: the progress card (streak, daily goal, last 7 days, this week against last) above the topics filter and highlights with topics |
 
-Small promo tile (440×280) and marquee (1400×560) are optional and not included.
+**Promo tiles** (24-bit PNG, no transparency)
+
+| Field | File | Shows |
+| --- | --- | --- |
+| Small promo tile (440×280) | `store/tiles/small-tile.png` | The icon, the name and "Read the web the way you read a good book." |
+| Marquee promo tile (1400×560, optional) | `store/tiles/marquee.png` | The same, with the feature chips, next to an article with highlights, a note with topics and the streak |
+
+The store shows the small tile on its home page, category pages and collections; the marquee only if Google features the extension. Both are drawn by `store/tiles/tiles.html` in the promo video's look. After changing it, serve the project folder and run `.\store\screenshots\capture.ps1 -Only tiles`.
 
 **Promo video** (optional; the store takes a YouTube link)
 
