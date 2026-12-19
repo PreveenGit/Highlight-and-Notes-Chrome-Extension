@@ -19,6 +19,7 @@
   HL.PAGE_KEY_PREFIX = 'hl:';
   HL.SETTINGS_KEY = 'settings';
   HL.DEFAULT_SETTINGS = {
+    enabled: true, // the popup's on/off switch: off leaves pages alone (see isOn in content/main.js)
     defaultColor: 'yellow', // also the last color picked in the toolbar
     showToolbar: true, // show the color toolbar when text is selected
     customColors: [], // the user's own colors ("#rrggbb"), shown after the built-in ones
@@ -283,6 +284,7 @@
   // Stored settings with defaults filled in and bad values replaced.
   HL.cleanSettings = function cleanSettings(stored) {
     const settings = { ...HL.DEFAULT_SETTINGS, ...stored };
+    settings.enabled = settings.enabled !== false;
     settings.customColors = HL.customColors(settings);
     if (!HL.isColor(settings.defaultColor)) settings.defaultColor = HL.DEFAULT_SETTINGS.defaultColor;
     const goal = settings.dailyGoal;
@@ -302,5 +304,15 @@
     const next = { ...(await HL.getSettings()), ...patch };
     await chrome.storage.local.set({ [HL.SETTINGS_KEY]: next });
     return next;
+  };
+
+  // "OFF" on the toolbar icon while highlighting is switched off. Only for the popup
+  // and the service worker: content scripts have no chrome.action.
+  HL.showOnIcon = async function showOnIcon({ enabled }) {
+    await Promise.all([
+      chrome.action.setBadgeBackgroundColor({ color: '#5f6368' }),
+      chrome.action.setBadgeText({ text: enabled ? '' : 'OFF' }),
+      chrome.action.setTitle({ title: enabled ? 'Highlight' : 'Highlight (off)' })
+    ]);
   };
 })();

@@ -176,6 +176,29 @@ main {
   padding: 0 12px 12px;
 }
 
+/* Chrome shows at most 600px of a popup. The list gives up height to fit, so the
+   buttons under it stay in view; everything else keeps its size. */
+#mainView,
+#page {
+  display: flex;
+  flex-direction: column;
+}
+
+#mainView {
+  max-height: 600px;
+}
+
+#mainView > *,
+#page > * {
+  flex: none;
+}
+
+#mainView > #page,
+#page > #list {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
 /* Three small number tiles; To learn opens the To learn list. */
 .stats {
   display: grid;
@@ -913,6 +936,30 @@ kbd {
 
 .link:hover {
   text-decoration: underline;
+}
+
+/* ---- On and off ----------------------------------------------------------- */
+
+/* The on/off switch under the header. Off is tinted, so it's noticed. */
+.power {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 12px 10px;
+  padding: 7px 10px 7px 12px;
+  border-radius: 12px;
+  background: var(--hover);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.power strong {
+  font-weight: 600;
+}
+
+.power.off {
+  background: color-mix(in srgb, #f9ab00 16%, var(--bg));
 }
 
 /* ---- Progress strip ------------------------------------------------------- */

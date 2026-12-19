@@ -103,6 +103,13 @@
     onActivated: noEvent,
     onUpdated: noEvent
   };
+  // The icon's badge and title, kept for tests to read (window.__hlIcon).
+  const icon = (window.__hlIcon = {});
+  chrome.action = {
+    setBadgeText: async ({ text }) => void (icon.text = text),
+    setBadgeBackgroundColor: async () => {},
+    setTitle: async ({ title }) => void (icon.title = title)
+  };
   chrome.sidePanel = {
     open: async (options) => console.log('[chrome-stub] sidePanel.open', options)
   };

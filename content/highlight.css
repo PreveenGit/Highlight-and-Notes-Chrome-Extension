@@ -18,6 +18,13 @@ mark.hl-mark:hover {
   filter: brightness(0.94);
 }
 
+/* Highlighting is switched off in the popup (set by main.js): clicking a highlight
+   does nothing, so it shouldn't look clickable. */
+html[data-hl-off] mark.hl-mark {
+  cursor: inherit;
+  filter: none;
+}
+
 /* A bookmark (set by marker.js): the page's own text color on a soft blue tint with an
    underline, and a "Resume" chip at its start. CSS only, like the note badge: the
    chip is generated content, so it isn't page text and copying leaves it out. */

@@ -9,6 +9,14 @@
 
   const CHANGES = [
     {
+      version: '1.11',
+      title: 'An on/off switch',
+      items: [
+        'Turn highlighting off in the toolbar popup when you just want to read. The icon shows OFF until you turn it back on.',
+        'Your saved highlights stay on the page, and the library keeps working.'
+      ]
+    },
+    {
       version: '1.10',
       title: 'Topics and progress',
       items: [

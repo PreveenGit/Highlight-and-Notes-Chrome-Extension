@@ -25,8 +25,31 @@
     HL.toolbar.init(onToolbarAction);
     HL.store.onExternalChange(applyExternalChange);
     bindEvents();
-    settings = await HL.getSettings();
+    applySettings(await HL.getSettings());
     await loadPage();
+  }
+
+  // ---- On and off ----------------------------------------------------------
+
+  // The popup's switch. Off means no toolbar (on a selection or a clicked highlight)
+  // and no shortcut; saved highlights stay on the page, and the popup and library
+  // still work. The guide's practice area is always on.
+  function isOn() {
+    return !!HL.demo || settings.enabled;
+  }
+
+  function applySettings(next) {
+    const wasOn = isOn();
+    settings = next;
+    document.documentElement.toggleAttribute('data-hl-off', !isOn()); // highlight.css: marks don't look clickable
+    if (wasOn && !isOn()) {
+      HL.toolbar.commitNote(); // keep what was being typed
+      HL.toolbar.hide();
+      pendingRange = null;
+      activeId = null;
+    } else if (!settings.showToolbar && pendingRange) {
+      HL.toolbar.hide();
+    }
   }
 
   // ---- Restoring ---------------------------------------------------------
@@ -352,7 +375,7 @@
 
   function showCreateToolbar(fallbackPoint) {
     const range = selectedRange();
-    if (!range || !settings.showToolbar) return false;
+    if (!range || !isOn() || !settings.showToolbar) return false;
     pendingRange = range.cloneRange();
     activeId = null;
     // Sit above the first selected line; the bounding box of a multi-line
@@ -394,7 +417,7 @@
     setTimeout(() => {
       if (showCreateToolbar({ x: e.clientX, y: e.clientY })) return;
       const mark = e.target instanceof Element ? e.target.closest(`mark.${HL.marker.MARK_CLASS}`) : null;
-      if (mark && window.getSelection().isCollapsed) showEditToolbar(mark);
+      if (mark && isOn() && window.getSelection().isCollapsed) showEditToolbar(mark);
       else HL.toolbar.hide();
     });
   }
@@ -442,8 +465,7 @@
     chrome.storage.onChanged.addListener((changes, area) => {
       const change = changes[HL.SETTINGS_KEY];
       if (area !== 'local' || !change) return;
-      settings = HL.cleanSettings(change.newValue);
-      if (!settings.showToolbar && pendingRange) HL.toolbar.hide();
+      applySettings(HL.cleanSettings(change.newValue));
     });
 
     chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
@@ -459,6 +481,7 @@
   function handleMessage(msg) {
     switch (msg && msg.type) {
       case HL.MSG.HIGHLIGHT_SELECTION:
+        if (!isOn()) return { ok: false };
         HL.toolbar.commitNote();
         HL.toolbar.hide();
         return { ok: !!highlightSelection(settings.defaultColor) };

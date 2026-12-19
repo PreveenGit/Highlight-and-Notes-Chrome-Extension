@@ -19,6 +19,7 @@
   let clearArmed = false;
   let settings = await HL.getSettings();
 
+  renderPower();
   renderColors();
   $('showToolbar').checked = settings.showToolbar;
   renderGoalSetting();
@@ -45,6 +46,25 @@
     if (text !== undefined) node.textContent = text;
     return node;
   }
+
+  // ---- On and off ------------------------------------------------------------
+
+  // Off keeps Highlight quiet on every page (see isOn in content/main.js). This popup
+  // and the library still work, so saved highlights can be read and managed.
+  function renderPower() {
+    const on = settings.enabled;
+    $('enabled').checked = on;
+    $('power').classList.toggle('off', !on);
+    $('powerTitle').textContent = on ? 'Highlighting is on' : 'Highlighting is off';
+    $('powerHint').hidden = on;
+    $('emptyHint').textContent = on ? 'Select some text to start.' : 'Turn highlighting on, then select some text.';
+  }
+
+  $('enabled').addEventListener('change', async (e) => {
+    settings = HL.cleanSettings(await HL.setSettings({ enabled: e.target.checked }));
+    renderPower();
+    await HL.showOnIcon(settings);
+  });
 
   // ---- This page -----------------------------------------------------------
 

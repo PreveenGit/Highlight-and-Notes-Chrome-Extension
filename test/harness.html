@@ -802,6 +802,13 @@
         eq([goal('5'), goal(null), goal(NaN), goal(Infinity)].join(), '3,3,3,3', 'bad values use the default');
       });
 
+      test('cleanSettings turns highlighting on unless it was switched off', () => {
+        const on = (stored) => HL.cleanSettings(stored).enabled;
+        eq([on(undefined), on({}), on({ defaultColor: 'blue' })].join(), 'true,true,true', 'on by default and after an update');
+        eq([on({ enabled: false }), on({ enabled: true })].join(), 'false,true', 'the saved choice');
+        eq([on({ enabled: null }), on({ enabled: 'no' })].join(), 'true,true', 'bad values use the default');
+      });
+
       // Runs after the synchronous tests: migrateLearnQuestions against a fake
       // chrome.storage.local, twice, to show it runs only once.
       async function migrationTest() {
