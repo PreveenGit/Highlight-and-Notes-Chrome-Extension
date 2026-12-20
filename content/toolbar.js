@@ -293,7 +293,8 @@
   // mode "edit": swatches to recolor plus note, topics, learn more / got it, copy and
   //   delete for a clicked highlight. A clicked bookmark has no color, so no swatches.
   // `colors` is the palette to offer: built-in names and the user's custom "#rrggbb".
-  function show(rect, { mode, color, colors = HL.COLOR_NAMES, hasNote = false, hasTags = false, bookmark = false, learn = false, hasQuestion = false }) {
+  // `below` puts the toolbar under `rect` when there is room, instead of above it.
+  function show(rect, { mode, color, colors = HL.COLOR_NAMES, hasNote = false, hasTags = false, bookmark = false, learn = false, hasQuestion = false, below = false }) {
     ensure();
     noteArea = null;
     bar.className = 'bar';
@@ -334,7 +335,7 @@
       );
     }
     bar.hidden = false;
-    place(rect);
+    place(rect, below);
   }
 
   // The text box for a note, a Learn more question (kind 'question', purple) or
@@ -531,13 +532,15 @@
     return el;
   }
 
-  // Above the target, or below it when there is no room; kept inside the viewport.
-  function place(rect) {
+  // Above the target, or below it when there is no room (the other way round with
+  // `preferBelow`); kept inside the viewport.
+  function place(rect, preferBelow = false) {
     const gap = 8;
     const { width, height } = bar.getBoundingClientRect();
-    let top = rect.top - height - gap;
-    const below = top < 4;
-    if (below) top = rect.bottom + gap;
+    const over = rect.top - height - gap;
+    const under = rect.bottom + gap;
+    const below = preferBelow ? under + height <= window.innerHeight - 4 : over < 4;
+    let top = below ? under : over;
     top = Math.max(4, Math.min(top, window.innerHeight - height - 4));
     bar.dataset.side = below ? 'below' : 'above'; // tooltips go on the side away from the text
     let left = rect.left + rect.width / 2 - width / 2;

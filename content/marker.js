@@ -1,8 +1,8 @@
 // Adds and removes the <mark> elements that make highlights visible.
 // One highlight can span many text nodes (bold, links, several paragraphs), so it
 // becomes several <mark class="hl-mark"> elements sharing the same data-hl-id.
-// Text in an editor that wouldn't keep a <mark> (a ChatGPT writing block) is painted
-// by painter.js instead; a highlight can have both kinds of piece.
+// Text the user can edit is painted by painter.js instead, so nothing is added to what
+// they are writing; a highlight can have both kinds of piece.
 (() => {
   const HL = globalThis.HL;
   const MARK_CLASS = 'hl-mark';

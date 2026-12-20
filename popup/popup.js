@@ -21,7 +21,7 @@
 
   renderPower();
   renderColors();
-  $('showToolbar').checked = settings.showToolbar;
+  renderToolbarSettings();
   renderGoalSetting();
   renderShortcut();
   await refresh();
@@ -450,9 +450,19 @@
 
   // ---- Other settings ------------------------------------------------------
 
-  $('showToolbar').addEventListener('change', async (e) => {
-    settings = HL.cleanSettings(await HL.setSettings({ showToolbar: e.target.checked }));
-  });
+  // "While writing too" only matters while the toolbar shows at all.
+  function renderToolbarSettings() {
+    $('showToolbar').checked = settings.showToolbar;
+    $('toolbarInEditors').checked = settings.toolbarInEditors;
+    $('toolbarInEditors').disabled = !settings.showToolbar;
+  }
+
+  for (const name of ['showToolbar', 'toolbarInEditors']) {
+    $(name).addEventListener('change', async (e) => {
+      settings = HL.cleanSettings(await HL.setSettings({ [name]: e.target.checked }));
+      renderToolbarSettings();
+    });
+  }
 
   // The daily goal: Off or a number a day. A goal not in the list (from a backup
   // or an older version) gets its own option.

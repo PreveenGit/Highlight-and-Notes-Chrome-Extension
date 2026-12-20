@@ -878,6 +878,10 @@ input[type='color']::-webkit-color-swatch {
   min-height: 26px;
 }
 
+.row:has(:disabled) {
+  opacity: 0.5;
+}
+
 /* A checkbox drawn as a switch. */
 .switch {
   position: relative;
@@ -911,6 +915,10 @@ input[type='color']::-webkit-color-swatch {
 
 .switch:checked::before {
   transform: translateX(14px);
+}
+
+.switch:disabled {
+  cursor: default;
 }
 
 kbd {

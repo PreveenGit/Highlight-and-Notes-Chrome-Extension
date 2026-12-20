@@ -53,15 +53,16 @@
     <h2>Should not be highlighted</h2>
     <p><input value="Text inside an input" size="30" /></p>
     <p><textarea rows="2" cols="40">Text inside a textarea</textarea></p>
-    <div class="box" contenteditable="true">This box is editable, so highlighting is disabled here.</div>
 
-    <h2>ChatGPT writing block</h2>
-    <p>Editable, but highlights can be made here: they are painted over the text (<code>content/painter.js</code>).</p>
-    <div class="box writing-block-editor">
-      <div id="writing-block" contenteditable="true" role="textbox" aria-multiline="true">
-        <p><span>Our approach was to avoid distributed transactions across microservice boundaries. Each microservice managed its own local transactions.</span></p>
-        <p><span>For operations spanning several microservices, we adopted an event-driven compensation mechanism.</span></p>
-      </div>
+    <h2>Editable text</h2>
+    <p>Highlights here are painted over the text (<code>content/painter.js</code>), so the text itself doesn't change.</p>
+    <div id="simple-editor" class="box" contenteditable="true">
+      <p>A simple editor, like an email draft. Type here, select a few words and highlight them.</p>
+    </div>
+    <p>An editor that removes tags it didn't make, like a ChatGPT writing block:</p>
+    <div id="strict-editor" class="box" contenteditable="true" role="textbox" aria-multiline="true">
+      <p><span>Our approach was to avoid distributed transactions across microservice boundaries. Each microservice managed its own local transactions.</span></p>
+      <p><span>For operations spanning several microservices, we adopted an event-driven compensation mechanism.</span></p>
     </div>
 
     <h2>Content that loads late</h2>
@@ -74,15 +75,15 @@
     </p>
 
     <script>
-      // Like the editor ChatGPT uses (ProseMirror): takes out tags it didn't make.
-      const block = document.getElementById('writing-block');
+      // Like ProseMirror, the editor ChatGPT uses: takes out tags it didn't make.
+      const strictEditor = document.getElementById('strict-editor');
       new MutationObserver(() => {
-        for (const mark of block.querySelectorAll('mark')) {
+        for (const mark of strictEditor.querySelectorAll('mark')) {
           const parent = mark.parentNode;
           mark.replaceWith(...mark.childNodes);
           parent.normalize();
         }
-      }).observe(block, { childList: true, subtree: true });
+      }).observe(strictEditor, { childList: true, subtree: true });
 
       setTimeout(() => {
         document.getElementById('late').innerHTML =

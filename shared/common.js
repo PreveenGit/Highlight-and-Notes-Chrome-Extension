@@ -22,6 +22,7 @@
     enabled: true, // the popup's on/off switch: off leaves pages alone (see isOn in content/main.js)
     defaultColor: 'yellow', // also the last color picked in the toolbar
     showToolbar: true, // show the color toolbar when text is selected
+    toolbarInEditors: true, // ...also in text the user is writing (an email draft, a document)
     customColors: [], // the user's own colors ("#rrggbb"), shown after the built-in ones
     dailyGoal: 3 // highlights made + passages learned a day; 0 = no goal
   };
@@ -285,6 +286,7 @@
   HL.cleanSettings = function cleanSettings(stored) {
     const settings = { ...HL.DEFAULT_SETTINGS, ...stored };
     settings.enabled = settings.enabled !== false;
+    settings.toolbarInEditors = settings.toolbarInEditors !== false;
     settings.customColors = HL.customColors(settings);
     if (!HL.isColor(settings.defaultColor)) settings.defaultColor = HL.DEFAULT_SETTINGS.defaultColor;
     const goal = settings.dailyGoal;

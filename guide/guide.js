@@ -9,6 +9,14 @@
 
   const CHANGES = [
     {
+      version: '1.13',
+      title: "Highlight in what you're writing",
+      items: [
+        "Highlighting now works in text you can edit, like email drafts, documents and chat prompts. What you're writing isn't changed.",
+        "There, the toolbar opens below your selection, out of the way of the editor's own menu. You can turn it off just for writing in the popup's Settings."
+      ]
+    },
+    {
       version: '1.12',
       title: 'Highlight in ChatGPT drafts',
       items: [

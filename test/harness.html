@@ -187,14 +187,14 @@
 
       // ---- Painted highlights (content/painter.js) ----
       const BLOCK =
-        '<p>Before the block.</p><div class="writing-block-editor"><div contenteditable="true"><p><span>First draft line.</span></p><p><span>Second draft line.</span></p></div></div><p>After it.</p>';
+        '<p>Before the block.</p><div contenteditable="true"><p><span>First draft line.</span></p><p><span>Second draft line.</span></p></div><p>After it.</p>';
       const paintedText = (id) => HL.painter.rangesOf(id).map(String).join('|');
       const paintRule = (id) => {
         const rules = document.adoptedStyleSheets.flatMap((s) => [...s.cssRules]);
         return (rules.find((r) => r.selectorText === `::highlight(hl-${id})`) || { cssText: '' }).cssText;
       };
 
-      test('paints a ChatGPT writing block without touching its markup', () => {
+      test('paints editable text without touching its markup', () => {
         setup(BLOCK);
         const before = fixture.innerHTML;
         eq(marker.wrapRange(rangeOver('draft', 'Second'), 'p', 'yellow').length, 2, 'pieces');
@@ -206,15 +206,26 @@
         eq(marker.exists('p') || CSS.highlights.has('hl-p') || paintRule('p') !== '', false, 'all gone after unwrap');
       });
 
-      test('other editable areas are still left alone', () => {
-        setup('<div contenteditable="true"><p>An email draft</p></div>');
-        const before = fixture.innerHTML;
-        eq(marker.wrapRange(rangeOver('email'), 'e', 'yellow').length, 0, 'pieces');
-        eq(fixture.innerHTML, before, 'markup');
-        eq(marker.exists('e'), false, 'exists');
+      test('paints every part of an editor, and marks everything else', () => {
+        const kind = (html) => {
+          setup(html);
+          const before = fixture.innerHTML;
+          marker.wrapRange(rangeOver('draft'), 'k', 'yellow');
+          const found = paintedText('k') ? 'painted' : marksText('k') ? 'marked' : 'neither';
+          if (found === 'painted') eq(fixture.innerHTML, before, 'markup of ' + html);
+          marker.unwrapAll();
+          return found;
+        };
+        eq(kind('<div contenteditable><p>My draft</p></div>'), 'painted', 'no value');
+        eq(kind('<div contenteditable="TRUE"><b>My <i>draft</i></b></div>'), 'painted', 'nested, upper case');
+        eq(kind('<div contenteditable="plaintext-only">My draft</div>'), 'painted', 'plain text only');
+        eq(kind('<div contenteditable="true">Hi <span contenteditable="false">draft</span></div>'), 'painted', 'a fixed part inside an editor');
+        eq(kind('<div class="writing-block-editor"><div contenteditable="false">My draft</div></div>'), 'painted', 'a ChatGPT block while locked');
+        eq(kind('<div contenteditable="false"><p>My draft</p></div>'), 'marked', 'a read-only viewer');
+        eq(kind('<p>My draft</p><div contenteditable="true">Other</div>'), 'marked', 'text beside an editor');
       });
 
-      test('a highlight can run from the page into a writing block', () => {
+      test('a highlight can run from the page into an editor', () => {
         setup(BLOCK);
         eq(marker.wrapRange(rangeOver('the block', 'First'), 'x', 'green').length, 2, 'pieces');
         eq(marksText('x'), 'the block.', 'marked part');
@@ -901,6 +912,8 @@
         eq([on(undefined), on({}), on({ defaultColor: 'blue' })].join(), 'true,true,true', 'on by default and after an update');
         eq([on({ enabled: false }), on({ enabled: true })].join(), 'false,true', 'the saved choice');
         eq([on({ enabled: null }), on({ enabled: 'no' })].join(), 'true,true', 'bad values use the default');
+        const writing = (stored) => HL.cleanSettings(stored).toolbarInEditors;
+        eq([writing(undefined), writing({ showToolbar: false }), writing({ toolbarInEditors: false }), writing({ toolbarInEditors: 0 })].join(), 'true,true,false,true', 'toolbar while writing');
       });
 
       // Runs after the synchronous tests: migrateLearnQuestions against a fake

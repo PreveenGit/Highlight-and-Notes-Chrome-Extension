@@ -47,9 +47,15 @@
       HL.toolbar.hide();
       pendingRange = null;
       activeId = null;
-    } else if (!settings.showToolbar && pendingRange) {
+    } else if (pendingRange && !wantsToolbar(pendingRange)) {
       HL.toolbar.hide();
     }
+  }
+
+  // Whether selecting this text should bring up the toolbar (the popup's settings).
+  // The shortcut, and clicking a highlight, work either way.
+  function wantsToolbar(range) {
+    return settings.showToolbar && (settings.toolbarInEditors || !HL.painter.inEditor(range.commonAncestorContainer));
   }
 
   // ---- Restoring ---------------------------------------------------------
@@ -361,14 +367,13 @@
 
   // ---- Selection and toolbar ---------------------------------------------
 
-  // The current selection, if it is something we can highlight. Text the user is
-  // writing is left alone, except in editors painter.js can paint.
+  // The current selection, if it is something we can highlight. Not in text boxes:
+  // nothing can be drawn over part of their text.
   function selectedRange() {
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
     const active = document.activeElement;
     if (active && active.matches('input, textarea, select')) return null;
-    if (active && active.isContentEditable && !HL.painter.inEditor(active)) return null;
     const range = sel.getRangeAt(0);
     if (!range.toString().trim()) return null;
     // The guide only allows highlighting in its practice article.
@@ -379,15 +384,20 @@
 
   function showCreateToolbar(fallbackPoint) {
     const range = selectedRange();
-    if (!range || !isOn() || !settings.showToolbar) return false;
+    if (!range || !isOn() || !wantsToolbar(range)) return false;
     pendingRange = range.cloneRange();
     activeId = null;
     // Sit above the first selected line; the bounding box of a multi-line
     // selection can span whole blocks and put the toolbar far from the text.
-    let rect = Array.from(range.getClientRects()).find((r) => r.width && r.height);
-    if (!rect && fallbackPoint) rect = pointRect(fallbackPoint);
+    // In an editor, sit below the last line if it fits: many show their own
+    // formatting menu above the selection.
+    const below = HL.painter.inEditor(range.commonAncestorContainer);
+    const lines = Array.from(range.getClientRects()).filter((r) => r.width && r.height);
+    const last = lines[lines.length - 1];
+    let rect = lines[0] || (fallbackPoint && pointRect(fallbackPoint));
     if (!rect) return false;
-    HL.toolbar.show(rect, { mode: 'create', color: settings.defaultColor, colors: HL.palette(settings) });
+    if (below && last) rect = { top: rect.top, bottom: last.bottom, left: last.left, width: last.width };
+    HL.toolbar.show(rect, { mode: 'create', color: settings.defaultColor, colors: HL.palette(settings), below });
     return true;
   }
 

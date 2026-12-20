@@ -1,27 +1,32 @@
-// Highlights inside ChatGPT's writing blocks, painted over the text instead of marked.
+// Highlights in text the user can edit (an email draft, a document, a ChatGPT writing
+// block), painted over the text instead of marked.
 //
-// Those blocks are text editors (ProseMirror): they take a <mark> out of their text
-// within moments, and one that stayed could end up in what the user is writing. The
-// CSS Custom Highlight API colors text without changing the page, so a highlight here
-// is a set of live Ranges plus one ::highlight() rule. marker.js decides which text
-// comes here; nothing else needs to know the difference.
+// A <mark> put in an editor could end up in what the user is writing, and many editors
+// (ProseMirror, for one) take it out again within moments. The CSS Custom Highlight API
+// colors text without changing the page, so a highlight here is a set of live Ranges
+// plus one ::highlight() rule. marker.js decides which text comes here; nothing else
+// needs to know the difference. Text boxes (<input>, <textarea>) can't be painted.
 //
 // ::highlight() can only set colors and underlines, so a note, Learn more and the
 // bookmark show as underlines instead of badges. There is no element to click either,
 // so clicks are matched by position (see at()).
 (() => {
   const HL = globalThis.HL;
-  const EDITOR = '.writing-block-editor';
+  // Anything inside an editable element, also its parts that can't be edited themselves.
+  // ChatGPT's writing blocks are named too, since they aren't editable all the time.
+  const EDITOR =
+    '[contenteditable=""], [contenteditable="true" i], [contenteditable="plaintext-only" i], .writing-block-editor';
   const PULSE_MS = 300;
   const painted = new Map(); // id -> { ranges, text, marked, color, bookmark, learn, note, pulse }
   const layers = new Map(); // id -> stacking order: later highlights on top, also once repainted
   const pulseTimers = new Map(); // id -> interval that runs its pulse
   let sheet = null;
 
-  // True for text (or an element) in an editor we paint.
+  // True for text (or an element) in an editor. (isContentEditable also covers pages
+  // made editable as a whole with document.designMode.)
   function inEditor(node) {
     const el = node instanceof Element ? node : node && node.parentElement;
-    return !!el && 'highlights' in CSS && !!el.closest(EDITOR);
+    return !!el && 'highlights' in CSS && (!!el.isContentEditable || !!el.closest(EDITOR));
   }
 
   // Paints `pieces` ({ node, start, end } in text nodes) and returns their Ranges.

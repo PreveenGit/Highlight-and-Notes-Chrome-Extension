@@ -32,7 +32,7 @@ Find the important parts again in seconds, instead of rereading the whole page.
 • Make the palette yours: add up to five colors of your own from the toolbar icon or the library, by color code (like #C4B5FD) or with the color picker.
 • Click a highlight to recolor it, copy it, or remove it.
 • Highlights come back automatically when you return to the page, even if the page has changed a little.
-• Works in ChatGPT too: in its replies, and in the drafts you can edit in place, without changing your draft.
+• Works in what you're writing too: email drafts, documents and ChatGPT, without changing your text. Prefer no toolbar while you write? There's a setting for that.
 • Just reading? Switch highlighting off from the toolbar icon, and back on when you want it. Your saved highlights stay put.
 
 ADD NOTES
@@ -84,7 +84,7 @@ Read freely: no account needed, and nothing leaves your computer.
 NEW HERE?
 A built-in guide (the "?" in the toolbar popup) walks you through every feature, lists your shortcuts, and has a practice area where you can try everything without saving anything.
 
-Works on most web pages. Chrome doesn't allow extensions on chrome:// pages, the Chrome Web Store or the built-in PDF viewer.
+Works on most web pages. Chrome doesn't allow extensions on chrome:// pages, the Chrome Web Store or the built-in PDF viewer. Plain text boxes and Google Docs aren't supported.
 ```
 
 **Category:** Productivity (subcategory: Tools, if asked)
@@ -138,7 +138,7 @@ To make it again after changing the extension, serve the project folder (`python
 
 **Data usage — what user data do you collect?** The store counts data the extension stores locally as "handling" user data, even when it never leaves the device. Tick:
 
-- [x] **Website content** — the highlighted text and a few characters around it, plus any note, topics, Learn more question or "what I learned" text the user writes on a highlight.
+- [x] **Website content** — the highlighted text (also in drafts the user is writing, if they highlight there) and a few characters around it, plus any note, topics, Learn more question or "what I learned" text the user writes on a highlight.
 - [x] **Web history** — the URL and title of pages where the user made a highlight, and when.
 
 Leave everything else unticked (no personally identifiable, health, financial, authentication, communications, location or user activity data). Notes and topics are text the user chooses to save next to a highlight, not keystroke logging, so they don't make it "user activity"; they're disclosed under website content and in the privacy policy. The streak and daily goal are calculated on the device from the highlights' own dates; nothing about page visits or time spent is recorded.
@@ -161,4 +161,4 @@ GitHub Pages publishes `docs/` from the `main` branch of `PreveenGit/Highlight-a
 
 ## Test instructions tab (optional)
 
-> No account or setup is needed. Open any article, select a sentence, and click a color in the toolbar that appears (or press Alt+Shift+H). Click the highlight to recolor or delete it. Reload the page: the highlight is restored. In the toolbar, the speech-bubble button adds a note, the bookmark button bookmarks the line (the toolbar icon's popup then shows Continue reading), and the graduation-cap button marks a passage to learn more and asks for a question. The switch at the top of the popup turns highlighting off and on for every page; saved highlights stay visible. In the popup, the "+" after the colors adds a custom color by code or picker. Press Alt+Shift+L (or the side-panel button in the popup) to open the library; the To learn tab lists passages marked to learn more with their questions; Got it moves one to the Learned list, where you can add what you learned. Click a highlight on the page, then the tag button, to add topics (press Enter to save); in the library, click a topic to filter by it. The library's Timeline starts with a progress card (streak, daily goal, last 7 days), and the popup shows the streak at the top; the daily goal is in the popup's Settings.
+> No account or setup is needed. Open any article, select a sentence, and click a color in the toolbar that appears (or press Alt+Shift+H). Click the highlight to recolor or delete it. Reload the page: the highlight is restored. In the toolbar, the speech-bubble button adds a note, the bookmark button bookmarks the line (the toolbar icon's popup then shows Continue reading), and the graduation-cap button marks a passage to learn more and asks for a question. The switch at the top of the popup turns highlighting off and on for every page; saved highlights stay visible. In the popup, the "+" after the colors adds a custom color by code or picker. Press Alt+Shift+L (or the side-panel button in the popup) to open the library; the To learn tab lists passages marked to learn more with their questions; Got it moves one to the Learned list, where you can add what you learned. Click a highlight on the page, then the tag button, to add topics (press Enter to save); in the library, click a topic to filter by it. The library's Timeline starts with a progress card (streak, daily goal, last 7 days), and the popup shows the streak at the top; the daily goal is in the popup's Settings. Highlighting also works in editable text such as an email draft; the setting "Show it while writing too" turns the toolbar off there.

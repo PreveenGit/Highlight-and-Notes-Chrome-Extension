@@ -39,7 +39,7 @@ To run your own copy from this folder instead, see [Development](#development).
 - **Bookmark:** select a line and click the bookmark button in the toolbar. A **Resume** tag marks the line, and each page keeps one bookmark. When you come back, click the toolbar icon, then **Continue reading**: the page scrolls to that line.
 - **Learn more:** click the graduation-cap button on a passage and write down your question. A **?** badge marks it on the page, and the library's **To learn** tab collects these passages from every page. Click **Got it** once you understand: the passage moves to your **Learned** list with the date, and you can write down what you learned. **Learn again** puts it back on the list.
 - **On/off switch**, at the top of the popup: off means no toolbar and no shortcut on any page, and the icon shows OFF. Saved highlights stay on the page, and the popup and library still work.
-- **Popup** (toolbar icon): your streak and today's goal at the top (click for the Timeline), **Continue reading** if the page has a bookmark, then the page's highlights. Click one to jump to it, ✕ to delete it, plus **Copy as Markdown** and **Clear page**. Settings hold the default color, the "show toolbar" setting, the daily goal and a link to change the shortcuts (`chrome://extensions/shortcuts`).
+- **Popup** (toolbar icon): your streak and today's goal at the top (click for the Timeline), **Continue reading** if the page has a bookmark, then the page's highlights. Click one to jump to it, ✕ to delete it, plus **Copy as Markdown** and **Clear page**. Settings hold the default color, whether the toolbar shows when you select text (and whether it also does in text you're writing), the daily goal and a link to change the shortcuts (`chrome://extensions/shortcuts`).
 - **Library** — every highlight on every page. Open it in the **side panel** with the popup's side-panel button or **Alt+Shift+L**, or in a **full tab** with the popup's other button (or **Open in a tab** inside the side panel).
   - **This page** (side panel only) follows the tab you're on. **All pages** shows one card per page. **To learn** lists the passages to learn, and its switch shows the ones you've learned. **Timeline** lists every highlight, newest first, under a progress card: your streak, today's goal and the last 7 days (highlights made and passages learned), worked out from the dates already stored.
   - Search matches highlight text, notes, topics, page titles and URLs (every word must match; `#word` matches topics starting with it). Color chips filter by color, topic chips by topic, and the menu sorts by newest, oldest, site or most highlights.
@@ -47,7 +47,9 @@ To run your own copy from this folder instead, see [Development](#development).
   - Recolor, copy or delete single highlights, or copy/delete a whole page's. Deleting shows **Undo** for a few seconds. Open tabs update right away.
   - The **⋮** menu exports what you see as Markdown, exports everything as a JSON backup, and imports a backup. Importing merges: highlights you already have are kept and skipped.
 
-Highlights can't be added on Chrome's own pages (`chrome://…`), the Chrome Web Store or the built-in PDF viewer, or inside text boxes and editable areas. The one exception is ChatGPT's writing blocks, the drafts you can edit in place: highlights work there, with a dotted underline for a note, a wavy one for Learn more and a solid one for the bookmark instead of badges, and no hover text. Editing the highlighted words themselves takes the highlight off the page, but it stays in the library.
+Highlights can't be added on Chrome's own pages (`chrome://…`), the Chrome Web Store or the built-in PDF viewer, inside plain text boxes (`<input>`, `<textarea>`), or in editors that draw their own text, like Google Docs.
+
+Text you can edit (email drafts, documents, ChatGPT's writing blocks and prompts) works a little differently. The toolbar opens below the selection, and underlines replace the badges: dotted for a note, wavy for Learn more and solid for the bookmark. There is no hover text. To keep the toolbar away while you write, switch off **Show it while writing too** in the popup's Settings; the shortcut still works. Editing the highlighted words themselves takes the highlight off the page, but it stays in the library.
 
 ## How it works
 
@@ -59,7 +61,7 @@ Highlights can't be added on Chrome's own pages (`chrome://…`), the Chrome Web
 | `content/guard.js` | Runs first on every page and keeps typing in the note box away from the page's own key handlers |
 | `content/anchor.js` | Converts a selection into a saveable anchor and finds it again |
 | `content/marker.js` | Wraps / unwraps the `<mark class="hl-mark">` elements |
-| `content/painter.js` | Paints highlights in ChatGPT's writing blocks without changing their text |
+| `content/painter.js` | Paints highlights in editable text without changing it |
 | `content/store.js` | Per-page storage, and syncing with changes made elsewhere |
 | `content/toolbar.js` | Floating toolbar and note box (closed Shadow DOM, so page CSS can't touch it) |
 | `content/main.js` | Wiring: selection events, restore on load, messages |
@@ -75,7 +77,7 @@ Highlights can't be added on Chrome's own pages (`chrome://…`), the Chrome Web
 
 **Dynamic pages.** A `MutationObserver` retries unfound highlights while content loads (quickly for 10 seconds, then at most every 3 seconds), puts highlights back if the page re-renders and drops them, and notices single-page-app URL changes.
 
-**Writing blocks.** ChatGPT's drafts are text editors (ProseMirror), which remove any `<mark>` put in their text. There, highlights are painted with the CSS Custom Highlight API instead: live `Range`s plus a `::highlight()` rule each, so the draft itself is never touched. When editing moves a range off its words, the highlight is found again by its quote and repainted. `marker.js` picks the method for each piece of text, using the editor's class name (`.writing-block-editor`), so a change to ChatGPT's markup could switch this off until that name is updated.
+**Editable text.** A `<mark>` inside an editor could end up in what the user is writing, and many editors remove it. There, highlights are painted with the CSS Custom Highlight API instead: live `Range`s plus a `::highlight()` rule each, so the text itself is never touched. When editing moves a range off its words, the highlight is found again by its quote and repainted. `marker.js` picks the method for each piece of text.
 
 **Live sync.** The library edits storage directly. Each open tab listens for changes to its own page key, re-reads storage once its own pending writes have landed, and adds, removes or recolors marks to match. The same mechanism keeps two tabs of the same page in step.
 
@@ -103,7 +105,7 @@ python -m http.server 8000
 ```
 
 - `http://localhost:8000/test/harness.html` — automated checks of anchoring, marking and the library's data functions. The page title shows `PASS n/n` or `FAIL k/n`.
-- `http://localhost:8000/test/test-page.html` — a manual test page (formatting, lists, tables, inputs, a ChatGPT-style writing block, late-loading text, SPA navigation). Use it with the installed extension.
+- `http://localhost:8000/test/test-page.html` — a manual test page (formatting, lists, tables, inputs, editable text, late-loading text, SPA navigation). Use it with the installed extension.
 - `http://localhost:8000/test/test-page.html?stub` — the same page running the content scripts directly with a fake `chrome.*` API (`test/chrome-stub.js`, storage in `localStorage`; `test/load-extension.js` loads the scripts listed in `manifest.json`), so it works without installing the extension. Don't use `?stub` while the extension is installed, or both copies will run.
 - `http://localhost:8000/test/preview.html?ui=popup|panel|tab` — the popup or the library next to the stubbed test page. Add `&seed` to fill storage with a few sample pages. The comment at the top of `preview.html` lists the other options (another page, panel on the right, starting view and search).
 
