@@ -102,6 +102,7 @@
     }
     for (const h of HL.store.all()) {
       if (!unresolved.has(h.id) && !HL.marker.exists(h.id)) {
+        HL.marker.unwrap(h.id); // whatever is left of it, before it is put back whole
         unresolved.add(h.id);
         fastUntil = Date.now() + FAST_RETRY_MS;
       }
@@ -143,7 +144,8 @@
     if (!target || !HL.marker.wrapRange(target, id, color).length) return null;
     if (extra.bookmark) HL.marker.setBookmark(id);
     if (extra.learn) HL.marker.setLearn(id, true);
-    sel.removeAllRanges();
+    if (HL.painter.inEditor(sel.focusNode)) sel.collapseToEnd(); // keep the caret, to go on writing
+    else sel.removeAllRanges();
     HL.store.add({ id, color, text: text || anchor.quote.exact, ...anchor, createdAt: Date.now(), ...extra });
     return id;
   }
@@ -260,8 +262,7 @@
       activeId = highlightRange(pendingRange, settings.defaultColor);
       pendingRange = null;
     }
-    const marks = activeId ? HL.marker.getMarks(activeId) : [];
-    if (!marks.length) {
+    if (!activeId || !HL.marker.rectOf(activeId)) {
       activeId = null;
       HL.toolbar.hide();
       return;
@@ -271,12 +272,13 @@
     if (activeId !== id) return; // the toolbar moved on while topics were read
     editingField = field;
     const saved = HL.store.get(activeId);
-    const rect = Array.from(marks[0].getClientRects()).find((r) => r.width && r.height) || marks[0].getBoundingClientRect();
+    const rect = HL.marker.rectOf(activeId);
+    if (!saved || !rect) {
+      HL.toolbar.hide(); // removed meanwhile
+      return;
+    }
     // The box shows the passage it's about, in its highlight color.
-    const passage = {
-      quote: saved ? saved.text : marks.map((m) => m.textContent).join(''),
-      color: saved && saved.bookmark ? '#8ab4f8' : HL.colorValue(saved ? saved.color : marks[0].dataset.hlColor)
-    };
+    const passage = { quote: saved.text, color: saved.bookmark ? '#8ab4f8' : HL.colorValue(saved.color) };
     HL.toolbar.showNote(
       rect,
       field === 'question'
@@ -333,7 +335,7 @@
       saveField(activeId, editingField, value);
     } else if (action === 'copy' && activeId) {
       const saved = HL.store.get(activeId);
-      copyText(saved ? saved.text : HL.marker.getMarks(activeId).map((m) => m.textContent).join(''));
+      if (saved) copyText(saved.text);
     } else if (action === 'delete' && activeId) {
       removeHighlight(activeId);
     }
@@ -359,12 +361,14 @@
 
   // ---- Selection and toolbar ---------------------------------------------
 
-  // The current selection, if it is something we can highlight.
+  // The current selection, if it is something we can highlight. Text the user is
+  // writing is left alone, except in editors painter.js can paint.
   function selectedRange() {
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
     const active = document.activeElement;
-    if (active && (active.matches('input, textarea, select') || active.isContentEditable)) return null;
+    if (active && active.matches('input, textarea, select')) return null;
+    if (active && active.isContentEditable && !HL.painter.inEditor(active)) return null;
     const range = sel.getRangeAt(0);
     if (!range.toString().trim()) return null;
     // The guide only allows highlighting in its practice article.
@@ -387,15 +391,15 @@
     return true;
   }
 
-  function showEditToolbar(mark) {
-    activeId = mark.dataset.hlId;
+  // For a clicked highlight (see HL.marker.at).
+  function showEditToolbar({ id, color, rect }) {
+    activeId = id;
     pendingRange = null;
     const saved = HL.store.get(activeId);
-    const color = mark.dataset.hlColor;
     // A custom color removed from the palette still shows for highlights that use it.
     const colors = HL.palette(settings);
     if (HL.isColor(color) && !colors.includes(color)) colors.push(color);
-    HL.toolbar.show(mark.getBoundingClientRect(), {
+    HL.toolbar.show(rect, {
       mode: 'edit',
       color,
       colors,
@@ -416,8 +420,8 @@
     // Let the browser finish updating the selection first.
     setTimeout(() => {
       if (showCreateToolbar({ x: e.clientX, y: e.clientY })) return;
-      const mark = e.target instanceof Element ? e.target.closest(`mark.${HL.marker.MARK_CLASS}`) : null;
-      if (mark && isOn() && window.getSelection().isCollapsed) showEditToolbar(mark);
+      const hit = isOn() && window.getSelection().isCollapsed ? HL.marker.at(e.target, e.clientX, e.clientY) : null;
+      if (hit) showEditToolbar(hit);
       else HL.toolbar.hide();
     });
   }
@@ -427,6 +431,13 @@
     if (e.key === 'Shift' || e.shiftKey) {
       if (!showCreateToolbar()) HL.toolbar.hide();
     }
+  }
+
+  // Typing in an editor changes the text the toolbar was shown for. Modifier keys and
+  // Shift+arrow (selecting) don't count.
+  function isTyping(e) {
+    if (!(e.target instanceof HTMLElement) || !e.target.isContentEditable) return false;
+    return !['Shift', 'Control', 'Alt', 'Meta'].includes(e.key) && !(e.shiftKey && e.key.length > 1);
   }
 
   function bindEvents() {
@@ -446,7 +457,7 @@
       'keydown',
       (e) => {
         // The note editor handles its own Escape (cancel).
-        if (e.key === 'Escape' && !HL.toolbar.owns(e)) HL.toolbar.hide();
+        if (!HL.toolbar.owns(e) && (e.key === 'Escape' || isTyping(e))) HL.toolbar.hide();
       },
       true
     );
@@ -506,13 +517,13 @@
 
   // Highlights in page order; ones not found on the page go last.
   function listHighlights() {
-    const items = HL.store.all().map((h) => ({ h, mark: HL.marker.first(h.id) }));
+    const items = HL.store.all().map((h) => ({ h, start: HL.marker.startOf(h.id) }));
     items.sort((a, b) => {
-      if (a.mark && b.mark) return a.mark.compareDocumentPosition(b.mark) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
-      if (a.mark || b.mark) return a.mark ? -1 : 1;
+      if (a.start && b.start) return a.start.compareBoundaryPoints(Range.START_TO_START, b.start);
+      if (a.start || b.start) return a.start ? -1 : 1;
       return a.h.createdAt - b.h.createdAt;
     });
-    return items.map(({ h, mark }) => ({
+    return items.map(({ h, start }) => ({
       id: h.id,
       color: h.color,
       text: h.text,
@@ -524,7 +535,7 @@
       answer: HL.answerOf(h) || undefined,
       tags: HL.tagsOf(h).length ? HL.tagsOf(h) : undefined,
       createdAt: h.createdAt,
-      found: !!mark
+      found: !!start
     }));
   }
 })();

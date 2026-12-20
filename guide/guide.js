@@ -9,6 +9,14 @@
 
   const CHANGES = [
     {
+      version: '1.12',
+      title: 'Highlight in ChatGPT drafts',
+      items: [
+        "Highlighting now works in ChatGPT's writing blocks, the drafts you can edit in place. Your draft itself isn't changed.",
+        'There, a dotted underline means a note and a wavy one means Learn more.'
+      ]
+    },
+    {
       version: '1.11',
       title: 'An on/off switch',
       items: [

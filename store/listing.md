@@ -32,6 +32,7 @@ Find the important parts again in seconds, instead of rereading the whole page.
 • Make the palette yours: add up to five colors of your own from the toolbar icon or the library, by color code (like #C4B5FD) or with the color picker.
 • Click a highlight to recolor it, copy it, or remove it.
 • Highlights come back automatically when you return to the page, even if the page has changed a little.
+• Works in ChatGPT too: in its replies, and in the drafts you can edit in place, without changing your draft.
 • Just reading? Switch highlighting off from the toolbar icon, and back on when you want it. Your saved highlights stay put.
 
 ADD NOTES

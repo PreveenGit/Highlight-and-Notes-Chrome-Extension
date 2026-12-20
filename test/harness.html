@@ -17,6 +17,7 @@
 
     <script src="../shared/common.js"></script>
     <script src="../content/anchor.js"></script>
+    <script src="../content/painter.js"></script>
     <script src="../content/marker.js"></script>
     <script src="../library/data.js"></script>
     <script>
@@ -182,6 +183,99 @@
         marker.wrapRange(range, 'a', 'yellow');
         eq(fixture.querySelector('textarea mark'), null, 'mark in textarea');
         eq(marksText('a'), 'BeforeAfter', 'marked text');
+      });
+
+      // ---- Painted highlights (content/painter.js) ----
+      const BLOCK =
+        '<p>Before the block.</p><div class="writing-block-editor"><div contenteditable="true"><p><span>First draft line.</span></p><p><span>Second draft line.</span></p></div></div><p>After it.</p>';
+      const paintedText = (id) => HL.painter.rangesOf(id).map(String).join('|');
+      const paintRule = (id) => {
+        const rules = document.adoptedStyleSheets.flatMap((s) => [...s.cssRules]);
+        return (rules.find((r) => r.selectorText === `::highlight(hl-${id})`) || { cssText: '' }).cssText;
+      };
+
+      test('paints a ChatGPT writing block without touching its markup', () => {
+        setup(BLOCK);
+        const before = fixture.innerHTML;
+        eq(marker.wrapRange(rangeOver('draft', 'Second'), 'p', 'yellow').length, 2, 'pieces');
+        eq(fixture.innerHTML, before, 'markup');
+        eq(paintedText('p'), 'draft line.|Second', 'painted text');
+        eq(CSS.highlights.get('hl-p').size, 2, 'registered ranges');
+        eq(marker.exists('p'), true, 'exists');
+        marker.unwrap('p');
+        eq(marker.exists('p') || CSS.highlights.has('hl-p') || paintRule('p') !== '', false, 'all gone after unwrap');
+      });
+
+      test('other editable areas are still left alone', () => {
+        setup('<div contenteditable="true"><p>An email draft</p></div>');
+        const before = fixture.innerHTML;
+        eq(marker.wrapRange(rangeOver('email'), 'e', 'yellow').length, 0, 'pieces');
+        eq(fixture.innerHTML, before, 'markup');
+        eq(marker.exists('e'), false, 'exists');
+      });
+
+      test('a highlight can run from the page into a writing block', () => {
+        setup(BLOCK);
+        eq(marker.wrapRange(rangeOver('the block', 'First'), 'x', 'green').length, 2, 'pieces');
+        eq(marksText('x'), 'the block.', 'marked part');
+        eq(paintedText('x'), 'First', 'painted part');
+        eq(marker.startOf('x').startContainer.nodeName, 'MARK', 'starts at the marked part');
+        marker.getMarks('x').forEach((m) => m.replaceWith(...m.childNodes)); // the page re-rendered
+        eq(marker.exists('x'), false, 'not whole without its marks');
+        marker.unwrapAll();
+        eq(HL.painter.rangesOf('x').length, 0, 'unwrapAll clears painted parts');
+      });
+
+      test('painted highlights follow edits around them and notice edits to their words', () => {
+        setup(BLOCK);
+        marker.wrapRange(rangeOver('draft'), 'p', 'yellow');
+        const text = fixture.querySelector('span').firstChild;
+        text.insertData(0, 'My ');
+        eq(paintedText('p') + ' ' + marker.exists('p'), 'draft true', 'after typing before it');
+        text.insertData(text.data.indexOf('draft') + 2, 'X');
+        eq(marker.exists('p'), false, 'after typing inside it');
+        setup(BLOCK);
+        eq(marker.exists('p'), false, 'after the editor replaced its text');
+        marker.unwrapAll();
+      });
+
+      test('painted highlights show color, bookmark, Learn more and notes', () => {
+        setup(BLOCK);
+        marker.wrapRange(rangeOver('draft'), 'p', 'yellow');
+        eq(/rgb\(255, 241, 118\)/.test(paintRule('p')), true, 'color: ' + paintRule('p'));
+        marker.recolor('p', '#1e3a8a');
+        eq(/rgb\(30, 58, 138\)/.test(paintRule('p')) && /color: rgb\(255, 255, 255\)/.test(paintRule('p')), true, 'recolor: ' + paintRule('p'));
+        marker.setNote('p', 'hello');
+        eq(/dotted/.test(paintRule('p')), true, 'note');
+        marker.setLearn('p', true);
+        eq(/wavy/.test(paintRule('p')), true, 'Learn more wins over the note');
+        marker.setLearn('p', false);
+        marker.setNote('p', '');
+        eq(/underline/.test(paintRule('p')), false, 'underlines gone');
+        marker.setBookmark('p');
+        eq(/0\.12/.test(paintRule('p')) && /underline/.test(paintRule('p')), true, 'bookmark: ' + paintRule('p'));
+        marker.unwrapAll();
+      });
+
+      test('finds the topmost painted highlight at a clicked point', () => {
+        setup(BLOCK);
+        marker.wrapRange(rangeOver('First', 'line.'), 'outer', 'yellow');
+        marker.wrapRange(rangeOver('draft'), 'inner', 'pink');
+        const span = fixture.querySelector('span');
+        const middle = (range) => {
+          const r = range.getBoundingClientRect();
+          return [r.left + r.width / 2, r.top + r.height / 2];
+        };
+        const hit = (word, target = span) => (marker.at(target, ...middle(rangeOver(word))) || {}).id;
+        eq(hit('draft'), 'inner', 'the newer one on top');
+        eq(hit('First'), 'outer', 'the older one beside it');
+        marker.unwrap('outer');
+        marker.wrapRange(rangeOver('First', 'line.'), 'outer', 'yellow');
+        eq(hit('draft'), 'inner', 'repainting keeps the order');
+        eq(hit('Second'), undefined, 'no highlight there');
+        eq(hit('draft', document.body), undefined, 'something else was clicked');
+        eq(Math.round(marker.rectOf('inner').width) > 0, true, 'rectOf');
+        marker.unwrapAll();
       });
 
       test('nested highlights unwrap cleanly in either order', () => {

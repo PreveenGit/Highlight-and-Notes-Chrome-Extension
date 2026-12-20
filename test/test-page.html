@@ -55,6 +55,15 @@
     <p><textarea rows="2" cols="40">Text inside a textarea</textarea></p>
     <div class="box" contenteditable="true">This box is editable, so highlighting is disabled here.</div>
 
+    <h2>ChatGPT writing block</h2>
+    <p>Editable, but highlights can be made here: they are painted over the text (<code>content/painter.js</code>).</p>
+    <div class="box writing-block-editor">
+      <div id="writing-block" contenteditable="true" role="textbox" aria-multiline="true">
+        <p><span>Our approach was to avoid distributed transactions across microservice boundaries. Each microservice managed its own local transactions.</span></p>
+        <p><span>For operations spanning several microservices, we adopted an event-driven compensation mechanism.</span></p>
+      </div>
+    </div>
+
     <h2>Content that loads late</h2>
     <div id="late"><p><em>Loading… this section appears two seconds after the page loads.</em></p></div>
 
@@ -65,6 +74,16 @@
     </p>
 
     <script>
+      // Like the editor ChatGPT uses (ProseMirror): takes out tags it didn't make.
+      const block = document.getElementById('writing-block');
+      new MutationObserver(() => {
+        for (const mark of block.querySelectorAll('mark')) {
+          const parent = mark.parentNode;
+          mark.replaceWith(...mark.childNodes);
+          parent.normalize();
+        }
+      }).observe(block, { childList: true, subtree: true });
+
       setTimeout(() => {
         document.getElementById('late').innerHTML =
           '<p>This paragraph was inserted after load. A highlight made here should still be restored after a reload, once the text shows up again.</p>';
