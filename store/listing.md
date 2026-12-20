@@ -4,9 +4,9 @@ Copy-ready text for the [Developer Dashboard](https://chrome.google.com/webstore
 
 ## Before you submit
 
-- [ ] Pick the final name. `manifest.json` says **Highlight**, which is generic and likely shared with other extensions. Options: *Highlight & Library*, *Margin — web highlighter*, *Keepmark*. If you change it, update `name` in `manifest.json`.
+- [x] Final name: **Highlight & Library** (`name` in `manifest.json`, which the store listing uses). The short name, **Highlight**, shows where space is tight and is what the popup, guide and promo images say.
 - [x] Contact email set in `docs/privacy-policy.html`; the page is published with GitHub Pages (see "Privacy policy URL" below).
-- [ ] Bump `version` in `manifest.json` if this isn't the first upload, then run `.\store\package.ps1` and upload `dist/highlight-<version>.zip`. The script leaves the manifest's `key` out of the zip: that key only fixes the ID of the unpacked copy (`liacochebilhgigkfdjfacplcgpiohdf`), and the store gives the item its own ID. Keep `store/extension-key.pem` private and out of git.
+- [ ] Bump `version` in `manifest.json` if this isn't the first upload (not `manifest_version`, which stays `3`: the only value Chrome supports), then run `.\store\package.ps1` and upload `dist/highlight-<version>.zip`. The script leaves the manifest's `key` out of the zip: that key only fixes the ID of the unpacked copy (`liacochebilhgigkfdjfacplcgpiohdf`), and the store gives the item its own ID. Keep `store/extension-key.pem` private and out of git.
 - [ ] Have the screenshots from `store/screenshots/` (1280×800) and the promo tiles from `store/tiles/` ready.
 
 ---

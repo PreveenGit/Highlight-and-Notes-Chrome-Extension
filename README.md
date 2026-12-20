@@ -1,6 +1,6 @@
-# Highlight — a Chrome extension
+# Highlight & Library — a Chrome extension
 
-Read the web the way you read a good book. Highlight text on any page, add notes, bookmark your place and mark what to learn later. Everything is saved on your computer and comes back when you return to the page.
+Read the web the way you read a good book. Highlight text on any page, add notes, bookmark your place and mark what to learn later. Everything is saved on your computer and comes back when you return to the page. It's called **Highlight** for short, in the popup, the guide and below.
 
 **[Add to Chrome](https://chromewebstore.google.com/detail/hmkkngoakbmjbglnjohkjlaibagmkadl)** · [Watch the one-minute demo](https://youtu.be/G6EQ_FWqFbQ) · [Product page](https://preveenchandran.in/extensions/highlight) · [Privacy policy](https://preveengit.github.io/Highlight-and-Notes-Chrome-Extension/privacy-policy.html)
 
