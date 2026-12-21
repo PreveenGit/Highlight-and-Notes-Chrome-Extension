@@ -9,6 +9,14 @@
 
   const CHANGES = [
     {
+      version: '1.16',
+      title: 'Highlights keep their formatting',
+      items: [
+        'Bold, italics, links, lists, headings, quotes and code now look the way they did on the page, in the library, the popup and your exports.',
+        'Copying a highlight keeps the formatting too, and long highlights in the library have a Show more button. Highlights you made before this update stay plain.'
+      ]
+    },
+    {
       version: '1.15',
       title: 'PDF, web page and new filters',
       items: [

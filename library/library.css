@@ -739,6 +739,30 @@ main {
   -webkit-box-orient: vertical;
 }
 
+.text.rich {
+  -webkit-line-clamp: 8;
+}
+
+.text.open {
+  display: block;
+}
+
+.show-more {
+  align-self: flex-start;
+  margin: 2px 0 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.show-more:hover {
+  text-decoration: underline;
+}
+
 .hit {
   border-radius: 3px;
   background: var(--hit);

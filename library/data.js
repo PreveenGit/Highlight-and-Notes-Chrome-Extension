@@ -1,5 +1,5 @@
 // Pure data functions for the library: no DOM and no chrome.* calls, so the
-// test harness can exercise them directly. Depends on shared/common.js.
+// test harness can exercise them directly. Depends on shared/common.js and shared/rich.js.
 (() => {
   const HL = globalThis.HL;
   const BACKUP_FORMAT = 'highlight-backup';
@@ -191,7 +191,14 @@
       for (const h of page.highlights) {
         const state = HL.learnStateOf(h);
         const marks = (h.bookmark ? '🔖 ' : '') + (state === 'learn' ? '❓ ' : state === 'learned' ? '✅ ' : '');
-        lines.push(`> ${marks}${String(h.text).replace(/\s+/g, ' ').trim()}`, '');
+        const rich = HL.rich.of(h);
+        if (rich) {
+          const quote = HL.rich.toMarkdown(rich);
+          // A list, quote or code block has to start its own line.
+          if (marks && !['p', 'h'].includes(rich[0].type)) quote.unshift(marks.trim(), '');
+          else quote[0] = marks + quote[0];
+          lines.push(...quote.map((line) => (line ? `> ${line}` : '>')), '');
+        } else lines.push(`> ${marks}${String(h.text).replace(/\s+/g, ' ').trim()}`, '');
         block('Note', HL.noteOf(h));
         if (state !== 'none') block('Question', HL.questionOf(h));
         if (state === 'learned') block('Learned', HL.answerOf(h));
@@ -220,6 +227,12 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system
 .export .url { margin-top: 2px; color: var(--muted); font-size: 13px; }
 .export .highlight { margin-top: 20px; padding-left: 16px; border-left: 4px solid var(--color); }
 .export blockquote { margin: 0; }
+.export ul, .export ol { margin: 0; padding-left: 24px; }
+.export blockquote blockquote { padding-left: 12px; border-left: 2px solid var(--line); }
+.export blockquote a { color: var(--link); }
+.export code, .export pre { font: 0.9em/1.5 ui-monospace, Consolas, Menlo, monospace; }
+.export pre { margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; white-space: pre-wrap; }
+.export blockquote > * + *, .export li > p, .export li > pre { margin-top: 8px; }
 .export .field { margin-top: 6px; font-size: 14.5px; white-space: pre-wrap; }
 .export .field b { font-weight: 600; }
 .export .meta { margin-top: 4px; color: var(--muted); font-size: 12.5px; }
@@ -261,9 +274,10 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system
         state === 'learn' ? 'To learn' : state === 'learned' ? `Learned ${dateText(h.learnedAt)}` : '',
         HL.tagsOf(h).map((t) => '#' + t).join(' ')
       ].filter(Boolean);
+      const rich = HL.rich.of(h);
       return [
         `<article class="highlight" style="--color: ${h.bookmark ? 'var(--link)' : HL.colorValue(h.color)}">`,
-        `<blockquote dir="auto">${escapeHtml(String(h.text).replace(/\s+/g, ' ').trim())}</blockquote>`,
+        `<blockquote dir="auto">${rich ? HL.rich.toHtml(rich) : escapeHtml(String(h.text).replace(/\s+/g, ' ').trim())}</blockquote>`,
         field('Note', HL.noteOf(h)),
         state === 'none' ? '' : field('Question', HL.questionOf(h)),
         state === 'learned' ? field('Learned', HL.answerOf(h)) : '',
@@ -562,10 +576,13 @@ ${sections.join('\n')}
     const learn = h.learn === true;
     const learned = !learn && Number.isFinite(h.learnedAt);
     const review = learned ? cleanReview(h.review) : null;
+    const text = str(h.text) || h.quote.exact;
+    const rich = HL.rich.clean(h.rich, text);
     let clean = {
       id: h.id,
       color: HL.isColor(h.color) ? h.color : HL.parseHex(h.color) || 'yellow', // built-in name or custom "#rrggbb"
-      text: str(h.text) || h.quote.exact,
+      text,
+      ...(rich ? { rich } : {}),
       quote: { exact: h.quote.exact, prefix: str(h.quote.prefix), suffix: str(h.quote.suffix) },
       position,
       createdAt: Number.isFinite(h.createdAt) ? h.createdAt : Date.now(),

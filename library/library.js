@@ -50,6 +50,7 @@
     sort: 'newest',
     collapsed: new Set(),
     timelineLimit: TIMELINE_PAGE,
+    expanded: new Set(), // ids of highlights shown in full (Show more)
     editing: null, // text being edited: { key, id, field: 'note'|'question'|'answer'|'tags', draft }; survives re-renders
     learnView: 'open' // To learn tab: 'open' (to learn), 'done' (learned) or 'review' (flashcards)
   };
@@ -184,6 +185,7 @@
     const editor = editorState();
     const focused = document.activeElement && document.activeElement.dataset.focus;
     $('content').replaceChildren(...view);
+    addShowMore();
     restoreEditor(editor);
     // Like the editor, the review keeps its focus; a new step gets it.
     const focus = focusNext ? 'next' : focused;
@@ -212,6 +214,25 @@
       area.setSelectionRange(before.start, before.end);
       area.scrollTop = before.scroll;
     }
+  }
+
+  // Long passages are cut off after a few lines. Those get a button for the rest.
+  function addShowMore() {
+    const texts = [...$('content').querySelectorAll('.item-main > .text, .learn-passage > .text')];
+    // Measured all together, before adding any button, so the page is laid out once.
+    const cut = texts.filter((text) => text.classList.contains('open') || text.scrollHeight > text.clientHeight + 1);
+    for (const text of cut) {
+      const button = el('button', 'show-more');
+      button.type = 'button';
+      button.dataset.action = 'show-more';
+      labelShowMore(button, text.classList.contains('open'));
+      text.parentElement.after(button);
+    }
+  }
+
+  function labelShowMore(button, open) {
+    button.textContent = open ? 'Show less' : 'Show more';
+    button.setAttribute('aria-expanded', String(open));
   }
 
   function renderCurrent() {
@@ -745,9 +766,7 @@
     passage.setAttribute('role', 'button');
     passage.title = isCurrent(page.key) ? 'Show on page' : 'Open the page and show';
     passage.style.setProperty('--hl', h.bookmark ? 'var(--accent)' : HL.colorValue(h.color));
-    const text = el('p', 'text');
-    text.textContent = String(h.text || '');
-    passage.append(text);
+    addPassage(passage, h);
     card.append(passage);
     const note = HL.noteOf(h);
     if (note) {
@@ -931,9 +950,7 @@
     passage.setAttribute('role', 'button');
     passage.title = isCurrent(page.key) ? 'Show on page' : 'Open the page and show';
     passage.style.setProperty('--hl', h.bookmark ? 'var(--accent)' : HL.colorValue(h.color));
-    const text = el('p', 'text');
-    appendWithHits(text, String(h.text || ''), terms);
-    passage.append(text);
+    addPassage(passage, h, terms);
     card.append(passage);
 
     // The note, if any, stays a note.
@@ -1167,9 +1184,7 @@
     main.tabIndex = 0;
     main.setAttribute('role', 'button');
     main.title = orphan ? '' : isCurrent(page.key) ? 'Show on page' : 'Open the page and show';
-    const text = el('p', 'text');
-    appendWithHits(text, String(h.text || ''), terms);
-    main.append(text);
+    addPassage(main, h, terms);
 
     // The note and the Learn more question are their own buttons: clicking one edits it.
     let noteEl = null;
@@ -1386,10 +1401,23 @@
     return b;
   }
 
-  // Sets `parent`'s text, wrapping search matches in <mark class="hit">.
+  // A highlight's text, with its formatting if it has any, inside `parent`: the element
+  // that jumps to the highlight. Links in the text open on their own, and a button can't
+  // have links in it, so then `parent` isn't announced as one.
+  function addPassage(parent, h, terms = []) {
+    const rich = HL.rich.of(h);
+    const text = el(rich ? 'div' : 'p', rich ? 'text rich' : 'text');
+    text.classList.toggle('open', state.expanded.has(h.id));
+    if (rich) text.append(HL.rich.render(rich, { addText: (node, words) => appendWithHits(node, words, terms) }));
+    else appendWithHits(text, String(h.text || ''), terms);
+    parent.append(text);
+    if (text.querySelector('a')) parent.setAttribute('role', 'group');
+  }
+
+  // Adds text to `parent`, with search matches in <mark class="hit">.
   function appendWithHits(parent, text, terms) {
     if (!terms.length) {
-      parent.textContent = text;
+      parent.append(text);
       return;
     }
     const pattern = new RegExp(terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
@@ -1767,6 +1795,7 @@
   // ---- Actions -------------------------------------------------------------
 
   async function onAction(e) {
+    if (e.target.closest('.rich a')) return; // a link in the highlighted text: the browser opens it
     const target = e.target.closest('[data-action]');
     if (!target) return;
     const action = target.dataset.action;
@@ -1898,16 +1927,25 @@
         cancelNote();
         break;
       case 'copy':
-        await copy(findPage(key).highlights.find((h) => h.id === id).text);
+        await copy(HL.rich.forClipboard(findPage(key).highlights.find((h) => h.id === id)));
         break;
       case 'delete':
         await deleteHighlights(key, [id]);
         break;
+      case 'show-more': {
+        // Changed in place, so the button keeps its focus.
+        const text = target.previousElementSibling.querySelector('.text');
+        const open = text.classList.toggle('open');
+        if (open) state.expanded.add(id);
+        else state.expanded.delete(id);
+        labelShowMore(target, open);
+        break;
+      }
       case 'clear-filters':
         clearAllFilters();
         break;
       case 'copy-page':
-        await copy(HL.data.toMarkdown([visiblePage(key)]));
+        await copy({ text: HL.data.toMarkdown([visiblePage(key)]) });
         break;
       case 'delete-page':
         await deleteHighlights(
@@ -2001,9 +2039,9 @@
     );
   }
 
-  async function copy(text) {
+  async function copy({ text, html }) {
     try {
-      await navigator.clipboard.writeText(text);
+      await HL.copy(text, html);
       toast('Copied');
     } catch {
       toast("Couldn't copy to the clipboard.");

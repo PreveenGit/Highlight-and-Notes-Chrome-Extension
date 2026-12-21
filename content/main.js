@@ -147,12 +147,13 @@
     const sel = window.getSelection();
     const text = (sel.isCollapsed ? anchor.quote.exact : sel.toString()).replace(/\s+/g, ' ').trim();
     const id = newId();
+    const rich = target && HL.capture(target, text || anchor.quote.exact); // read before the page is changed
     if (!target || !HL.marker.wrapRange(target, id, color).length) return null;
     if (extra.bookmark) HL.marker.setBookmark(id);
     if (extra.learn) HL.marker.setLearn(id, true);
     if (HL.painter.inEditor(sel.focusNode)) sel.collapseToEnd(); // keep the caret, to go on writing
     else sel.removeAllRanges();
-    HL.store.add({ id, color, text: text || anchor.quote.exact, ...anchor, createdAt: Date.now(), ...extra });
+    HL.store.add({ id, color, text: text || anchor.quote.exact, ...(rich ? { rich } : {}), ...anchor, createdAt: Date.now(), ...extra });
     return id;
   }
 
@@ -341,7 +342,7 @@
       saveField(activeId, editingField, value);
     } else if (action === 'copy' && activeId) {
       const saved = HL.store.get(activeId);
-      if (saved) copyText(saved.text);
+      if (saved) copyToClipboard(HL.rich.forClipboard(saved));
     } else if (action === 'delete' && activeId) {
       removeHighlight(activeId);
     }
@@ -350,11 +351,19 @@
     HL.toolbar.hide();
   }
 
-  async function copyText(text) {
+  // Copies the text, and its formatting for apps that take it (`html`, if any).
+  async function copyToClipboard({ text, html }) {
     try {
-      await navigator.clipboard.writeText(text);
+      await HL.copy(text, html);
     } catch {
       // Clipboard API needs a secure context; fall back for plain http pages.
+      const onCopy = (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        e.clipboardData.setData('text/plain', text);
+        if (html) e.clipboardData.setData('text/html', html);
+      };
+      document.addEventListener('copy', onCopy, true);
       const area = document.createElement('textarea');
       area.value = text;
       area.style.cssText = 'position: fixed; opacity: 0;';
@@ -362,6 +371,7 @@
       area.select();
       document.execCommand('copy');
       area.remove();
+      document.removeEventListener('copy', onCopy, true);
     }
   }
 
@@ -537,6 +547,7 @@
       id: h.id,
       color: h.color,
       text: h.text,
+      rich: h.rich,
       note: HL.noteOf(h) || undefined,
       bookmark: h.bookmark || undefined,
       learn: h.learn || undefined,

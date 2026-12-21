@@ -30,7 +30,8 @@ HIGHLIGHT AS YOU READ
 Find the important parts again in seconds, instead of rereading the whole page.
 • Select text and pick a color from the small toolbar, or press Alt+Shift+H. Use the colors to tell ideas, quotes and to-dos apart.
 • Make the palette yours: add up to five colors of your own from the toolbar icon or the library, by color code (like #C4B5FD) or with the color picker.
-• Click a highlight to recolor it, copy it, or remove it.
+• Formatting stays: bold, italics, links, lists, headings, quotes and code look the same in your library as on the page.
+• Click a highlight to recolor it, copy it with its formatting, or remove it.
 • Highlights come back automatically when you return to the page, even if the page has changed a little.
 • Works in what you're writing too: email drafts, documents and ChatGPT, without changing your text. Prefer no toolbar while you write? There's a setting for that.
 • Just reading? Switch highlighting off from the toolbar icon, and back on when you want it. Your saved highlights stay put.
@@ -79,7 +80,7 @@ All your reading in one place, not scattered across tabs and bookmarks.
 
 EXPORT, IMPORT AND BACK UP
 Your highlights are yours: take them anywhere, and don't lose them when you change computers.
-• Export highlights with their notes, topics, bookmarks and Learn more items as a PDF, as a web page, or as Markdown ready for Obsidian and Notion.
+• Export highlights with their formatting, notes, topics, bookmarks and Learn more items as a PDF, as a web page, or as Markdown ready for Obsidian and Notion.
 • Export only what you need: search or filter first, for example one website, one topic or the last 7 days.
 • Save everything to one JSON backup file and import it on another computer or after reinstalling. Importing skips anything you already have, so nothing is duplicated.
 
@@ -145,7 +146,7 @@ To make it again after changing the extension, serve the project folder (`python
 
 **Data usage — what user data do you collect?** The store counts data the extension stores locally as "handling" user data, even when it never leaves the device. Tick:
 
-- [x] **Website content** — the highlighted text (also in drafts the user is writing, if they highlight there) and a few characters around it, plus any note, topics, Learn more question or "what I learned" text the user writes on a highlight, and when a learned passage is next due for review.
+- [x] **Website content** — the highlighted text (also in drafts the user is writing, if they highlight there) with its formatting and the addresses of links in it, and a few characters around it, plus any note, topics, Learn more question or "what I learned" text the user writes on a highlight, and when a learned passage is next due for review.
 - [x] **Web history** — the URL and title of pages where the user made a highlight, and when.
 
 Leave everything else unticked (no personally identifiable, health, financial, authentication, communications, location or user activity data). Notes and topics are text the user chooses to save next to a highlight, not keystroke logging, so they don't make it "user activity"; they're disclosed under website content and in the privacy policy. The streak and daily goal are calculated on the device from the highlights' own dates; nothing about page visits or time spent is recorded.

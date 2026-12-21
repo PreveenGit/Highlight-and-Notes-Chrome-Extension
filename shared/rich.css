@@ -1,0 +1,77 @@
+/* A highlight's text with its formatting (made by HL.rich.render in rich.js), in the
+   library and the popup. Kept tight: it's a quote in a list, not a page. */
+/* :where() keeps this weaker than the gaps below. */
+.rich :where(p, ul, ol, pre, blockquote) {
+  margin: 0;
+}
+
+.rich > * + *,
+.rich li > p,
+.rich li > pre {
+  margin-top: 6px;
+}
+
+.rich ul,
+.rich ol {
+  padding-left: 20px;
+}
+
+/* Set here because the library's own lists around it would count as nesting. */
+.rich ul {
+  list-style: disc;
+}
+
+.rich :is(ul, ol) ul {
+  list-style: circle;
+}
+
+.rich li + li,
+.rich li > ul,
+.rich li > ol {
+  margin-top: 2px;
+}
+
+.rich li::marker {
+  color: var(--muted);
+}
+
+.rich p {
+  white-space: pre-wrap; /* the gaps between table cells */
+  tab-size: 4;
+}
+
+.rich blockquote {
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+}
+
+.rich code,
+.rich pre {
+  font-family: ui-monospace, Consolas, Menlo, monospace;
+  font-size: 0.92em;
+}
+
+.rich code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+
+/* Wraps instead of scrolling: a scroll box inside the cut-off text would not be cut. */
+.rich pre {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+  white-space: pre-wrap;
+}
+
+.rich a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  text-underline-offset: 2px;
+}
+
+.rich a:hover {
+  text-decoration-color: currentColor;
+}

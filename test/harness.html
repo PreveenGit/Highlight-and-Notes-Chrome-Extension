@@ -16,7 +16,9 @@
     <div id="fixture"></div>
 
     <script src="../shared/common.js"></script>
+    <script src="../shared/rich.js"></script>
     <script src="../content/anchor.js"></script>
+    <script src="../content/capture.js"></script>
     <script src="../content/painter.js"></script>
     <script src="../content/marker.js"></script>
     <script src="../library/data.js"></script>
@@ -364,6 +366,165 @@
         eq(HL.pageKey('https://example.com/a?utm_source=x&id=2#top'), 'hl:https://example.com/a?id=2', 'key');
         eq(HL.pageKey('https://example.com/a?utm_medium=y'), 'hl:https://example.com/a', 'key without query');
         eq(HL.pageKey('https://example.com/a?x'), HL.pageKey('https://example.com/a?x='), 'equivalent queries');
+      });
+
+      // ---- Formatting (content/capture.js, shared/rich.js) ----
+
+      // Highlights from...to in `html` like a user would: the plain text comes from the
+      // selection, the formatting from HL.capture. Returns { text, rich }.
+      function captured(html, from, to = from) {
+        setup(html);
+        const range = rangeOver(from, to);
+        const sel = getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        const text = sel.toString().replace(/\s+/g, ' ').trim();
+        const rich = HL.capture(range, text);
+        sel.removeAllRanges();
+        return { id: 'x', color: 'yellow', text, ...(rich ? { rich } : {}) };
+      }
+
+      // Blocks in one line: "p:one [b:two] | li:three | li1#2:four" (level 1, number 2).
+      const shape = (h) =>
+        (h.rich || [])
+          .map((b) => {
+            const spans = b.spans.map((s) => {
+              const { text, href, ...marks } = s;
+              const names = [...Object.keys(marks), ...(href ? [`a=${href}`] : [])];
+              return names.length ? `[${names.join(' ')}:${text}]` : text;
+            });
+            return `${b.type}${b.level || ''}${b.number === undefined ? '' : `#${b.number}`}:${spans.join('')}`;
+          })
+          .join(' | ');
+
+      test('formatting: paragraphs, bold, italic and links', () => {
+        const html = '<p>First <b>bold</b> and <em>soft <strong>both</strong></em>.</p>\n  <p>See <a href="https://x.test/a?b=1">the <i>docs</i></a> now.</p>';
+        eq(
+          shape(captured(html, 'First', 'now.')),
+          'p:First [b:bold] and [i:soft ][b i:both]. | p:See [a=https://x.test/a?b=1:the ][i a=https://x.test/a?b=1:docs] now.',
+          'blocks'
+        );
+        eq(shape(captured(html, 'bold and', 'soft')), 'p:[b:bold] and [i:soft]', 'part of a paragraph');
+      });
+
+      test('formatting: plain text has none', () => {
+        eq(captured('<p>Just some words here.</p>', 'some', 'here').rich, undefined, 'plain paragraph');
+        eq(captured('<h2>A heading</h2>', 'A heading').rich, undefined, 'one heading');
+        eq(captured('<ul><li>One item</li><li>Two</li></ul>', 'One item').rich, undefined, 'one list item');
+        eq(captured('<div style="font-weight: 700"><p>All of it is bold</p></div>', 'All', 'bold').rich, undefined, 'a page in a bold font');
+      });
+
+      test('formatting: nested and numbered lists', () => {
+        const html = '<h3>Steps</h3><ol start="3"><li>Mix <ul><li>flour</li><li>eggs</li></ul></li><li><p>Bake</p><p>Slowly.</p></li><li value="9">Eat</li></ol><p>Done.</p>';
+        const h = captured(html, 'Steps', 'Done.');
+        eq(shape(h), 'h:Steps | li#3:Mix | li1:flour | li1:eggs | li#4:Bake | p1:Slowly. | li#9:Eat | p:Done.', 'blocks');
+        const box = document.createElement('div');
+        box.append(HL.rich.render(h.rich));
+        eq(
+          box.innerHTML,
+          '<p><strong>Steps</strong></p><ol start="3"><li>Mix<ul><li>flour</li><li>eggs</li></ul></li><li>Bake<p>Slowly.</p></li><li value="9">Eat</li></ol><p>Done.</p>',
+          'shown as real lists'
+        );
+        eq(shape(captured(html, 'flour', 'eggs')), 'li:flour | li:eggs', 'only the inner list');
+        eq(shape(captured(html, 'Bake', 'Slowly.')), 'p:Bake | p:Slowly.', 'inside one item: no bullet');
+        eq(shape(captured('<ul style="list-style: none"><li>Home</li><li>News</li></ul>', 'Home', 'News')), 'p:Home | p:News', 'a menu: no bullets');
+      });
+
+      test('formatting made with CSS counts, and hidden text does not', () => {
+        eq(
+          shape(captured('<div>One <span style="font-weight: 600">two</span></div><div style="font-style: italic">Three</div>', 'One', 'Three')),
+          'p:One [b:two] | p:Three',
+          'spans and divs'
+        );
+        eq(
+          shape(captured('<p>Shown <b>words</b><span style="display: none"> gone</span><span style="user-select: none"> skip</span> here</p>', 'Shown', 'here')),
+          'p:Shown [b:words] here',
+          'hidden and unselectable text'
+        );
+        setup('<p>Open <b>menu</b><span id="host"> undrawn</span> here</p>');
+        document.getElementById('host').attachShadow({ mode: 'open' }); // no slot, so its text is never drawn
+        const range = rangeOver('Open', 'here');
+        eq(shape({ rich: HL.capture(range, 'Open menu here') }), 'p:Open [b:menu] here', 'text that is never drawn');
+      });
+
+      test('formatting: a formula or badge stays in its line', () => {
+        const formula =
+          '<p>So x<sup>2</sup> and <span style="display: inline-table"><span style="display: table-row"><span style="display: table-cell"><span style="display: block">H</span></span></span></span><sub>2</sub>O <span style="display: inline-flex"><span>new</span></span></p>';
+        eq(shape(captured(formula, 'So', 'new')), 'p:So x[sup:2] and H[sub:2]O new', 'one paragraph');
+        const math = '<p>If <math><mi>a</mi><msup><mi>x</mi><mn>2</mn></msup></math> is <b>zero</b></p>';
+        eq(shape(captured(math, 'If', 'zero')).replace(/\s/g, ''), 'p:Ifax2is[b:zero]', 'MathML, whose letters the browser restyles');
+      });
+
+      test('formatting: code, line breaks, quotes and tables', () => {
+        const code = '<p>Run <code>npm test</code>:</p><pre><code>if (a) {\n  <span style="color: red">b</span>();\n}\n</code></pre>';
+        const h = captured(code, 'Run', '}');
+        eq(shape(h), 'p:Run [code:npm test]: | pre:if (a) {\n  b();\n}', 'code block');
+        eq(shape(captured(code, 'b', '();')), 'p:[code:b();]', 'a few words of code');
+        eq(shape(captured('<pre><div>one</div><div>  two</div></pre>', 'one', 'two')), 'pre:one\n  two', 'an element per line');
+        eq(shape(captured('<p>Roses are red,<br> violets are blue</p>', 'Roses', 'blue')), 'p:Roses are red,\nviolets are blue', 'br');
+        eq(shape(captured('<p style="white-space: pre-wrap">One\n\nTwo</p>', 'One', 'Two')), 'p:One\n\nTwo', 'line breaks in the text');
+        eq(shape(captured('<p>He said:</p><blockquote><p>Never.</p></blockquote>', 'He', 'Never.')), 'p:He said: | quote:Never.', 'quote');
+        eq(shape(captured('<blockquote><p>One.</p><p>Two.</p></blockquote>', 'One.', 'Two.')), 'p:One. | p:Two.', 'all in one quote');
+        eq(shape(captured('<table><tr><th>Name</th><th>Age</th></tr><tr><td>Ann</td><td><b>41</b></td></tr></table>', 'Name', '41')), 'p:[b:Name\tAge] | p:Ann\t[b:41]', 'table');
+      });
+
+      test('formatting: existing highlights, scripts and unusable links are left out', () => {
+        setup(CROSS);
+        marker.wrapRange(rangeOver('bold'), 'other', 'pink');
+        const html = fixture.innerHTML;
+        eq(shape(captured(html, 'Hello', 'text.')), 'p:Hello [b:bold] and link text.', 'marks don\'t matter, a "#" link is dropped');
+        marker.unwrapAll();
+        eq(shape(captured('<p>a <a href="javascript:alert(1)">b</a> <b>c</b><script>x()<\/script> d</p>', 'a', 'd')), 'p:a b [b:c] d', 'javascript: link and script');
+      });
+
+      test('formatting that says something else than the text is dropped', () => {
+        const p = (text, extra) => [{ type: 'p', spans: [{ text, ...extra }] }];
+        eq(HL.rich.clean(p('One two', { b: true }), 'ONE  two').length, 1, 'spaces and capitals may differ');
+        eq(HL.rich.clean(p('One three', { b: true }), 'One two'), null, 'other words');
+        eq([null, 'x', {}, [], [null], [{ type: 'script', spans: [] }], [{ type: 'p' }], [{ type: 'p', spans: [{ text: 5 }] }]].every((v) => HL.rich.clean(v, 'x') === null), true, 'bad data');
+        const kept = HL.rich.clean([{ type: 'li', level: 99, number: 1.5, onclick: 'x', spans: [{ text: 'a', b: 'yes', i: true, href: 'javascript:alert(1)', style: 'x' }] }], 'a');
+        eq(JSON.stringify(kept), '[{"type":"li","level":8,"spans":[{"text":"a","i":true}]}]', 'only known fields');
+      });
+
+      test('formatting is shown without letting markup in, with search matches', () => {
+        const nasty = '<img src=x onerror=alert(1)>';
+        const html = HL.rich.toHtml([{ type: 'p', spans: [{ text: nasty, b: true, href: 'https://x.test/"onclick="a' }] }]);
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        eq(doc.querySelectorAll('img, [onerror], [onclick]').length, 0, 'no elements or handlers');
+        eq(doc.querySelector('a strong').textContent, nasty, 'text kept');
+        const box = document.createElement('div');
+        box.append(HL.rich.render([{ type: 'p', spans: [{ text: 'one', href: 'https://x.test/' }, { text: ' two' }] }], { links: false, addText: (n, t) => n.append(t.toUpperCase()) }));
+        eq(box.innerHTML, '<p>ONE TWO</p>', 'no links, own text function');
+      });
+
+      test('formatting as Markdown and as copied text', () => {
+        const h = captured(
+          '<p>Use <b>two * stars </b>and <a href="https://x.test/(a)">a_b _c_</a></p><ul><li>one<ol><li>in</li></ol></li><li><code>x`y</code></li></ul><pre>a\n  b</pre><p>1. No list</p>',
+          'Use',
+          'No list'
+        );
+        eq(
+          HL.rich.toMarkdown(h.rich).join('\n'),
+          'Use **two \\* stars** and [a_b \\_c\\_](https://x.test/%28a%29)\n\n- one\n    1. in\n- ``x`y``\n\n```\na\n  b\n```\n\n1\\. No list',
+          'markdown'
+        );
+        const { text, html } = HL.rich.forClipboard(h);
+        eq(text, 'Use two * stars and a_b _c_\n\n- one\n  1. in\n- x`y\n\na\n  b\n\n1. No list', 'plain text');
+        eq(html.includes('<strong>two * stars </strong>') && html.includes('<ul><li>one<ol><li>in</li></ol></li>'), true, 'html');
+        eq(JSON.stringify(HL.rich.forClipboard({ text: 'plain' })), '{"text":"plain"}', 'nothing to format');
+      });
+
+      test('formatting is kept in Markdown and HTML exports and in backups', () => {
+        const list = captured('<ul><li>one <b>two</b></li><li>three</li></ul>', 'one', 'three');
+        const page = { title: 'P', url: 'https://x.test/', highlights: [{ ...list, learn: true }, { ...captured('<p>so <i>nice</i></p>', 'so', 'nice'), bookmark: true }] };
+        eq(HL.data.toMarkdown([page]), '## [P](https://x.test/)\n\n> ❓\n>\n> - one **two**\n> - three\n\n> 🔖 so *nice*\n', 'markdown');
+        const doc = new DOMParser().parseFromString(HL.data.toHtml([page]), 'text/html');
+        eq(doc.querySelector('.highlight blockquote').innerHTML, '<ul><li>one <strong>two</strong></li><li>three</li></ul>', 'html');
+
+        const saved = { ...list, quote: { exact: 'one twothree', prefix: '', suffix: '' }, createdAt: 1 };
+        const back = (h) => HL.data.parseBackup(JSON.stringify(HL.data.toBackup([{ ...page, highlights: [h] }])))[0].highlights[0];
+        eq(JSON.stringify(back(saved).rich), JSON.stringify(list.rich), 'backup');
+        eq(back({ ...saved, rich: [{ type: 'p', spans: [{ text: 'something else' }] }] }).rich, undefined, 'a backup with wrong formatting');
       });
 
       // ---- Library data (library/data.js, shared/common.js) ----

@@ -137,7 +137,7 @@
               <span style="background: #fff176"></span><span style="background: #b9f6ca"></span><span style="background: #b3e5fc"></span><span style="background: #f8bbd0"></span><span style="background: #ffcc80"></span><span class="custom" style="background: #c4b5fd"></span><span class="add">+</span>
             </div>
             <h3>Highlight in any color</h3>
-            <p>Select text and pick one of five colors, or add up to five of your own by color code. Use colors to tell ideas, quotes and to-dos apart.</p>
+            <p>Select text and pick one of five colors, or add up to five of your own by color code. Lists, links, bold text and code keep their look in your library.</p>
           </article>
           <article class="card reveal">
             <div class="card-art note" aria-hidden="true">
@@ -260,6 +260,10 @@
             <p>Yes, in most editors: email drafts, documents, ChatGPT's writing blocks and prompts. The color is painted over the text, so what you're writing isn't changed and nobody you send it to sees it. A dotted underline marks a note and a wavy one marks Learn more; click the highlight to open them. If you edit the highlighted words themselves, the highlight leaves the page but stays in your library. Plain text boxes and Google Docs aren't supported.</p>
           </details>
           <details>
+            <summary>Why do some highlights have no formatting?</summary>
+            <p>Highlight saves bold, italics, links, lists, headings, quotes and code at the moment you highlight. Highlights made before version 1.16 have only their text; to add the formatting, delete the highlight and make it again. Pictures aren't saved.</p>
+          </details>
+          <details>
             <summary>How do I save my highlights as a PDF?</summary>
             <p>In the library, open the ⋮ menu and choose Export PDF. Your highlights open in a tab with Chrome's print window: set the printer to Save as PDF and click Save. To export only some of them, search or filter first; the menu says how many highlights it will export.</p>
           </details>
@@ -309,11 +313,13 @@
     </footer>
 
     <script src="../shared/common.js"></script>
+    <script src="../shared/rich.js"></script>
     <script src="../library/data.js"></script>
     <script src="guide.js"></script>
     <!-- The real highlighter, for the practice area (guide.js turns on demo mode first). -->
     <script src="../content/guard.js"></script>
     <script src="../content/anchor.js"></script>
+    <script src="../content/capture.js"></script>
     <script src="../content/painter.js"></script>
     <script src="../content/marker.js"></script>
     <script src="../content/store.js"></script>

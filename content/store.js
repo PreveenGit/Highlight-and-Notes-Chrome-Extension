@@ -1,7 +1,8 @@
 // Highlights for the current page, kept in chrome.storage.local under one key per page:
-//   "hl:<url>" -> { url, title, highlights: [{ id, color, text, quote, position, createdAt,
+//   "hl:<url>" -> { url, title, highlights: [{ id, color, text, rich?, quote, position, createdAt,
 //                                               note?, bookmark?, learn?, question?, learnedAt?, answer?,
 //                                               review?, tags? }] }
+// rich is the text with its formatting, when it has any (see shared/rich.js).
 // A bookmark is a highlight with bookmark: true, at most one per page. learn: true
 // marks a highlight the user wants to come back to and learn more about, with an
 // optional question; Got it replaces learn with learnedAt and keeps the question,

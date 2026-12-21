@@ -194,7 +194,9 @@
     li.title = h.found ? 'Show on page' : '';
 
     const body = el('div', 'body');
-    const text = el('span', 'text', h.text);
+    const rich = HL.rich.of(h);
+    const text = el('div', rich ? 'text rich' : 'text', rich ? '' : h.text);
+    if (rich) text.append(HL.rich.render(rich, { links: false }));
     if (!h.found) text.prepend(el('span', 'note', 'Not found on the page right now'));
     body.append(text);
 

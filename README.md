@@ -9,6 +9,7 @@ Read the web the way you read a good book. Highlight text on any page, add notes
 ## Features
 
 - **Highlight in color.** Select text and pick a color, or press **Alt+Shift+H**. Add up to five colors of your own.
+- **Formatting stays.** Bold, italics, links, lists, headings, quotes and code look the same in your library and exports as on the page.
 - **Notes.** Write your thoughts next to any highlight, on the page or in the library.
 - **Topics.** Tag highlights with subjects like memory or design, then filter, search and export by topic.
 - **Bookmark your place.** Mark the line where you stopped. Next time, **Continue reading** scrolls straight back to it.
@@ -34,7 +35,7 @@ To run your own copy from this folder instead, see [Development](#development).
 ## Use
 
 - **Highlight:** select text and click a color in the toolbar that pops up. Or press **Alt+Shift+H** to use your last color. Add up to five colors of your own from the popup (the **+** after the colors) or the library, by color code (like `#C4B5FD`) or with the color picker.
-- **Change or remove:** click a highlight to recolor it, copy its text, or delete it.
+- **Change or remove:** click a highlight to recolor it, copy it (with its formatting), or delete it.
 - **Notes:** click a highlight, then the speech-bubble button, and type your note. A small badge marks highlights with notes; hover over one to read it. You can also add or edit notes in the library.
 - **Topics:** click a highlight, then the tag button, and type topics separated by commas (or click one you've used). In the library, click a topic to see only those highlights, or search `#topic`.
 - **Bookmark:** select a line and click the bookmark button in the toolbar. A **Resume** tag marks the line, and each page keeps one bookmark. When you come back, click the toolbar icon, then **Continue reading**: the page scrolls to that line.
@@ -47,6 +48,7 @@ To run your own copy from this folder instead, see [Development](#development).
   - Search matches highlight text, notes, topics, page titles and URLs (every word must match; `#word` matches topics starting with it). Color chips filter by color, topic chips by topic, and the menu sorts by newest, oldest, site or most highlights.
   - The **filter button** beside the search adds two more: one website, and dates (today, last 7 or 30 days, this year, or days you choose). They go by the day you made a highlight, and in Learned and Review by the day you learned it. The button stays blue while one is on. **This page** has only the date filter.
   - Click a highlight to jump to it: on the current tab it scrolls there, otherwise the page opens in a new tab and scrolls once the highlight is restored.
+  - Highlights keep the formatting of the page: paragraphs, line breaks, bold, italics, links, lists, headings, quotes and code. Long ones are cut short, with **Show more**. Highlights made before version 1.16 are plain text, and pictures aren't saved.
   - Recolor, copy or delete single highlights, or copy/delete a whole page's. Deleting shows **Undo** for a few seconds. Open tabs update right away.
   - The **⋮** menu exports what you see, with the search and filters applied, as a PDF, a web page (HTML) or Markdown. Its first line says how many highlights that is. **Export PDF** opens the highlights in a tab with Chrome's print window: choose **Save as PDF** as the printer. The web page is one file that works offline. The menu also exports everything as a JSON backup, and imports a backup. Importing merges: highlights you already have are kept and skipped.
 
@@ -60,9 +62,11 @@ Text you can edit (email drafts, documents, ChatGPT's writing blocks and prompts
 | --- | --- |
 | `manifest.json` | Manifest V3: content scripts on all pages, side panel, keyboard commands; permissions `storage`, `unlimitedStorage`, `sidePanel`, `favicon` |
 | `shared/common.js` | Color palette, storage keys, message types, settings, page keys, shared storage writes (used everywhere) |
+| `shared/rich.js`, `shared/rich.css` | Formatted text: checks it, shows it, and turns it into HTML, Markdown or plain text for copying and exports |
 | `shared/theme.css` | Color tokens for the popup and library (light and dark) |
 | `content/guard.js` | Runs first on every page and keeps typing in the note box away from the page's own key handlers |
 | `content/anchor.js` | Converts a selection into a saveable anchor and finds it again |
+| `content/capture.js` | Reads the formatting of a selection |
 | `content/marker.js` | Wraps / unwraps the `<mark class="hl-mark">` elements |
 | `content/painter.js` | Paints highlights in editable text without changing it |
 | `content/store.js` | Per-page storage, and syncing with changes made elsewhere |
@@ -75,6 +79,8 @@ Text you can edit (email drafts, documents, ChatGPT's writing blocks and prompts
 | `guide/` | The built-in guide, with a practice area that runs the real highlighter without saving anything |
 
 **Saving.** Each page is stored under the key `hl:<url>` (the `#hash` and `utm_*` parameters are dropped, so they count as the same page). Every highlight keeps its color, the date it was made and two anchors: its character offsets in the page text, and a quote — the exact text plus 32 characters of context on each side. A note, topics, the bookmark, the Learn more state and the review schedule are optional fields on the same highlight, so they move and back up with it. Settings, including custom colors and the daily goal, are under `settings`.
+
+**Formatting.** The plain text of a highlight is always saved; search, previews and restoring use only that. If the passage has formatting, the highlight also gets a `rich` field: a list of paragraphs, headings, list items, quotes and code blocks, each with pieces of text marked bold, italic, link and so on. It's data, never the page's HTML, and it's shown by creating elements one by one, so nothing from a page can run in the library. Capture looks at how the text is drawn rather than at its tags, so bold made with CSS counts. Links are kept only if they're `http`, `https` or `mailto`. If the words don't match the plain text, the formatting is dropped. The same check runs on imported backups.
 
 **Restoring.** On load the extension searches the page text for each quote and picks the occurrence whose surrounding context matches best, using the old offset only to break ties. This still works when text is added or removed elsewhere on the page. A short quote (under 10 characters) whose context is gone is not restored, since it would likely land on the wrong word. Highlights that can't be found are kept and shown greyed out in the popup.
 
