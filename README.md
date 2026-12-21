@@ -14,9 +14,9 @@ Read the web the way you read a good book. Highlight text on any page, add notes
 - **Bookmark your place.** Mark the line where you stopped. Next time, **Continue reading** scrolls straight back to it.
 - **Learn more later.** Mark a passage you don't understand yet and write down your question. **Got it** moves it to your Learned list, and a progress bar fills up.
 - **Flashcards.** Learned passages with a question come back for review: tomorrow, then after longer and longer breaks as you remember them.
-- **One library.** Every highlight from every page, in Chrome's side panel (**Alt+Shift+L**) or a full tab. Search, filter by color or topic, and jump back to any passage.
+- **One library.** Every highlight from every page, in Chrome's side panel (**Alt+Shift+L**) or a full tab. Search, filter by color, topic, website or date, and jump back to any passage.
 - **Progress and streaks.** Set a daily goal and keep a streak going. The Timeline shows your last 7 days and this week compared with last week.
-- **Export and back up.** Export as Markdown for Obsidian, Notion or a document, or save everything to one backup file and import it on another computer.
+- **Export and back up.** Export as a PDF, a web page (HTML) or Markdown for Obsidian and Notion, or save everything to one backup file and import it on another computer.
 - **Private.** Everything stays in Chrome's local storage on your computer. No account, no servers, no tracking, no ads.
 
 ## Install
@@ -39,15 +39,16 @@ To run your own copy from this folder instead, see [Development](#development).
 - **Topics:** click a highlight, then the tag button, and type topics separated by commas (or click one you've used). In the library, click a topic to see only those highlights, or search `#topic`.
 - **Bookmark:** select a line and click the bookmark button in the toolbar. A **Resume** tag marks the line, and each page keeps one bookmark. When you come back, click the toolbar icon, then **Continue reading**: the page scrolls to that line.
 - **Learn more:** click the graduation-cap button on a passage and write down your question. A **?** badge marks it on the page, and the library's **To learn** tab collects these passages from every page. Click **Got it** once you understand: the passage moves to your **Learned** list with the date, and you can write down what you learned. **Learn again** puts it back on the list.
-- **Review:** a learned passage with a question is a flashcard. The next day it's due under **Review**, next to Learned in the library's **To learn** tab, and the popup shows how many cards are waiting. Read the question, click **Show answer** (or press Space), then **Forgot**, **Hard** or **Knew it** (1, 2, 3). A round has up to 10 cards; a forgotten card comes back at the end of it, and again the next day. **Undo** takes back your last answers. Search, colors and topics narrow the cards, so you can review one topic. With nothing due, **Practice now** goes through the next cards early without moving their dates, unless you forget one.
+- **Review:** a learned passage with a question is a flashcard. The next day it's due under **Review**, next to Learned in the library's **To learn** tab, and the popup shows how many cards are waiting. Read the question, click **Show answer** (or press Space), then **Forgot**, **Hard** or **Knew it** (1, 2, 3). A round has up to 10 cards; a forgotten card comes back at the end of it, and again the next day. **Undo** takes back your last answers. The search and filters narrow the cards, so you can review one topic. With nothing due, **Practice now** goes through the next cards early without moving their dates, unless you forget one.
 - **On/off switch**, at the top of the popup: off means no toolbar and no shortcut on any page, and the icon shows OFF. Saved highlights stay on the page, and the popup and library still work.
 - **Popup** (toolbar icon): your streak and today's goal at the top (click for the Timeline), **Continue reading** if the page has a bookmark, then the page's highlights. Click one to jump to it, ✕ to delete it, plus **Copy as Markdown** and **Clear page**. Settings hold the default color, whether the toolbar shows when you select text (and whether it also does in text you're writing), the daily goal and a link to change the shortcuts (`chrome://extensions/shortcuts`).
 - **Library** — every highlight on every page. Open it in the **side panel** with the popup's side-panel button or **Alt+Shift+L**, or in a **full tab** with the popup's other button (or **Open in a tab** inside the side panel).
   - **This page** (side panel only) follows the tab you're on. **All pages** shows one card per page. **To learn** lists the passages to learn, and its switch shows the ones you've learned, and the flashcards to review. **Timeline** lists every highlight, newest first, under a progress card: your streak, today's goal and the last 7 days (highlights made and passages learned), worked out from the dates already stored.
   - Search matches highlight text, notes, topics, page titles and URLs (every word must match; `#word` matches topics starting with it). Color chips filter by color, topic chips by topic, and the menu sorts by newest, oldest, site or most highlights.
+  - The **filter button** beside the search adds two more: one website, and dates (today, last 7 or 30 days, this year, or days you choose). They go by the day you made a highlight, and in Learned and Review by the day you learned it. The button stays blue while one is on. **This page** has only the date filter.
   - Click a highlight to jump to it: on the current tab it scrolls there, otherwise the page opens in a new tab and scrolls once the highlight is restored.
   - Recolor, copy or delete single highlights, or copy/delete a whole page's. Deleting shows **Undo** for a few seconds. Open tabs update right away.
-  - The **⋮** menu exports what you see as Markdown, exports everything as a JSON backup, and imports a backup. Importing merges: highlights you already have are kept and skipped.
+  - The **⋮** menu exports what you see, with the search and filters applied, as a PDF, a web page (HTML) or Markdown. Its first line says how many highlights that is. **Export PDF** opens the highlights in a tab with Chrome's print window: choose **Save as PDF** as the printer. The web page is one file that works offline. The menu also exports everything as a JSON backup, and imports a backup. Importing merges: highlights you already have are kept and skipped.
 
 Highlights can't be added on Chrome's own pages (`chrome://…`), the Chrome Web Store or the built-in PDF viewer, inside plain text boxes (`<input>`, `<textarea>`), or in editors that draw their own text, like Google Docs.
 
@@ -70,7 +71,7 @@ Text you can edit (email drafts, documents, ChatGPT's writing blocks and prompts
 | `content/highlight.css` | Highlight styles |
 | `background.js` | Keyboard commands (highlight the selection, open the side panel); opens the guide on first install |
 | `popup/` | The toolbar popup |
-| `library/` | The library page (side panel and tab); `data.js` holds its search, sort, export and import logic |
+| `library/` | The library page (side panel and tab); `data.js` holds its search, filter, sort, export and import logic; `print.html` is the page behind Export PDF |
 | `guide/` | The built-in guide, with a practice area that runs the real highlighter without saving anything |
 
 **Saving.** Each page is stored under the key `hl:<url>` (the `#hash` and `utm_*` parameters are dropped, so they count as the same page). Every highlight keeps its color, the date it was made and two anchors: its character offsets in the page text, and a quote — the exact text plus 32 characters of context on each side. A note, topics, the bookmark, the Learn more state and the review schedule are optional fields on the same highlight, so they move and back up with it. Settings, including custom colors and the daily goal, are under `settings`.
@@ -84,6 +85,8 @@ Text you can edit (email drafts, documents, ChatGPT's writing blocks and prompts
 **Live sync.** The library edits storage directly. Each open tab listens for changes to its own page key, re-reads storage once its own pending writes have landed, and adds, removes or recolors marks to match. The same mechanism keeps two tabs of the same page in step.
 
 **Flashcards.** The schedule is a simplified SM-2, in `library/data.js`. A card stores the day it's due, its interval in days and an ease (2.5 to start, from 1.3 to 3). *Knew it* multiplies the interval by the ease, *Hard* by 1.2, and *Forgot* sets it back to one day; each answer also nudges the ease. Days are local calendar days, so a card is due all day, whatever time you last saw it.
+
+**Export.** `HL.data.toHtml` makes one self-contained page: escaped text, no scripts and nothing loaded from the internet. *Export web page* saves it as a file. *Export PDF* shows the same page in `library/print.html` and calls Chrome's print window, so there is no PDF library to ship, and every language and link works. The library passes on which highlights to show through `chrome.storage.session` (memory only).
 
 **Progress.** The streak, daily goal and last-7-days chart are worked out from the dates the highlights already keep. Nothing about page visits or time spent is recorded.
 
@@ -111,7 +114,7 @@ python -m http.server 8000
 - `http://localhost:8000/test/harness.html` — automated checks of anchoring, marking and the library's data functions. The page title shows `PASS n/n` or `FAIL k/n`.
 - `http://localhost:8000/test/test-page.html` — a manual test page (formatting, lists, tables, inputs, editable text, late-loading text, SPA navigation). Use it with the installed extension.
 - `http://localhost:8000/test/test-page.html?stub` — the same page running the content scripts directly with a fake `chrome.*` API (`test/chrome-stub.js`, storage in `localStorage`; `test/load-extension.js` loads the scripts listed in `manifest.json`), so it works without installing the extension. Don't use `?stub` while the extension is installed, or both copies will run.
-- `http://localhost:8000/test/preview.html?ui=popup|panel|tab` — the popup or the library next to the stubbed test page. Add `&seed` to fill storage with a few sample pages. The comment at the top of `preview.html` lists the other options (another page, panel on the right, starting view and search).
+- `http://localhost:8000/test/preview.html?ui=popup|panel|tab|guide|print` — the popup, the library or another extension page next to the stubbed test page. Add `&seed` to fill storage with a few sample pages. The comment at the top of `preview.html` lists the other options (another page, panel on the right, starting view and search).
 
 ## Publishing
 

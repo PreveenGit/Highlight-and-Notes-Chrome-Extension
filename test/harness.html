@@ -428,6 +428,119 @@
         eq(ids(HL.data.filterAndSort(pages, { sort: 'oldest' }).timeline.map((t) => t.highlight)), 'f1,f2,d1,d2,d3', 'timeline oldest');
       });
 
+      const found = (pages, opts) => ids(HL.data.filterAndSort(pages, opts).timeline.map((t) => t.highlight));
+
+      test('website filter keeps one site, and sites are listed A to Z with counts', () => {
+        const pages = HL.data.toPages(STORAGE);
+        eq(HL.data.sites(pages).map((s) => `${s.site} ${s.count}`).join(', '), 'en.wikipedia.org 2, example.com 3', 'sites');
+        eq(found(pages, { site: 'example.com' }), 'd3,d2,d1', 'one site');
+        eq(found(pages, { site: 'example.com', query: 'fox' }), 'd2', 'with search');
+        eq(found(pages, { site: 'wikipedia.org' }), '', 'only the exact site');
+      });
+
+      test('date filter: from is included, before is not', () => {
+        const pages = HL.data.toPages(STORAGE);
+        eq(found(pages, { from: 3 * DAY, before: 6 * DAY }), 'd1,f2', 'between');
+        eq(found(pages, { from: 6 * DAY }), 'd3,d2', 'open end');
+        eq(found(pages, { before: 3 * DAY }), 'f1', 'open start');
+        pages[0].highlights = pages[0].highlights.map((h) => (h.id === 'f2' ? { ...h, createdAt: undefined } : h));
+        eq(found(pages, { from: 0 }), 'd3,d2,d1,f1', 'no date: left out');
+        eq(HL.data.filterAndSort(pages, {}).count, 5, 'no date: shown without the filter');
+      });
+
+      test('date filter goes by the day it was learned in Learned', () => {
+        const pages = HL.data.toPages(STORAGE);
+        pages[0].highlights = pages[0].highlights.map((h) => ({ ...h, learnedAt: h.id === 'f1' ? 20 * DAY : 30 * DAY }));
+        eq(found(pages, { learn: 'done', from: 10 * DAY, before: 25 * DAY }), 'f1', 'learnedAt');
+        eq(found(pages, { from: 10 * DAY }), '', 'createdAt elsewhere');
+      });
+
+      test('dateRange: presets and chosen dates are whole local days', () => {
+        const at = (y, m, d, h = 0) => new Date(y, m - 1, d, h).getTime();
+        const now = at(2026, 12, 21, 15);
+        const range = (date) => {
+          const { from, before } = HL.data.dateRange(date, now);
+          return `${from} ${before}`;
+        };
+        eq(range({}), 'null null', 'any time');
+        eq(range({ preset: 'today', start: '2020-01-01' }), `${at(2026, 12, 21)} null`, 'today, old dates ignored');
+        eq(range({ preset: 'week' }), `${at(2026, 12, 15)} null`, 'last 7 days');
+        eq(range({ preset: 'month' }), `${at(2026, 11, 22)} null`, 'last 30 days');
+        eq(range({ preset: 'year' }), `${at(2026, 1, 1)} null`, 'this year');
+        eq(range({ preset: 'custom', start: '2026-03-28', end: '2026-03-29' }), `${at(2026, 3, 28)} ${at(2026, 3, 30)}`, 'both days included');
+        eq(range({ preset: 'custom', start: '2026-05-09', end: '2026-05-02' }), `${at(2026, 5, 2)} ${at(2026, 5, 10)}`, 'wrong way round');
+        eq(range({ preset: 'custom', start: '2026-05-02' }), `${at(2026, 5, 2)} null`, 'only a start');
+        eq(range({ preset: 'custom', end: '2026-05-02' }), `null ${at(2026, 5, 3)}`, 'only an end');
+        eq(range({ preset: 'custom', start: '', end: 'x' }), 'null null', 'nothing usable');
+      });
+
+      test('describeFilters puts the filters in words', () => {
+        const words = (opts) => HL.data.describeFilters(opts).join(' | ');
+        eq(words({}), '', 'none');
+        eq(
+          words({ learn: 'done', tag: 'biology', site: 'example.org', date: { preset: 'week' }, colors: ['yellow', '#a1b2c3'], query: ' fox ' }),
+          'learned | #biology | example.org | last 7 days | yellow or #A1B2C3 | “fox”',
+          'all of them'
+        );
+        const day = (y, m, d) => new Date(y, m - 1, d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+        const dates = (start, end) => words({ date: { preset: 'custom', start, end } });
+        eq(dates('2026-05-02', '2026-05-09'), `${day(2026, 5, 2)} – ${day(2026, 5, 9)}`, 'from and to');
+        eq(dates('2026-05-02', '2026-05-02'), day(2026, 5, 2), 'one day');
+        eq(dates('2026-05-02', ''), `since ${day(2026, 5, 2)}`, 'since');
+        eq(dates('', '2026-05-09'), `until ${day(2026, 5, 9)}`, 'until');
+        eq(dates('', ''), '', 'no dates chosen yet');
+      });
+
+      const parseHtml = (pages, opts) => new DOMParser().parseFromString(HL.data.toHtml(pages, opts), 'text/html');
+
+      test('HTML export has every page with its highlights, notes and learned answers', () => {
+        const doc = parseHtml(
+          [
+            {
+              title: 'Foxes',
+              url: 'https://x.test/a?b=1&c=2',
+              highlights: [
+                { text: 'one\n  two', color: 'green', note: 'first\nsecond', tags: ['bio'], createdAt: 5 * DAY },
+                { text: 'three', color: '#a1b2c3', learnedAt: 9 * DAY, question: 'Why?', answer: 'Because' }
+              ]
+            },
+            { title: 'Dogs', url: 'https://y.test/', highlights: [{ text: 'here', color: 'yellow', bookmark: true }] }
+          ],
+          { filters: ['#bio', 'x.test'] }
+        );
+        const texts = (selector) => [...doc.querySelectorAll(selector)].map((n) => n.textContent).join(' | ');
+        eq(texts('h2'), 'Foxes | Dogs', 'pages');
+        eq(doc.querySelector('h2 a').getAttribute('href'), 'https://x.test/a?b=1&c=2', 'link');
+        eq(texts('blockquote'), 'one two | three | here', 'texts');
+        eq(texts('.field'), 'Note: first\nsecond | Question: Why? | Learned: Because', 'fields');
+        eq([...doc.querySelectorAll('.highlight')].map((n) => n.style.getPropertyValue('--color').trim()).join(), '#b9f6ca,#a1b2c3,var(--link)', 'colors');
+        eq(doc.querySelectorAll('.about')[0].textContent.startsWith('3 highlights on 2 pages · Exported '), true, 'summary');
+        eq(doc.querySelectorAll('.about')[1].textContent, 'Only: #bio · x.test', 'filters');
+        eq(doc.querySelectorAll('.meta')[0].textContent.endsWith(' · #bio'), true, 'topics');
+      });
+
+      test('HTML export: nothing from a page can become markup, a script or a bad link', () => {
+        const nasty = '"><img src=x onerror=alert(1)><script>alert(1)<\/script></style>';
+        const doc = parseHtml(
+          [
+            { title: nasty, url: 'javascript:alert(1)', highlights: [{ text: nasty, note: nasty, color: 'red;}</style><script>', learn: true, question: nasty, createdAt: 1 }] },
+            { title: 'ok', url: `https://x.test/"onclick="alert(1)`, highlights: [{ text: 'ok', color: 'yellow' }] }
+          ],
+          { filters: [nasty] }
+        );
+        eq(doc.querySelectorAll('script, img, iframe').length, 0, 'no elements');
+        eq([...doc.querySelectorAll('*')].some((n) => [...n.attributes].some((a) => a.name.startsWith('on'))), false, 'no handlers');
+        eq(doc.querySelectorAll('style').length, 1, 'one style block');
+        eq(doc.querySelectorAll('h2 a').length, 1, 'javascript: address is not a link');
+        eq(doc.querySelector('blockquote').textContent, nasty, 'text kept as written');
+        eq(doc.querySelector('.highlight').style.getPropertyValue('--color').trim(), '#fff176', 'unknown color falls back');
+      });
+
+      test('HTML export loads nothing from the internet', () => {
+        const html = HL.data.toHtml([{ title: 'P', url: 'https://x.test/', highlights: [{ text: 'one', color: 'pink' }] }]);
+        eq(/\ssrc=|<link|@import|url\(/i.test(html), false, 'self-contained');
+      });
+
       test('Markdown export groups quotes under page links', () => {
         const md = HL.data.toMarkdown([
           { title: 'A [draft] page', url: 'https://x.test/a b', highlights: [{ text: 'one\n  two' }, { text: 'three' }] }

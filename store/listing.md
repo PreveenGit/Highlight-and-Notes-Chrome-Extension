@@ -61,7 +61,7 @@ Understanding something once isn't the same as remembering it. Learned passages 
 TOPICS
 Group what you read by subject, across every site.
 • Tag a highlight with topics like biology or memory, right on the page or in the library. Topics you've used before are one click away.
-• Click a topic to see only those highlights, from every page. Search #memory to find a topic, and export just one topic as Markdown.
+• Click a topic to see only those highlights, from every page. Search #memory to find a topic, and export just one topic.
 
 PROGRESS AND STREAKS
 Build a reading habit you can see.
@@ -72,14 +72,15 @@ Build a reading habit you can see.
 ONE LIBRARY FOR EVERYTHING
 All your reading in one place, not scattered across tabs and bookmarks.
 • See every highlight from every page in Chrome's side panel (Alt+Shift+L) or in a full tab.
-• Search highlight text, notes, topics, page titles and sites. Filter by color or topic. Sort by date, site or number of highlights.
+• Search highlight text, notes, topics, page titles and sites. Filter by color, topic, website or date. Sort by date, site or number of highlights.
 • Browse page by page, as a timeline, or as your To learn list and flashcards.
 • Click any highlight to jump straight to it on its page.
 • Recolor or delete from the library, with undo. Open tabs update instantly.
 
 EXPORT, IMPORT AND BACK UP
 Your highlights are yours: take them anywhere, and don't lose them when you change computers.
-• Export highlights, notes, topics, bookmarks and Learn more items as Markdown, ready to paste into Obsidian, Notion, a document or an email.
+• Export highlights with their notes, topics, bookmarks and Learn more items as a PDF, as a web page, or as Markdown ready for Obsidian and Notion.
+• Export only what you need: search or filter first, for example one website, one topic or the last 7 days.
 • Save everything to one JSON backup file and import it on another computer or after reinstalling. Importing skips anything you already have, so nothing is duplicated.
 
 PRIVATE BY DESIGN
@@ -167,4 +168,4 @@ GitHub Pages publishes `docs/` from the `main` branch of `PreveenGit/Highlight-a
 
 ## Test instructions tab (optional)
 
-> No account or setup is needed. Open any article, select a sentence, and click a color in the toolbar that appears (or press Alt+Shift+H). Click the highlight to recolor or delete it. Reload the page: the highlight is restored. In the toolbar, the speech-bubble button adds a note, the bookmark button bookmarks the line (the toolbar icon's popup then shows Continue reading), and the graduation-cap button marks a passage to learn more and asks for a question. The switch at the top of the popup turns highlighting off and on for every page; saved highlights stay visible. In the popup, the "+" after the colors adds a custom color by code or picker. Press Alt+Shift+L (or the side-panel button in the popup) to open the library; the To learn tab lists passages marked to learn more with their questions; Got it moves one to the Learned list, where you can add what you learned. If it has a question, it is due as a flashcard the next day under Review in the same tab; to try it right away, open Review and click Practice now. Click a highlight on the page, then the tag button, to add topics (press Enter to save); in the library, click a topic to filter by it. The library's Timeline starts with a progress card (streak, daily goal, last 7 days), and the popup shows the streak at the top; the daily goal is in the popup's Settings. Highlighting also works in editable text such as an email draft; the setting "Show it while writing too" turns the toolbar off there.
+> No account or setup is needed. Open any article, select a sentence, and click a color in the toolbar that appears (or press Alt+Shift+H). Click the highlight to recolor or delete it. Reload the page: the highlight is restored. In the toolbar, the speech-bubble button adds a note, the bookmark button bookmarks the line (the toolbar icon's popup then shows Continue reading), and the graduation-cap button marks a passage to learn more and asks for a question. The switch at the top of the popup turns highlighting off and on for every page; saved highlights stay visible. In the popup, the "+" after the colors adds a custom color by code or picker. Press Alt+Shift+L (or the side-panel button in the popup) to open the library; the To learn tab lists passages marked to learn more with their questions; Got it moves one to the Learned list, where you can add what you learned. If it has a question, it is due as a flashcard the next day under Review in the same tab; to try it right away, open Review and click Practice now. Click a highlight on the page, then the tag button, to add topics (press Enter to save); in the library, click a topic to filter by it. The button beside the search filters by website and date. The ⋮ menu exports the highlights shown: Export PDF opens a tab with Chrome's print window (choose Save as PDF), and the web page and Markdown exports download a file. The library's Timeline starts with a progress card (streak, daily goal, last 7 days), and the popup shows the streak at the top; the daily goal is in the popup's Settings. Highlighting also works in editable text such as an email draft; the setting "Show it while writing too" turns the toolbar off there.

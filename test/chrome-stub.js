@@ -55,6 +55,19 @@
     }
   };
 
+  // storage.session: kept under its own prefix, so other pages of this origin can read
+  // it like other extension pages would. (Unlike the real one, it survives a restart.)
+  const SESSION = 'chrome-stub-session:';
+  const session = {
+    async get(key) {
+      const raw = localStorage.getItem(SESSION + key);
+      return raw === null ? {} : { [key]: JSON.parse(raw) };
+    },
+    async set(items) {
+      for (const [k, v] of Object.entries(items)) localStorage.setItem(SESSION + k, JSON.stringify(v));
+    }
+  };
+
   // Delivers a message to the content script's onMessage listeners, like
   // chrome.tabs.sendMessage from the popup or background would.
   function deliver(msg) {
@@ -72,6 +85,7 @@
   const chrome = (globalThis.chrome = globalThis.chrome || {});
   chrome.storage = {
     local,
+    session,
     onChanged: { addListener: (fn) => changedListeners.push(fn) }
   };
   chrome.runtime = {

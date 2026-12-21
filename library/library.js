@@ -45,6 +45,8 @@
     query: '',
     colors: new Set(),
     tag: '', // the topic to show ('' = all)
+    site: '', // the website to show ('' = all); not used in This page
+    date: { preset: '', start: '', end: '' }, // the dates to show (see HL.data.dateRange)
     sort: 'newest',
     collapsed: new Set(),
     timelineLimit: TIMELINE_PAGE,
@@ -122,14 +124,32 @@
   // Learned and Review both work on the learned ones.
   function filters() {
     const learn = state.view === 'learn' && (state.learnView === 'open' ? 'open' : 'done');
-    return { query: state.query, colors: [...state.colors], tag: state.tag, sort: state.sort, learn };
+    return {
+      query: state.query,
+      colors: [...state.colors],
+      tag: state.tag,
+      site: siteFilter(),
+      ...HL.data.dateRange(state.date),
+      sort: state.sort,
+      learn
+    };
+  }
+
+  // This page is always one website, so the website filter waits for the other views.
+  function siteFilter() {
+    return state.view === 'page' ? '' : state.site;
+  }
+
+  function dateFiltering() {
+    const { from, before } = HL.data.dateRange(state.date);
+    return from !== null || before !== null;
   }
 
   function filtering() {
-    return !!(state.query.trim() || state.colors.size || state.tag);
+    return !!(state.query.trim() || state.colors.size || state.tag || siteFilter() || dateFiltering());
   }
 
-  // The page as currently shown, i.e. with search and color filters applied.
+  // The page as currently shown, i.e. with the search and filters applied.
   function visiblePage(key) {
     const page = findPage(key);
     return page && HL.data.filterAndSort([page], filters()).pages[0];
@@ -139,6 +159,7 @@
 
   function render() {
     buildTopicChips();
+    updateMoreFilters();
     const total = pages.reduce((n, p) => n + p.highlights.length, 0);
     $('summary').textContent = total ? `${total} highlight${plural(total)} · ${pages.length} page${plural(pages.length)}` : '';
     for (const b of document.querySelectorAll('.views button')) {
@@ -207,7 +228,7 @@
     const out = [pageHero(page, shown ? shown.highlights.length : 0)];
     const bookmark = page.highlights.find((h) => h.bookmark);
     if (bookmark) out.push(jumpCard(bookmark, page));
-    if (!shown) return [...out, empty('No highlights match your search.')];
+    if (!shown) return [...out, noMatch()];
 
     // The page's highlights in reading order, on a rail like the timeline.
     const head = el('div', 'list-bar');
@@ -294,7 +315,7 @@
   function renderPages() {
     if (!pages.length) return [empty('No highlights yet. Select text on any page and pick a color.')];
     const shown = HL.data.filterAndSort(pages, filters()).pages;
-    if (!shown.length) return [empty('No highlights match your search.')];
+    if (!shown.length) return [noMatch()];
     return [pagesBar(shown), ...shown.map((page) => pageCard(page))];
   }
 
@@ -323,7 +344,7 @@
   function renderTimeline() {
     if (!pages.length) return [empty('No highlights yet. Select text on any page and pick a color.')];
     const { timeline } = HL.data.filterAndSort(pages, filters());
-    if (!timeline.length) return [empty('No highlights match your search.')];
+    if (!timeline.length) return [noMatch()];
     return [...(filtering() ? [] : [progressCard()]), ...timelineList(timeline)];
   }
 
@@ -512,12 +533,14 @@
     const { timeline } = HL.data.filterAndSort(pages, filters());
     const head = learnHeader(open, done, timeline.length);
     if (!timeline.length) {
-      const message = (learned ? done : open)
-        ? learned ? 'Nothing learned matches your search.' : 'Nothing to learn matches your search.'
-        : learned
-          ? 'Nothing learned yet. Click Got it on a passage once you understand it.'
-          : 'All caught up: nothing left to learn.';
-      return [head, empty(message, learned ? 'check' : 'learn')];
+      const icon = learned ? 'check' : 'learn';
+      if (learned ? done : open) {
+        return [head, noMatch(learned ? 'Nothing learned matches your search or filters.' : 'Nothing to learn matches your search or filters.', icon)];
+      }
+      const message = learned
+        ? 'Nothing learned yet. Click Got it on a passage once you understand it.'
+        : 'All caught up: nothing left to learn.';
+      return [head, empty(message, icon)];
     }
     const list = el('ul', 'learn-list');
     list.append(...timeline.slice(0, state.timelineLimit).map(({ highlight, page }) => learnCard(highlight, page)));
@@ -613,7 +636,7 @@
   }
 
   function filterKey() {
-    return JSON.stringify([state.query.trim(), [...state.colors].sort(), state.tag]);
+    return JSON.stringify([state.query.trim(), [...state.colors].sort(), state.tag, state.site, state.date]);
   }
 
   // Starts a round with the cards due today, or for `practice` the soonest of those
@@ -808,7 +831,8 @@
       buttons.append(textButton('Practice now', 'review-practice'));
     } else if (filtering()) {
       title.textContent = 'No flashcards match your filters';
-      text.textContent = 'Clear the search or filters to see the others.';
+      text.textContent = 'Clear the search and filters to see the others.';
+      buttons.append(textButton('Clear search and filters', 'clear-filters'));
     } else {
       title.textContent = 'No flashcards yet';
       text.textContent =
@@ -1469,6 +1493,49 @@
     if (chip) chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
+  // The website and date filters, opened with the button beside the search. The
+  // button stays lit while one of them is on, also when the row is closed.
+  function updateMoreFilters() {
+    const list = HL.data.sites(pages);
+    if (state.site && !list.some((s) => s.site === state.site)) state.site = '';
+    // Rebuilt only when the list changed: a storage change must not close an open menu.
+    const options = JSON.stringify(list);
+    if ($('filterSite').dataset.options !== options) {
+      $('filterSite').dataset.options = options;
+      $('filterSite').replaceChildren(new Option('All websites', ''), ...list.map(({ site, count }) => new Option(`${site} (${count})`, site)));
+    }
+    $('filterSite').value = state.site;
+    $('filterSite').hidden = state.view === 'page';
+    $('filterSite').classList.toggle('on', !!state.site);
+    $('filterDate').value = state.date.preset;
+    $('filterDate').classList.toggle('on', dateFiltering());
+    $('dates').hidden = state.date.preset !== 'custom';
+
+    const on = (siteFilter() ? 1 : 0) + (dateFiltering() ? 1 : 0);
+    $('clearFilters').hidden = !on;
+    const button = $('filterButton');
+    button.classList.toggle('on', on > 0);
+    button.title = state.view === 'page' ? 'Filter by date' : 'Filter by website or date';
+    button.setAttribute('aria-label', on ? `${button.title} (${on} on)` : button.title);
+    button.setAttribute('aria-expanded', String(!$('moreFilters').hidden));
+  }
+
+  function clearSiteAndDate() {
+    state.site = '';
+    state.date = { preset: '', start: '', end: '' };
+    $('dateStart').value = $('dateEnd').value = '';
+  }
+
+  function clearAllFilters() {
+    state.query = $('search').value = '';
+    state.colors.clear();
+    state.tag = '';
+    clearSiteAndDate();
+    state.timelineLimit = TIMELINE_PAGE;
+    buildColorChips();
+    render();
+  }
+
   function addColorButton(label, action) {
     const b = el('button', 'add');
     b.type = 'button';
@@ -1656,6 +1723,13 @@
     return box;
   }
 
+  // Like empty(), when it's the search or a filter that hides everything.
+  function noMatch(message = 'No highlights match your search or filters.', icon = undefined) {
+    const box = empty(message, icon);
+    box.append(textButton('Clear search and filters', 'clear-filters'));
+    return box;
+  }
+
   function el(tag, className) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -1829,6 +1903,9 @@
       case 'delete':
         await deleteHighlights(key, [id]);
         break;
+      case 'clear-filters':
+        clearAllFilters();
+        break;
       case 'copy-page':
         await copy(HL.data.toMarkdown([visiblePage(key)]));
         break;
@@ -1939,16 +2016,50 @@
 
   // ---- Export / import -----------------------------------------------------
 
-  function exportMarkdown() {
+  // PDF, HTML and Markdown all export what this view shows: its pages, with the
+  // search and filters applied. A backup always holds everything.
+  function exportPages() {
     const source = state.view === 'page' ? (isCurrentAvailable() ? [currentPage()] : []) : pages;
-    const shown = HL.data.filterAndSort(source, filters()).pages;
+    return HL.data.filterAndSort(source, filters()).pages;
+  }
+
+  function exportFilters() {
+    return HL.data.describeFilters({ ...filters(), date: state.date });
+  }
+
+  // The line at the top of the menu: what those three will export.
+  function updateMenuNote() {
+    const n = exportPages().reduce((sum, p) => sum + p.highlights.length, 0);
+    const all = state.view !== 'page' && state.view !== 'learn' && !filtering();
+    $('menuNote').textContent = !n ? 'Nothing here to export' : all ? `Exports all ${n} highlight${plural(n)}` : `Exports the ${n} highlight${plural(n)} shown`;
+    for (const b of $('menu').querySelectorAll('[data-command="export-pdf"], [data-command="export-html"], [data-command="export-md"]')) b.disabled = !n;
+    $('menu').querySelector('[data-command="export-json"]').disabled = !pages.length;
+  }
+
+  function exportMarkdown() {
+    const shown = exportPages();
     if (!shown.length) return toast('Nothing to export.');
-    const filtered =
-      (state.view === 'learn' ? (state.learnView === 'open' ? ' (to learn)' : ' (learned)') : '') +
-      (state.tag ? ` (#${state.tag})` : '') +
-      (state.view !== 'learn' && (state.query.trim() || state.colors.size) ? ' (filtered)' : '');
-    const header = `# Highlights\n\nExported ${new Date().toLocaleString()}${filtered}\n\n`;
+    const only = exportFilters();
+    const header = `# Highlights\n\nExported ${new Date().toLocaleString()}${only.length ? ` (${only.join(', ')})` : ''}\n\n`;
     download(`highlights-${today()}.md`, header + HL.data.toMarkdown(shown), 'text/markdown');
+  }
+
+  function exportHtml() {
+    const shown = exportPages();
+    if (!shown.length) return toast('Nothing to export.');
+    download(`highlights-${today()}.html`, HL.data.toHtml(shown, { filters: exportFilters() }), 'text/html');
+  }
+
+  // Opens the highlights in a tab of their own (library/print.html), which brings up
+  // Chrome's print window; "Save as PDF" is one of its printers. The tab reads the
+  // highlights itself. What to show goes through storage.session, which only lives in
+  // memory: in the address it would end up in the browser history.
+  async function exportPdf() {
+    if (!exportPages().length) return toast('Nothing to export.');
+    const id = crypto.randomUUID();
+    const job = { page: state.view === 'page' ? current.key : null, filters: filters(), only: exportFilters() };
+    await chrome.storage.session.set({ [`print:${id}`]: job });
+    await chrome.tabs.create({ url: chrome.runtime.getURL(`library/print.html#${id}`) });
   }
 
   function exportBackup() {
@@ -2094,9 +2205,38 @@
       render();
     });
 
+    $('filterDate').replaceChildren(...HL.data.DATE_PRESETS.map(([value, label]) => new Option(label, value)));
+    $('filterButton').addEventListener('click', () => {
+      $('moreFilters').hidden = !$('moreFilters').hidden;
+      updateMoreFilters();
+    });
+    const refilter = () => {
+      state.timelineLimit = TIMELINE_PAGE;
+      render();
+    };
+    $('filterSite').addEventListener('change', (e) => {
+      state.site = e.target.value;
+      refilter();
+    });
+    $('filterDate').addEventListener('change', (e) => {
+      state.date = { ...state.date, preset: e.target.value };
+      refilter();
+      if (state.date.preset === 'custom') $('dateStart').focus();
+    });
+    $('dates').addEventListener('change', () => {
+      state.date = { preset: 'custom', start: $('dateStart').value, end: $('dateEnd').value };
+      refilter();
+    });
+    $('clearFilters').addEventListener('click', () => {
+      clearSiteAndDate();
+      refilter();
+      $('filterButton').focus(); // the Clear button is gone now
+    });
+
     $('openTab').addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('library/library.html') }));
 
     const setMenu = (open) => {
+      if (open) updateMenuNote();
       $('menu').hidden = !open;
       $('menuButton').setAttribute('aria-expanded', String(open));
     };
@@ -2105,7 +2245,9 @@
       const b = e.target.closest('[data-command]');
       if (!b) return;
       setMenu(false);
-      if (b.dataset.command === 'export-md') exportMarkdown();
+      if (b.dataset.command === 'export-pdf') exportPdf();
+      else if (b.dataset.command === 'export-html') exportHtml();
+      else if (b.dataset.command === 'export-md') exportMarkdown();
       else if (b.dataset.command === 'export-json') exportBackup();
       else if (b.dataset.command === 'import') $('importFile').click();
       else if (b.dataset.command === 'guide') chrome.tabs.create({ url: chrome.runtime.getURL('guide/guide.html') });

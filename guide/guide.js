@@ -9,6 +9,14 @@
 
   const CHANGES = [
     {
+      version: '1.15',
+      title: 'PDF, web page and new filters',
+      items: [
+        'Export your highlights as a PDF or a web page, from the ⋮ menu in the library. Search or filter first to export only those.',
+        'Filter by website and by date, with the new button beside the search.'
+      ]
+    },
+    {
       version: '1.14',
       title: 'Flashcards',
       items: [

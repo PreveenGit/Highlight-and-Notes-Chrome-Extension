@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Highlights</title>
+    <link rel="stylesheet" href="../shared/theme.css" />
+    <link rel="stylesheet" href="print.css" />
+  </head>
+  <body>
+    <!-- Export PDF: the highlights as one document, under a bar that isn't printed.
+         print.js fills in the document and opens Chrome's print window. -->
+    <div class="print-bar">
+      <img src="../icons/icon32.png" alt="" width="24" height="24" />
+      <p id="printHelp">In the print window, set the printer (Destination) to <b>Save as PDF</b>, then click Save.</p>
+      <button id="printButton" type="button">Open print window</button>
+    </div>
+    <div id="document"></div>
+
+    <script src="../shared/common.js"></script>
+    <script src="data.js"></script>
+    <script src="print.js"></script>
+  </body>
+</html>
