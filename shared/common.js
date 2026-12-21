@@ -138,6 +138,8 @@
   //   question: string    what the user wants to find out
   //   learnedAt: number   when they clicked Got it (then learn is removed): "Learned"
   //   answer: string      what they learned
+  //   review: object      when a learned passage comes back as a flashcard (see
+  //                       "Flashcards" in library/data.js); none until its first review
 
   function textOf(h, field) {
     return h && typeof h[field] === 'string' ? h[field].trim() : '';
@@ -166,12 +168,15 @@
   };
 
   // Copy of `h` moved to a Learn more state. "learned" keeps the question and
-  // answer and records when; "none" drops the whole track.
+  // answer and records when; "none" drops the whole track. Going back to "learn"
+  // drops the review schedule, so the passage starts over once it's learned again.
   HL.withLearnState = function withLearnState(h, state, now = Date.now()) {
-    const { learn: _l, learnedAt: _t, question: _q, answer: _a, ...rest } = h;
+    const { learn: _l, learnedAt: _t, question: _q, answer: _a, review: _r, ...rest } = h;
     const kept = { ...(h.question ? { question: h.question } : {}), ...(h.answer ? { answer: h.answer } : {}) };
     if (state === 'learn') return { ...rest, ...kept, learn: true };
-    if (state === 'learned') return { ...rest, ...kept, learnedAt: Number.isFinite(h.learnedAt) ? h.learnedAt : now };
+    if (state === 'learned') {
+      return { ...rest, ...kept, learnedAt: Number.isFinite(h.learnedAt) ? h.learnedAt : now, ...(h.review ? { review: h.review } : {}) };
+    }
     return rest;
   };
 

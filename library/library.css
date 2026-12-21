@@ -1182,7 +1182,7 @@ main {
   transition: width 0.3s ease-out;
 }
 
-/* To learn / Learned. */
+/* To learn / Learned / Review. */
 .learn-switch {
   display: flex;
   gap: 2px;
@@ -1197,7 +1197,7 @@ main {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 6px 10px;
+  padding: 6px;
   border: 0;
   border-radius: 9px;
   background: none;
@@ -1469,6 +1469,183 @@ main {
 .empty.learn .empty-icon {
   background: color-mix(in srgb, var(--learn) 14%, var(--bg));
   color: var(--learn);
+}
+
+/* ---- Review: flashcards ---- */
+
+/* Cards due today stand out on the switch. */
+.learn-switch .due .switch-count {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+/* Undo, beside the title. */
+.learn-head-top .text-btn {
+  flex: none;
+  margin-left: auto;
+}
+
+.review-card {
+  gap: 14px;
+  padding: 18px 16px 16px;
+}
+
+.review-question {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.review-card .learn-src {
+  flex: none;
+}
+
+/* The answer: the whole passage, and nothing to edit. */
+.review-card .learn-passage .text {
+  display: block;
+}
+
+.review-card .learned-answer,
+.review-card .user-note {
+  cursor: auto;
+}
+
+.review-card .learned-answer:hover {
+  border-color: transparent;
+}
+
+.review-show {
+  height: 42px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--learn);
+  color: var(--bg);
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+
+.review-show:hover {
+  background: color-mix(in srgb, var(--learn) 85%, var(--fg));
+}
+
+.grades {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  outline: none;
+}
+
+.grades p {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.grade-row {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+
+/* Forgot, Hard and Knew it: the label, and when the card comes back. */
+.grade {
+  --tone: var(--success);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 8px 6px;
+  border: 1px solid color-mix(in srgb, var(--tone) 35%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tone) 8%, var(--bg));
+  color: var(--fg);
+  cursor: pointer;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+
+.grade:hover {
+  border-color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 16%, var(--bg));
+}
+
+.grade.forgot {
+  --tone: var(--danger);
+}
+
+.grade.hard {
+  --tone: #b06000;
+}
+
+.grade strong {
+  color: var(--tone);
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.grade span {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+/* No card to answer: how the round went, and what's next. */
+.review-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+  outline: none;
+  text-align: center;
+}
+
+.review-done .empty-icon {
+  background: color-mix(in srgb, var(--learn) 14%, var(--bg));
+  color: var(--learn);
+}
+
+.review-done h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.review-done p {
+  max-width: 44ch;
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+.review-done .review-hint {
+  margin-top: 14px;
+  font-size: 12.5px;
+}
+
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.review-actions:empty {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .grade.hard {
+    --tone: #fdd663;
+  }
 }
 
 /* ---- This page ---- */
@@ -2424,6 +2601,7 @@ body.in-tab .filter-row {
   body.in-tab .timeline,
   body.in-tab .progress-card,
   body.in-tab .learn-card,
+  body.in-tab .review-done,
   body.in-tab .rail-item,
   body.in-tab .page-hero {
     background: var(--surface);

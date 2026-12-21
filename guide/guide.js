@@ -9,6 +9,14 @@
 
   const CHANGES = [
     {
+      version: '1.14',
+      title: 'Flashcards',
+      items: [
+        'Passages you learned come back as flashcards, if they have a question. Find them under Review in the To learn tab.',
+        'Say how well you remembered each one. The better you know it, the longer it stays away: 3 days, 8 days, 3 weeks and on.'
+      ]
+    },
+    {
       version: '1.13',
       title: "Highlight in what you're writing",
       items: [

@@ -231,6 +231,95 @@
     return current === 1 ? 'Come back tomorrow to keep it going' : 'Your best streak yet';
   }
 
+  // ---- Flashcards ----------------------------------------------------------------
+  // A learned passage with a question is a flashcard: the question on the front, the
+  // passage and what was learned on the back. Its `review` field holds
+  //   due: number       the day it comes back (noon, local time)
+  //   interval: number  the days between the last review and that day
+  //   ease: number      how fast the interval grows
+  // and is added by the first review. Until then the card is due the day after the
+  // passage was learned. This is SM-2, simplified: remembering multiplies the
+  // interval by the ease (about 1, 3, 8, 22, 62 days), forgetting starts it over.
+  const EASE = { start: 2.5, min: 1.3, max: 3 };
+  const MAX_INTERVAL = 365;
+  const SESSION_SIZE = 10; // cards in one round
+
+  // A stored review with its values in range, or null when it can't be used.
+  function cleanReview(review) {
+    if (!review || typeof review !== 'object') return null;
+    const { due, interval, ease } = review;
+    if (![due, interval, ease].every(Number.isFinite) || due <= 0 || due > 8e15) return null;
+    return {
+      due,
+      interval: Math.min(MAX_INTERVAL, Math.max(1, Math.round(interval))),
+      ease: Math.min(EASE.max, Math.max(EASE.min, ease))
+    };
+  }
+
+  function isCard(h) {
+    return HL.learnStateOf(h) === 'learned' && !!HL.questionOf(h);
+  }
+
+  function reviewOf(h) {
+    return cleanReview(h.review) || { due: shiftDays(h.learnedAt, 1), interval: 1, ease: EASE.start };
+  }
+
+  // Whole calendar days from `now` until a card is due: 0 or less means due.
+  function daysUntilDue(h, now = Date.now()) {
+    return Math.round((shiftDays(reviewOf(h).due, 0) - shiftDays(now, 0)) / 86400000);
+  }
+
+  // A card's next `review` after answering 'forgot', 'hard' or 'good'.
+  function gradeReview(h, result, now = Date.now()) {
+    const { interval, ease } = reviewOf(h);
+    const days = {
+      forgot: 1,
+      hard: Math.max(interval + 1, Math.round(interval * 1.2)),
+      good: Math.max(interval + 1, Math.round(interval * ease))
+    }[result];
+    const change = { forgot: -0.2, hard: -0.15, good: 0.1 }[result];
+    const next = Math.min(MAX_INTERVAL, days);
+    return {
+      due: shiftDays(now, next),
+      interval: next,
+      ease: Math.min(EASE.max, Math.max(EASE.min, Math.round((ease + change) * 100) / 100))
+    };
+  }
+
+  // The flashcards on these pages:
+  //   due:        cards to review today, longest overdue first: [{ highlight, page }]
+  //   later:      the others, soonest first
+  //   next:       { days, count }: when the soonest of those come back, and how many
+  //   noQuestion: learned passages that aren't cards yet because they have no question
+  function deck(pages, now = Date.now()) {
+    const cards = [];
+    let noQuestion = 0;
+    for (const page of pages) {
+      for (const highlight of page.highlights) {
+        if (isCard(highlight)) cards.push({ highlight, page, days: daysUntilDue(highlight, now) });
+        else if (HL.learnStateOf(highlight) === 'learned') noQuestion++;
+      }
+    }
+    cards.sort((a, b) => a.days - b.days || a.highlight.learnedAt - b.highlight.learnedAt);
+    const later = cards.filter((c) => c.days > 0);
+    const next = later.length ? { days: later[0].days, count: later.filter((c) => c.days === later[0].days).length } : null;
+    return { due: cards.filter((c) => c.days <= 0), later, next, noQuestion };
+  }
+
+  // "tomorrow", "3 days", "2 months": how long until a card comes back.
+  function intervalLabel(days) {
+    if (days <= 0) return 'today';
+    if (days === 1) return 'tomorrow';
+    if (days < 45) return `${days} days`;
+    if (days < 360) return `${Math.round(days / 30)} months`;
+    return '1 year';
+  }
+
+  // The same in a sentence: "today", "tomorrow", "in 3 days".
+  function comesBack(days) {
+    return days <= 1 ? intervalLabel(days) : `in ${intervalLabel(days)}`;
+  }
+
   function toBackup(pages, now = Date.now()) {
     return {
       format: BACKUP_FORMAT,
@@ -284,6 +373,8 @@
         ? { start: h.position.start, end: h.position.end }
         : undefined;
     const learn = h.learn === true;
+    const learned = !learn && Number.isFinite(h.learnedAt);
+    const review = learned ? cleanReview(h.review) : null;
     let clean = {
       id: h.id,
       color: HL.isColor(h.color) ? h.color : HL.parseHex(h.color) || 'yellow', // built-in name or custom "#rrggbb"
@@ -293,8 +384,9 @@
       createdAt: Number.isFinite(h.createdAt) ? h.createdAt : Date.now(),
       ...(h.bookmark === true ? { bookmark: true } : {}),
       ...(learn ? { learn: true } : {}),
-      // Learned (not also to learn): when it was learned.
-      ...(!learn && Number.isFinite(h.learnedAt) ? { learnedAt: h.learnedAt } : {})
+      // Learned (not also to learn): when it was learned, and its review schedule.
+      ...(learned ? { learnedAt: h.learnedAt } : {}),
+      ...(review ? { review } : {})
     };
     clean = HL.withNote(clean, h.note);
     clean = HL.withQuestion(clean, h.question);
@@ -333,5 +425,5 @@
     return list.filter((h) => !h.bookmark || h === newest);
   }
 
-  HL.data = { toPages, siteOf, filterAndSort, searchTerms, toMarkdown, toBackup, parseBackup, mergeHighlights, topics, progress, streakNote, dayKey };
+  HL.data = { toPages, siteOf, filterAndSort, searchTerms, toMarkdown, toBackup, parseBackup, mergeHighlights, topics, progress, streakNote, dayKey, SESSION_SIZE, isCard, reviewOf, daysUntilDue, gradeReview, deck, intervalLabel, comesBack };
 })();

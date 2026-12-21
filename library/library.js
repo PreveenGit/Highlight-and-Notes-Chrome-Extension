@@ -17,6 +17,7 @@
     chevron: 'M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z',
     learn: 'M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z',
     check: 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+    cards: 'M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z',
     note: 'M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18zM18 14H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z',
     palette:
       'M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z',
@@ -48,19 +49,22 @@
     collapsed: new Set(),
     timelineLimit: TIMELINE_PAGE,
     editing: null, // text being edited: { key, id, field: 'note'|'question'|'answer'|'tags', draft }; survives re-renders
-    learnView: 'open' // To learn tab: 'open' (to learn) or 'done' (learned)
+    learnView: 'open' // To learn tab: 'open' (to learn), 'done' (learned) or 'review' (flashcards)
   };
-  // library.html#learn / #learned opens the To learn tab, #timeline the Timeline
-  // with its progress card (the popup links there).
-  if (location.hash === '#learn' || location.hash === '#learned') {
+  // library.html#learn / #learned / #review opens the To learn tab, #timeline the
+  // Timeline with its progress card (the popup links there).
+  const LEARN_LINKS = { '#learn': 'open', '#learned': 'done', '#review': 'review' };
+  if (LEARN_LINKS[location.hash]) {
     state.view = 'learn';
-    state.learnView = location.hash === '#learned' ? 'done' : 'open';
+    state.learnView = LEARN_LINKS[location.hash];
   } else if (location.hash === '#timeline') {
     state.view = 'timeline';
   }
   let pages = []; // every stored page (HL.data.toPages)
   let settings = HL.cleanSettings(); // for the palette (custom colors)
   let current = null; // side panel: the active tab's page, as its content script reports it
+  let session = null; // the round of flashcards being reviewed (see startSession)
+  let focusNext = false; // move focus to the review's next step after rendering
 
   // ---- Data ----------------------------------------------------------------
 
@@ -114,9 +118,11 @@
     return pages.find((p) => p.key === key);
   }
 
-  // In the "To learn" view only highlights marked "learn more" are shown (and exported).
+  // In the "To learn" view only highlights marked "learn more" are shown (and exported);
+  // Learned and Review both work on the learned ones.
   function filters() {
-    return { query: state.query, colors: [...state.colors], tag: state.tag, sort: state.sort, learn: state.view === 'learn' ? state.learnView : false };
+    const learn = state.view === 'learn' && (state.learnView === 'open' ? 'open' : 'done');
+    return { query: state.query, colors: [...state.colors], tag: state.tag, sort: state.sort, learn };
   }
 
   function filtering() {
@@ -138,7 +144,8 @@
     for (const b of document.querySelectorAll('.views button')) {
       b.setAttribute('aria-selected', String(b.dataset.view === state.view));
     }
-    $('sort').hidden = state.view === 'page';
+    // Reading order in This page, due order in Review.
+    $('sort').hidden = state.view === 'page' || (state.view === 'learn' && state.learnView === 'review');
     const toLearn = learnCount();
     const learnTab = document.querySelector('.views [data-view="learn"]');
     learnTab.replaceChildren('To learn');
@@ -154,8 +161,14 @@
       : state.view === 'learn' ? renderLearn()
       : renderTimeline();
     const editor = editorState();
+    const focused = document.activeElement && document.activeElement.dataset.focus;
     $('content').replaceChildren(...view);
     restoreEditor(editor);
+    // Like the editor, the review keeps its focus; a new step gets it.
+    const focus = focusNext ? 'next' : focused;
+    focusNext = false;
+    const target = focus && $('content').querySelector(`[data-focus="${focus}"]`);
+    if (target) target.focus({ preventScroll: true });
   }
 
   // Re-renders happen often (storage changes, tab switches, window focus), so the
@@ -494,6 +507,7 @@
         )
       ];
     }
+    if (state.learnView === 'review') return renderReview();
     const learned = state.learnView === 'done';
     const { timeline } = HL.data.filterAndSort(pages, filters());
     const head = learnHeader(open, done, timeline.length);
@@ -519,54 +533,338 @@
     return out;
   }
 
-  // "3 to learn · 5 learned", a progress bar, and the To learn / Learned switch.
+  // "3 to learn · 5 learned", a progress bar, and the switch.
   function learnHeader(open, done, shown) {
+    const total = state.learnView === 'done' ? done : open;
+    return learnHead({
+      icon: 'learn',
+      title: open ? `${open} passage${plural(open)} to learn` : 'All caught up',
+      sub:
+        shown < total
+          ? `Showing ${shown} that match your filters.`
+          : done
+            ? `${done} learned so far${open ? ` · ${open} to go` : ''}.`
+            : 'Click Got it on a passage once you understand it.',
+      progress: { label: 'Learned', value: done, max: open + done }
+    });
+  }
+
+  // The top of the To learn tab: a title, a progress bar (unless `progress` is null)
+  // and the To learn / Learned / Review switch. `action` is a button beside the title.
+  function learnHead({ icon: iconName, title: heading, sub: detail, progress: bar, action }) {
     const head = el('div', 'learn-head');
     const top = el('div', 'learn-head-top');
     const icon = el('span', 'learn-head-icon');
-    icon.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.learn}"/></svg>`;
+    icon.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[iconName]}"/></svg>`;
     const text = el('div', 'learn-head-text');
     const title = el('h2');
-    title.textContent = open ? `${open} passage${plural(open)} to learn` : 'All caught up';
+    title.textContent = heading;
     const sub = el('p');
-    const total = state.learnView === 'done' ? done : open;
-    sub.textContent =
-      shown < total
-        ? `Showing ${shown} that match your filters.`
-        : done
-          ? `${done} learned so far${open ? ` · ${open} to go` : ''}.`
-          : 'Click Got it on a passage once you understand it.';
+    sub.textContent = detail;
     text.append(title, sub);
-    top.append(icon, text);
+    top.append(icon, text, ...(action ? [action] : []));
+    head.append(top);
 
-    const progress = el('div', 'learn-progress');
-    progress.setAttribute('role', 'progressbar');
-    progress.setAttribute('aria-label', 'Learned');
-    progress.setAttribute('aria-valuemin', '0');
-    progress.setAttribute('aria-valuemax', String(open + done));
-    progress.setAttribute('aria-valuenow', String(done));
-    const fill = el('span');
-    fill.style.width = `${open + done ? Math.round((done / (open + done)) * 100) : 0}%`;
-    progress.append(fill);
+    if (bar) {
+      const progress = el('div', 'learn-progress');
+      progress.setAttribute('role', 'progressbar');
+      progress.setAttribute('aria-label', bar.label);
+      progress.setAttribute('aria-valuemin', '0');
+      progress.setAttribute('aria-valuemax', String(bar.max));
+      progress.setAttribute('aria-valuenow', String(bar.value));
+      const fill = el('span');
+      fill.style.width = `${bar.max ? Math.round((bar.value / bar.max) * 100) : 0}%`;
+      progress.append(fill);
+      head.append(progress);
+    }
 
     const tabs = el('div', 'learn-switch');
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', 'Learn more');
-    for (const [view, label, n] of [['open', 'To learn', open], ['done', 'Learned', done]]) {
+    const due = HL.data.deck(pages).due.length;
+    for (const [view, label, n] of [['open', 'To learn', learnCount()], ['done', 'Learned', learnedCount()], ['review', 'Review', due]]) {
       const b = el('button');
       b.type = 'button';
       b.setAttribute('role', 'tab');
       b.dataset.action = 'learn-view';
       b.dataset.view = view;
       b.setAttribute('aria-selected', String(state.learnView === view));
+      if (view === 'review') {
+        b.title = n ? `${n} card${plural(n)} to review today` : 'Flashcards from your learned passages';
+        b.classList.toggle('due', n > 0);
+      }
       const count = el('span', 'switch-count');
       count.textContent = String(n);
       b.append(label, count);
       tabs.append(b);
     }
-
-    head.append(top, progress, tabs);
+    head.append(tabs);
     return head;
+  }
+
+  // ---- Review: flashcards --------------------------------------------------
+  // One round shows up to SESSION_SIZE cards: the question, then the answer, then how
+  // well it was remembered. A forgotten card comes back at the end of the round until
+  // it's remembered. Each answer is saved right away, so leaving halfway loses nothing.
+
+  // The flashcards that match the search and filters.
+  function reviewDeck() {
+    return HL.data.deck(HL.data.filterAndSort(pages, filters()).pages);
+  }
+
+  function filterKey() {
+    return JSON.stringify([state.query.trim(), [...state.colors].sort(), state.tag]);
+  }
+
+  // Starts a round with the cards due today, or for `practice` the soonest of those
+  // that aren't. Practicing leaves a card's date alone unless it was forgotten.
+  function startSession(practice = false) {
+    const { due, later } = reviewDeck();
+    const cards = (practice ? later : due).slice(0, HL.data.SESSION_SIZE);
+    session = {
+      filter: filterKey(),
+      practice,
+      queue: cards.map(({ highlight, page }) => ({ key: page.key, id: highlight.id })), // still to answer; first = on screen
+      total: cards.length,
+      forgotten: [], // ids forgotten in this round
+      shown: false, // the answer is on screen
+      undo: null // { session, card, review }: how things were before the last answer
+    };
+  }
+
+  // The highlight and page of a queued card, or null once it's deleted or no longer a card.
+  function cardOf({ key, id }) {
+    const page = pages.find((p) => p.key === key);
+    const highlight = page && page.highlights.find((h) => h.id === id);
+    return highlight && HL.data.isCard(highlight) ? { highlight, page } : null;
+  }
+
+  function reviewing() {
+    return state.view === 'learn' && state.learnView === 'review' && !!session && session.queue.length > 0;
+  }
+
+  function renderReview() {
+    if (!session || !session.total || session.filter !== filterKey()) startSession();
+    // Cards deleted, or moved back to To learn, since the round started.
+    const queue = session.queue.filter(cardOf);
+    session.total -= session.queue.length - queue.length;
+    if (queue[0] !== session.queue[0]) session.shown = false; // a different card now
+    session.queue = queue;
+
+    const deck = reviewDeck();
+    const cards = deck.due.length + deck.later.length;
+    const answered = session.total - queue.length;
+    let undo = null;
+    if (session.undo) {
+      undo = textButton('Undo', 'review-undo');
+      undo.title = 'Take back your last answer';
+    }
+    const head = learnHead({
+      icon: 'cards',
+      title: session.practice ? 'Practice' : 'Review',
+      sub: queue.length
+        ? `Card ${answered + 1} of ${session.total}`
+        : `${cards} card${plural(cards)}${filtering() ? ' that match your filters' : ''}${deck.next ? ` · next ${HL.data.comesBack(deck.next.days)}` : ''}`,
+      progress: session.total ? { label: 'Cards reviewed', value: answered, max: session.total } : null,
+      action: undo
+    });
+    if (!queue.length) return [head, reviewDone(deck, cards)];
+    const { highlight, page } = cardOf(queue[0]);
+    return [head, reviewCard(highlight, page)];
+  }
+
+  // The card on screen: its question and where it's from; then the answer and the
+  // buttons to say how well it was remembered.
+  function reviewCard(h, page) {
+    const card = el('section', 'learn-card review-card');
+    card.dataset.key = page.key;
+    card.dataset.id = h.id;
+
+    const row = el('div', 'learn-q');
+    const mark = el('span', 'q-mark');
+    mark.textContent = '?';
+    mark.setAttribute('aria-hidden', 'true');
+    const question = el('h3', 'review-question');
+    question.textContent = HL.questionOf(h);
+    row.append(mark, question);
+
+    const source = el('span', 'learn-src');
+    const where = el('span');
+    where.textContent = page.title;
+    where.title = page.url;
+    source.append(favicon(page), where);
+
+    if (!session.shown) {
+      const show = el('button', 'review-show');
+      show.type = 'button';
+      show.dataset.action = 'review-show';
+      show.dataset.focus = 'next';
+      show.title = 'Show the answer (Space)';
+      show.textContent = 'Show answer';
+      card.append(row, source, show);
+      return card;
+    }
+
+    card.append(row);
+    const answer = HL.answerOf(h);
+    if (answer) {
+      const box = el('div', 'learned-answer');
+      const label = el('span', 'answer-label');
+      label.textContent = 'What I learned';
+      const body = el('span');
+      body.textContent = answer;
+      box.append(label, body);
+      card.append(box);
+    }
+    const passage = el('div', 'learn-passage');
+    passage.dataset.action = 'open';
+    passage.tabIndex = 0;
+    passage.setAttribute('role', 'button');
+    passage.title = isCurrent(page.key) ? 'Show on page' : 'Open the page and show';
+    passage.style.setProperty('--hl', h.bookmark ? 'var(--accent)' : HL.colorValue(h.color));
+    const text = el('p', 'text');
+    text.textContent = String(h.text || '');
+    passage.append(text);
+    card.append(passage);
+    const note = HL.noteOf(h);
+    if (note) {
+      const noteEl = el('div', 'user-note');
+      noteEl.textContent = note;
+      card.append(noteEl);
+    }
+    card.append(source, gradeButtons(h));
+    return card;
+  }
+
+  // Forgot / Hard / Knew it, each with when the card comes back. In practice, and for a
+  // card already forgotten in this round, remembering it doesn't move its date, so
+  // there's no Hard.
+  function gradeButtons(h) {
+    const retry = session.practice || session.forgotten.includes(h.id);
+    const comesBack = (result) => HL.data.intervalLabel(HL.data.gradeReview(h, result).interval);
+    const choices = [
+      ['forgot', 'Forgot', 'again now', 1],
+      ...(retry ? [] : [['hard', 'Hard', comesBack('hard'), 2]]),
+      ['good', 'Knew it', retry ? HL.data.intervalLabel(HL.data.daysUntilDue(h)) : comesBack('good'), 3]
+    ];
+    const box = el('div', 'grades');
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', 'How well did you remember it?');
+    box.tabIndex = -1;
+    box.dataset.focus = 'next';
+    const prompt = el('p');
+    prompt.textContent = 'How well did you remember it?';
+    const row = el('div', 'grade-row');
+    for (const [result, label, when, key] of choices) {
+      const b = el('button', `grade ${result}`);
+      b.type = 'button';
+      b.dataset.action = 'review-grade';
+      b.dataset.result = result;
+      b.dataset.focus = `grade-${result}`;
+      b.title = `Press ${key}`;
+      const name = el('strong');
+      name.textContent = label;
+      const sub = el('span');
+      sub.textContent = when;
+      b.append(name, sub);
+      row.append(b);
+    }
+    box.append(prompt, row);
+    return box;
+  }
+
+  // No card on screen: the round is finished, nothing is due, or there are no cards.
+  function reviewDone(deck, cards) {
+    const box = el('section', 'review-done');
+    box.tabIndex = -1;
+    box.dataset.focus = 'next';
+    const icon = el('span', 'empty-icon');
+    icon.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[cards ? 'check' : 'cards']}"/></svg>`;
+    const title = el('h3');
+    const text = el('p');
+    const buttons = el('div', 'review-actions');
+    const next = deck.next
+      ? `${deck.next.count} card${plural(deck.next.count)} come${deck.next.count === 1 ? 's' : ''} back ${HL.data.comesBack(deck.next.days)}.`
+      : '';
+
+    if (session.total) {
+      const missed = session.forgotten.length;
+      const more = deck.due.length;
+      title.textContent = `${session.total} card${plural(session.total)} ${session.practice ? 'practiced' : 'reviewed'}`;
+      text.textContent = [
+        missed ? `You remembered ${session.total - missed} of ${session.total} the first time.` : session.total === 1 ? 'You remembered it.' : 'You remembered every one.',
+        more ? `${more} more to review today.` : next
+      ]
+        .filter(Boolean)
+        .join(' ');
+      if (more) {
+        const keepGoing = textButton('Keep going', 'review-start');
+        keepGoing.classList.add('primary');
+        buttons.append(keepGoing);
+      } else if (deck.later.length) buttons.append(textButton('Practice more', 'review-practice'));
+    } else if (cards) {
+      title.textContent = 'Nothing to review today';
+      text.textContent = next;
+      buttons.append(textButton('Practice now', 'review-practice'));
+    } else if (filtering()) {
+      title.textContent = 'No flashcards match your filters';
+      text.textContent = 'Clear the search or filters to see the others.';
+    } else {
+      title.textContent = 'No flashcards yet';
+      text.textContent =
+        'Write a question on a passage to learn, then click Got it once you understand it. It comes back here as a flashcard: tomorrow, then after longer and longer breaks as you remember it.';
+    }
+    box.append(icon, title, text);
+    const n = deck.noQuestion;
+    if (n) {
+      const hint = el('p', 'review-hint');
+      hint.textContent = `${n} learned passage${plural(n)} ${n === 1 ? 'has' : 'have'} no question. Add one to review ${n === 1 ? 'it' : 'them'} too.`;
+      buttons.append(textButton('Show learned passages', 'review-learned'));
+      box.append(hint);
+    }
+    box.append(buttons);
+    return box;
+  }
+
+  function showAnswer() {
+    if (!reviewing() || session.shown) return;
+    session.shown = true;
+    focusNext = true;
+    render();
+  }
+
+  // Saves how well the card on screen was remembered and moves to the next one.
+  async function gradeCard(result) {
+    if (!reviewing() || !session.shown) return;
+    const [card, ...rest] = session.queue;
+    const { highlight } = cardOf(card);
+    const forgot = result === 'forgot';
+    const known = session.forgotten.includes(card.id);
+    // A new date for the first answer; in practice, only when it was forgotten.
+    const review = !known && (forgot || !session.practice) ? HL.data.gradeReview(highlight, result) : null;
+    session = {
+      ...session,
+      queue: forgot ? [...rest, card] : rest,
+      forgotten: forgot && !known ? [...session.forgotten, card.id] : session.forgotten,
+      shown: false,
+      undo: { session, card, review: highlight.review }
+    };
+    focusNext = true;
+    render();
+    if (review) await updateHighlight(card.key, card.id, (h) => ({ ...h, review }));
+  }
+
+  // Back to the card just answered, with the schedule it had.
+  async function undoGrade() {
+    if (!session || !session.undo) return;
+    const { session: before, card, review } = session.undo;
+    session = before;
+    focusNext = true;
+    render();
+    await updateHighlight(card.key, card.id, (h) => {
+      const { review: _new, ...rest } = h;
+      return review ? { ...rest, review } : rest;
+    });
   }
 
   // A passage on the Learn more track: the question first, the passage in its
@@ -597,7 +895,7 @@
       text.dataset.action = 'question';
       text.title = question ? 'Edit question' : 'Add a question';
       if (question) appendWithHits(text, question, terms);
-      else text.textContent = learned ? 'Add the question you had' : 'What do you want to find out? Add a question';
+      else text.textContent = learned ? 'Add a question to review this as a flashcard' : 'What do you want to find out? Add a question';
       row.append(text);
     }
     card.append(row);
@@ -653,7 +951,8 @@
     const foot = el('div', 'learn-foot');
     const source = el('span', 'learn-src');
     const where = el('span');
-    where.textContent = [page.title, learned ? `learned ${ago(h.learnedAt)}` : ago(h.createdAt)].filter(Boolean).join(' · ');
+    const review = HL.data.isCard(h) ? `review ${HL.data.comesBack(HL.data.daysUntilDue(h))}` : '';
+    where.textContent = [page.title, learned ? `learned ${ago(h.learnedAt)}` : ago(h.createdAt), review].filter(Boolean).join(' · ');
     where.title = page.url;
     source.append(favicon(page), where);
     const tools = el('div', 'learn-tools');
@@ -1473,7 +1772,7 @@
         if (!h) break;
         if (HL.learnStateOf(h) === 'learn') {
           await updateHighlight(key, id, (x) => HL.withLearnState(x, 'learned'));
-          toast('Moved to Learned', () => updateHighlight(key, id, (x) => HL.withLearnState(x, 'learn')));
+          toast(HL.questionOf(h) ? 'Learned. Review it tomorrow' : 'Moved to Learned', () => updateHighlight(key, id, (x) => HL.withLearnState(x, 'learn')));
           break;
         }
         await updateHighlight(key, id, (x) => HL.withLearnState(x, 'learn'));
@@ -1482,23 +1781,40 @@
       }
       case 'learn-again': {
         const before = findHighlight(key, id);
-        const learnedAt = before && before.learnedAt;
+        const { learnedAt, review } = before || {};
         await updateHighlight(key, id, (x) => HL.withLearnState(x, 'learn'));
-        toast('Moved back to To learn', () => updateHighlight(key, id, (x) => HL.withLearnState({ ...x, learnedAt }, 'learned')));
+        toast('Moved back to To learn', () => updateHighlight(key, id, (x) => HL.withLearnState({ ...x, learnedAt, review }, 'learned')));
         break;
       }
       case 'unlearn': {
         const before = findHighlight(key, id);
         await updateHighlight(key, id, (x) => HL.withLearnState(x, 'none'));
         if (before) {
-          const keep = { question: before.question, answer: before.answer, learnedAt: before.learnedAt };
+          const keep = { question: before.question, answer: before.answer, learnedAt: before.learnedAt, review: before.review };
           toast('Removed from Learned', () => updateHighlight(key, id, (x) => ({ ...x, ...keep })));
         }
         break;
       }
       case 'learn-view':
-        state.learnView = target.dataset.view;
+      case 'review-learned':
+        state.learnView = target.dataset.view || 'done';
         state.timelineLimit = TIMELINE_PAGE;
+        session = null; // opening Review starts a new round
+        render();
+        break;
+      case 'review-show':
+        showAnswer();
+        break;
+      case 'review-grade':
+        await gradeCard(target.dataset.result);
+        break;
+      case 'review-undo':
+        await undoGrade();
+        break;
+      case 'review-start':
+      case 'review-practice':
+        startSession(action === 'review-practice');
+        focusNext = true;
         render();
         break;
       case 'note-save':
@@ -1628,7 +1944,7 @@
     const shown = HL.data.filterAndSort(source, filters()).pages;
     if (!shown.length) return toast('Nothing to export.');
     const filtered =
-      (state.view === 'learn' ? (state.learnView === 'done' ? ' (learned)' : ' (to learn)') : '') +
+      (state.view === 'learn' ? (state.learnView === 'open' ? ' (to learn)' : ' (learned)') : '') +
       (state.tag ? ` (#${state.tag})` : '') +
       (state.view !== 'learn' && (state.query.trim() || state.colors.size) ? ' (filtered)' : '');
     const header = `# Highlights\n\nExported ${new Date().toLocaleString()}${filtered}\n\n`;
@@ -1738,6 +2054,7 @@
       if (!b) return;
       state.view = b.dataset.view;
       state.timelineLimit = TIMELINE_PAGE;
+      session = null;
       render();
     });
 
@@ -1803,6 +2120,19 @@
       if (!e.target.closest('.menu')) setMenu(false);
       if (!e.target.closest('.item.picking')) closePickers();
       if (colorPanel && !e.target.closest('.color-panel, [data-action^="add-color"]')) closeColorPanel();
+    });
+    // Reviewing: Space or Enter shows the answer, then 1, 2 and 3 say how it went.
+    document.addEventListener('keydown', (e) => {
+      if (!reviewing() || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select')) return;
+      if (!session.shown) {
+        // On a button, Space and Enter already click it.
+        if ((e.key !== ' ' && e.key !== 'Enter') || e.target.closest('button, a, [role="button"]')) return;
+        e.preventDefault();
+        showAnswer();
+        return;
+      }
+      const result = { 1: 'forgot', 2: 'hard', 3: 'good' }[e.key];
+      if (result && $('content').querySelector(`[data-result="${result}"]`)) gradeCard(result);
     });
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;

@@ -1,11 +1,12 @@
 // Highlights for the current page, kept in chrome.storage.local under one key per page:
 //   "hl:<url>" -> { url, title, highlights: [{ id, color, text, quote, position, createdAt,
 //                                               note?, bookmark?, learn?, question?, learnedAt?, answer?,
-//                                               tags? }] }
+//                                               review?, tags? }] }
 // A bookmark is a highlight with bookmark: true, at most one per page. learn: true
 // marks a highlight the user wants to come back to and learn more about, with an
 // optional question; Got it replaces learn with learnedAt and keeps the question,
-// plus an optional answer (see HL.withLearnState). tags are the highlight's topics
+// plus an optional answer (see HL.withLearnState). review is a learned passage's
+// flashcard schedule, written by the library (see library/data.js). tags are the highlight's topics
 // (see HL.withTags).
 //
 // The in-memory list changes immediately so the page and the store never disagree.

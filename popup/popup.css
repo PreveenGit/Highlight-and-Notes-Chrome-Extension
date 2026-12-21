@@ -998,6 +998,52 @@ kbd {
   background: color-mix(in srgb, var(--flame) 5%, var(--bg));
 }
 
+/* "3 cards to review", under the streak. */
+.review-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% - 24px);
+  margin: -4px 12px 12px;
+  padding: 7px 8px 7px 7px;
+  border: 1px solid color-mix(in srgb, var(--learn) 30%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--learn) 6%, var(--bg));
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.review-strip:hover {
+  border-color: var(--learn);
+  background: color-mix(in srgb, var(--learn) 11%, var(--bg));
+}
+
+.review-strip strong {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.review-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--learn) 15%, transparent);
+  color: var(--learn);
+}
+
+.review-icon svg {
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+}
+
 .streak-icon {
   flex: none;
   display: grid;

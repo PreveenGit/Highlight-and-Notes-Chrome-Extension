@@ -84,7 +84,7 @@
   // ---- Progress --------------------------------------------------------------
 
   // "4-day streak" and today against the daily goal, from every page's highlights.
-  // Hidden until there is a highlight somewhere.
+  // Hidden until there is a highlight somewhere. Below it, the flashcards due today.
   async function renderProgress() {
     let pages;
     try {
@@ -92,6 +92,10 @@
     } catch {
       return;
     }
+    const due = HL.data.deck(pages).due.length;
+    $('review').hidden = !due;
+    $('reviewText').textContent = `${due} card${due === 1 ? '' : 's'} to review`;
+
     const strip = $('progress');
     strip.hidden = !pages.length;
     if (!pages.length) return;
@@ -136,6 +140,11 @@
 
   $('progress').addEventListener('click', () => {
     chrome.tabs.create({ url: chrome.runtime.getURL('library/library.html#timeline') });
+    window.close();
+  });
+
+  $('review').addEventListener('click', () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL('library/library.html#review') });
     window.close();
   });
 

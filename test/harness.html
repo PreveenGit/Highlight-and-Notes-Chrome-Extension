@@ -900,6 +900,91 @@
         eq(note(4, 4, true), 'Your best streak yet', 'a new best');
       });
 
+      // ---- Flashcards ----
+
+      // A learned passage with a question, `learned` days ago.
+      const card = (id, learned, extra = {}) => ({ ...hl(id, 'green', id, daysAgo(30)), learnedAt: daysAgo(learned), question: id + '?', ...extra });
+      const review = (inDays, interval = 3, ease = 2.5) => ({ due: daysAgo(-inDays, 12), interval, ease });
+
+      test('a flashcard is a learned passage with a question, first due the next day', () => {
+        eq(HL.data.isCard(card('a', 1)), true, 'learned, with a question');
+        eq(HL.data.isCard({ ...card('a', 1), question: ' ' }), false, 'no question');
+        eq(HL.data.isCard({ ...hl('a', 'pink', 'A', 1), learn: true, question: 'Q' }), false, 'still to learn');
+        eq([0, 1, 4].map((n) => HL.data.daysUntilDue(card('a', n), NOW)).join(), '1,0,-3', 'learned today, yesterday and 4 days ago');
+        const late = { ...card('a', 0), learnedAt: new Date(2026, 11, 4, 23, 59).getTime() };
+        eq(HL.data.daysUntilDue(late, new Date(2026, 11, 5, 0, 1).getTime()), 0, 'counts calendar days, not hours');
+      });
+
+      test('remembering a card makes the breaks longer, up to a year', () => {
+        let c = card('a', 1);
+        const breaks = [];
+        for (let i = 0; i < 8; i++) {
+          c = { ...c, review: HL.data.gradeReview(c, 'good', NOW) };
+          breaks.push(c.review.interval);
+        }
+        eq(breaks.join(), '3,8,22,62,180,365,365,365', 'days between reviews');
+        eq(c.review.ease, 3, 'ease stops at 3');
+        eq(HL.data.dayKey(HL.data.gradeReview(card('a', 1), 'good', NOW).due), '2026-12-08', 'due 3 days from today');
+      });
+
+      test('Hard grows slowly, Forgot starts over', () => {
+        const c = card('a', 40, { review: review(0, 20, 2) });
+        const hard = HL.data.gradeReview(c, 'hard', NOW);
+        eq([hard.interval, hard.ease, HL.data.dayKey(hard.due)].join(), '24,1.85,2026-12-29', 'hard');
+        const forgot = HL.data.gradeReview(c, 'forgot', NOW);
+        eq([forgot.interval, forgot.ease, HL.data.dayKey(forgot.due)].join(), '1,1.8,2026-12-06', 'forgot');
+        eq(HL.data.gradeReview(card('a', 1), 'hard', NOW).interval, 2, 'a first hard still moves on a day');
+        eq(HL.data.gradeReview({ ...c, review: review(0, 1, 1.3) }, 'forgot', NOW).ease, 1.3, 'ease stops at 1.3');
+        eq(HL.data.gradeReview({ ...c, review: review(0, 1, 1.3) }, 'good', NOW).interval, 2, 'the break always grows');
+      });
+
+      test('a due date keeps its day when the clocks change', () => {
+        for (const month of [2, 9]) {
+          for (let day = 1; day <= 31; day++) {
+            const now = new Date(2026, month, day, 23, 30).getTime();
+            const c = card('a', 0, { review: HL.data.gradeReview(card('a', 1), 'good', now) });
+            eq(HL.data.daysUntilDue(c, now), 3, `from ${month + 1}/${day}`);
+          }
+        }
+      });
+
+      test('deck lists due cards (longest overdue first), what comes next, and what needs a question', () => {
+        const pages = [
+          { key: 'hl:a', url: 'https://a.test/', title: 'A', highlights: [card('today', 9, { review: review(0) }), card('soon', 0), card('late', 9, { review: review(-5) }), { ...card('blank', 3), question: '' }] },
+          { key: 'hl:b', url: 'https://b.test/', title: 'B', highlights: [card('soon2', 9, { review: review(1) }), card('far', 9, { review: review(8) }), { ...hl('open', 'pink', 'x', 1), learn: true, question: 'Q' }, hl('plain', 'pink', 'x', 1)] }
+        ];
+        const d = HL.data.deck(pages, NOW);
+        eq(ids(d.due.map((c) => c.highlight)), 'late,today', 'due');
+        eq(ids(d.later.map((c) => c.highlight)), 'soon2,soon,far', 'later, soonest first');
+        eq(d.due[0].page.title, 'A', 'with its page');
+        eq([d.next.days, d.next.count, d.noQuestion].join(), '1,2,1', 'two tomorrow, one without a question');
+        eq([HL.data.deck([], NOW).due.length, HL.data.deck([], NOW).next].join(), '0,', 'empty');
+      });
+
+      test('intervals read naturally', () => {
+        eq([0, 1, 2, 44, 62, 180, 359, 365].map(HL.data.intervalLabel).join(), 'today,tomorrow,2 days,44 days,2 months,6 months,12 months,1 year', 'labels');
+        eq([-2, 1, 3].map(HL.data.comesBack).join(), 'today,tomorrow,in 3 days', 'in a sentence');
+      });
+
+      test('the schedule stays while learned and goes when starting over', () => {
+        const c = card('a', 9, { review: review(2) });
+        eq(HL.withLearnState(c, 'learned').review.interval, 3, 'still learned');
+        eq('review' in HL.withLearnState(c, 'learn'), false, 'learn again');
+        eq('review' in HL.withLearnState(c, 'none'), false, 'off the list');
+        const diff = HL.diffHighlights([c], [{ ...c, review: review(9) }]);
+        eq([diff.added, diff.removed, diff.recolored, diff.noted, diff.flagged].every((l) => !l.length), true, 'open pages have nothing to redraw');
+      });
+
+      test('backups keep review schedules and repair bad ones', () => {
+        const back = (r, extra = {}) =>
+          HL.data.parseBackup(JSON.stringify(HL.data.toBackup([{ url: 'https://a.test/', title: 'A', highlights: [card('a', 9, { review: r, ...extra })] }])))[0].highlights[0];
+        eq(JSON.stringify(back(review(4)).review), JSON.stringify(review(4)), 'round trip');
+        eq(JSON.stringify(back({ due: NOW, interval: 9999, ease: 40, junk: 1 }).review), JSON.stringify({ due: NOW, interval: 365, ease: 3 }), 'values kept in range');
+        for (const bad of [null, 'soon', {}, { due: 'x', interval: 1, ease: 2 }, { due: -1, interval: 1, ease: 2 }]) eq('review' in back(bad), false, 'dropped: ' + JSON.stringify(bad));
+        eq('review' in back(review(4), { learn: true }), false, 'not on a passage still to learn');
+        eq(HL.data.daysUntilDue(card('a', 1, { review: { due: 'x' } }), NOW), 0, 'a bad stored schedule falls back to the first one');
+      });
+
       test('cleanSettings keeps the daily goal a whole number from 0 to 50', () => {
         const goal = (dailyGoal) => HL.cleanSettings(dailyGoal === undefined ? {} : { dailyGoal }).dailyGoal;
         eq(goal(undefined), 3, 'default');
