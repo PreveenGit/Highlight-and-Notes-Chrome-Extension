@@ -108,9 +108,9 @@ Works on most web pages. Chrome doesn't allow extensions on chrome:// pages, the
 | File | Shows |
 | --- | --- |
 | `store/screenshots/1-highlight.png` | An article with highlights, note badges, a "?" (learn more) and a bookmarked line with its "Resume" tag; the toolbar over a selection shows the note, topics, bookmark and learn-more buttons |
-| `store/screenshots/2-side-panel.png` | The side panel listing the page's highlights with notes, topics, a Learn more item and the bookmark, under the topics filter |
-| `store/screenshots/3-bookmark.png` | The toolbar popup with the on/off switch, the streak and today's goal, the Continue reading card and the page's highlights with their topics, next to the bookmarked line and its "Resume" tag |
-| `store/screenshots/4-to-learn.png` | The library's To learn tab: progress, the To learn / Learned switch, and passages to learn with their questions and topics, from several sites |
+| `store/screenshots/2-side-panel.png` | The side panel listing the page's highlights with notes, topics, a Learn more item and the bookmark, under the search, the filter button and the topics |
+| `store/screenshots/3-bookmark.png` | The toolbar popup with the on/off switch, the streak and today's goal, the flashcards waiting for review, the Continue reading card and the page's highlights with their topics, next to the bookmarked line and its "Resume" tag |
+| `store/screenshots/4-to-learn.png` | The library's To learn tab: progress, the To learn / Learned / Review switch with the flashcards due, and passages to learn with their questions and topics, from several sites |
 | `store/screenshots/5-progress.png` | The full-tab library's Timeline: the progress card (streak, daily goal, last 7 days, this week against last) above the topics filter and highlights with topics |
 
 **Promo tiles** (24-bit PNG, no transparency)
@@ -171,4 +171,8 @@ GitHub Pages publishes `docs/` from the `main` branch of `PreveenGit/Highlight-a
 
 ## Test instructions tab (optional)
 
-> No account or setup is needed. Open any article, select a sentence, and click a color in the toolbar that appears (or press Alt+Shift+H). Click the highlight to recolor or delete it. Reload the page: the highlight is restored. In the toolbar, the speech-bubble button adds a note (selecting text and pressing Alt+Shift+M does too), the bookmark button bookmarks the line (the toolbar icon's popup then shows Continue reading), and the graduation-cap button marks a passage to learn more and asks for a question. The switch at the top of the popup turns highlighting off and on for every page; saved highlights stay visible. In the popup, the "+" after the colors adds a custom color by code or picker. Press Alt+Shift+L (or the side-panel button in the popup) to open the library; the To learn tab lists passages marked to learn more with their questions; Got it moves one to the Learned list, where you can add what you learned. If it has a question, it is due as a flashcard the next day under Review in the same tab; to try it right away, open Review and click Practice now. Click a highlight on the page, then the tag button, to add topics (press Enter to save); in the library, click a topic to filter by it. The button beside the search filters by website and date. The ⋮ menu exports the highlights shown: Export PDF opens a tab with Chrome's print window (choose Save as PDF), and the web page and Markdown exports download a file. Choose what to show, in the same menu, hides details such as notes or dates in the library. The library's Timeline starts with a progress card (streak, daily goal, last 7 days), and the popup shows the streak at the top; the daily goal is in the popup's Settings. Highlighting also works in editable text such as an email draft; the setting "Show it while writing too" turns the toolbar off there.
+The dashboard takes at most 500 characters here. Leave the username and password empty.
+
+```text
+No account needed. Open any article, select a sentence and click a color (or press Alt+Shift+H). Click the highlight to recolor or delete it, or add a note, topics, a bookmark or a Learn more question. Reload: it is restored. Alt+Shift+M highlights and opens a note. Alt+Shift+L opens the library: search, filters, Timeline and To learn. There, Got it moves a passage to Learned; if it has a question, Review > Practice now shows it as a flashcard. The ⋮ menu exports and imports.
+```
