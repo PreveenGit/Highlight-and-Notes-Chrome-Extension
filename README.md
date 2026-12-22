@@ -10,12 +10,12 @@ Read the web the way you read a good book. Highlight text on any page, add notes
 
 - **Highlight in color.** Select text and pick a color, or press **Alt+Shift+H**. Add up to five colors of your own.
 - **Formatting stays.** Bold, italics, links, lists, headings, quotes and code look the same in your library and exports as on the page.
-- **Notes.** Write your thoughts next to any highlight, on the page or in the library.
+- **Notes.** Write your thoughts next to any highlight, on the page or in the library. **Alt+Shift+M** highlights the selected text and opens its note.
 - **Topics.** Tag highlights with subjects like memory or design, then filter, search and export by topic.
 - **Bookmark your place.** Mark the line where you stopped. Next time, **Continue reading** scrolls straight back to it.
 - **Learn more later.** Mark a passage you don't understand yet and write down your question. **Got it** moves it to your Learned list, and a progress bar fills up.
 - **Flashcards.** Learned passages with a question come back for review: tomorrow, then after longer and longer breaks as you remember them.
-- **One library.** Every highlight from every page, in Chrome's side panel (**Alt+Shift+L**) or a full tab. Search, filter by color, topic, website or date, and jump back to any passage.
+- **One library.** Every highlight from every page, in Chrome's side panel (**Alt+Shift+L**) or a full tab. Search, filter by color, topic, website or date, choose which details to show, and jump back to any passage.
 - **Progress and streaks.** Set a daily goal and keep a streak going. The Timeline shows your last 7 days and this week compared with last week.
 - **Export and back up.** Export as a PDF, a web page (HTML) or Markdown for Obsidian and Notion, or save everything to one backup file and import it on another computer.
 - **Private.** Everything stays in Chrome's local storage on your computer. No account, no servers, no tracking, no ads.
@@ -36,13 +36,13 @@ To run your own copy from this folder instead, see [Development](#development).
 
 - **Highlight:** select text and click a color in the toolbar that pops up. Or press **Alt+Shift+H** to use your last color. Add up to five colors of your own from the popup (the **+** after the colors) or the library, by color code (like `#C4B5FD`) or with the color picker.
 - **Change or remove:** click a highlight to recolor it, copy it (with its formatting), or delete it.
-- **Notes:** click a highlight, then the speech-bubble button, and type your note. A small badge marks highlights with notes; hover over one to read it. You can also add or edit notes in the library.
+- **Notes:** click a highlight, then the speech-bubble button, and type your note. Or select text and press **Alt+Shift+M** to highlight it (in your last color) and write the note in one go; after clicking a highlight, the shortcut opens its note. A small badge marks highlights with notes; hover over one to read it. You can also add or edit notes in the library.
 - **Topics:** click a highlight, then the tag button, and type topics separated by commas (or click one you've used). In the library, click a topic to see only those highlights, or search `#topic`.
 - **Bookmark:** select a line and click the bookmark button in the toolbar. A **Resume** tag marks the line, and each page keeps one bookmark. When you come back, click the toolbar icon, then **Continue reading**: the page scrolls to that line.
 - **Learn more:** click the graduation-cap button on a passage and write down your question. A **?** badge marks it on the page, and the library's **To learn** tab collects these passages from every page. Click **Got it** once you understand: the passage moves to your **Learned** list with the date, and you can write down what you learned. **Learn again** puts it back on the list.
 - **Review:** a learned passage with a question is a flashcard. The next day it's due under **Review**, next to Learned in the library's **To learn** tab, and the popup shows how many cards are waiting. Read the question, click **Show answer** (or press Space), then **Forgot**, **Hard** or **Knew it** (1, 2, 3). A round has up to 10 cards; a forgotten card comes back at the end of it, and again the next day. **Undo** takes back your last answers. The search and filters narrow the cards, so you can review one topic. With nothing due, **Practice now** goes through the next cards early without moving their dates, unless you forget one.
 - **On/off switch**, at the top of the popup: off means no toolbar and no shortcut on any page, and the icon shows OFF. Saved highlights stay on the page, and the popup and library still work.
-- **Popup** (toolbar icon): your streak and today's goal at the top (click for the Timeline), **Continue reading** if the page has a bookmark, then the page's highlights. Click one to jump to it, ✕ to delete it, plus **Copy as Markdown** and **Clear page**. Settings hold the default color, whether the toolbar shows when you select text (and whether it also does in text you're writing), the daily goal and a link to change the shortcuts (`chrome://extensions/shortcuts`).
+- **Popup** (toolbar icon): your streak and today's goal at the top (click for the Timeline), **Continue reading** if the page has a bookmark, then the page's highlights. Click one to jump to it, ✕ to delete it, plus **Copy as Markdown** and **Clear page**. Settings hold the default color, whether the toolbar shows when you select text (and whether it also does in text you're writing), the daily goal, the two highlighting shortcuts and a link to change them (`chrome://extensions/shortcuts`).
 - **Library** — every highlight on every page. Open it in the **side panel** with the popup's side-panel button or **Alt+Shift+L**, or in a **full tab** with the popup's other button (or **Open in a tab** inside the side panel).
   - **This page** (side panel only) follows the tab you're on. **All pages** shows one card per page. **To learn** lists the passages to learn, and its switch shows the ones you've learned, and the flashcards to review. **Timeline** lists every highlight, newest first, under a progress card: your streak, today's goal and the last 7 days (highlights made and passages learned), worked out from the dates already stored.
   - Search matches highlight text, notes, topics, page titles and URLs (every word must match; `#word` matches topics starting with it). Color chips filter by color, topic chips by topic, and the menu sorts by newest, oldest, site or most highlights.
@@ -51,6 +51,7 @@ To run your own copy from this folder instead, see [Development](#development).
   - Highlights keep the formatting of the page: paragraphs, line breaks, bold, italics, links, lists, headings, quotes and code. Long ones are cut short, with **Show more**. Highlights made before version 1.16 are plain text, and pictures aren't saved.
   - Recolor, copy or delete single highlights, or copy/delete a whole page's. Deleting shows **Undo** for a few seconds. Open tabs update right away.
   - The **⋮** menu exports what you see, with the search and filters applied, as a PDF, a web page (HTML) or Markdown. Its first line says how many highlights that is. **Export PDF** opens the highlights in a tab with Chrome's print window: choose **Save as PDF** as the printer. The web page is one file that works offline. The menu also exports everything as a JSON backup, and imports a backup. Importing merges: highlights you already have are kept and skipped.
+  - **Choose what to show**, in the same menu, hides details you don't need: website icons, website names, dates and times, notes, topics, Learn more, and the quick buttons under a highlight. It only changes the library, in every tab and the side panel. The To learn tab keeps its questions, a search still shows the hidden note or topic it found, and exports include everything.
 
 Highlights can't be added on Chrome's own pages (`chrome://…`), the Chrome Web Store or the built-in PDF viewer, inside plain text boxes (`<input>`, `<textarea>`), or in editors that draw their own text, like Google Docs.
 
@@ -73,12 +74,12 @@ Text you can edit (email drafts, documents, ChatGPT's writing blocks and prompts
 | `content/toolbar.js` | Floating toolbar and note box (closed Shadow DOM, so page CSS can't touch it) |
 | `content/main.js` | Wiring: selection events, restore on load, messages |
 | `content/highlight.css` | Highlight styles |
-| `background.js` | Keyboard commands (highlight the selection, open the side panel); opens the guide on first install |
+| `background.js` | Keyboard commands (highlight the selection, with or without a note, and open the side panel); opens the guide on first install |
 | `popup/` | The toolbar popup |
 | `library/` | The library page (side panel and tab); `data.js` holds its search, filter, sort, export and import logic; `print.html` is the page behind Export PDF |
 | `guide/` | The built-in guide, with a practice area that runs the real highlighter without saving anything |
 
-**Saving.** Each page is stored under the key `hl:<url>` (the `#hash` and `utm_*` parameters are dropped, so they count as the same page). Every highlight keeps its color, the date it was made and two anchors: its character offsets in the page text, and a quote — the exact text plus 32 characters of context on each side. A note, topics, the bookmark, the Learn more state and the review schedule are optional fields on the same highlight, so they move and back up with it. Settings, including custom colors and the daily goal, are under `settings`.
+**Saving.** Each page is stored under the key `hl:<url>` (the `#hash` and `utm_*` parameters are dropped, so they count as the same page). Every highlight keeps its color, the date it was made and two anchors: its character offsets in the page text, and a quote — the exact text plus 32 characters of context on each side. A note, topics, the bookmark, the Learn more state and the review schedule are optional fields on the same highlight, so they move and back up with it. Settings, including custom colors, the daily goal and the details hidden in the library, are under `settings`.
 
 **Formatting.** The plain text of a highlight is always saved; search, previews and restoring use only that. If the passage has formatting, the highlight also gets a `rich` field: a list of paragraphs, headings, list items, quotes and code blocks, each with pieces of text marked bold, italic, link and so on. It's data, never the page's HTML, and it's shown by creating elements one by one, so nothing from a page can run in the library. Capture looks at how the text is drawn rather than at its tags, so bold made with CSS counts. Links are kept only if they're `http`, `https` or `mailto`. If the words don't match the plain text, the formatting is dropped. The same check runs on imported backups.
 
@@ -106,6 +107,8 @@ Text you can edit (email drafts, documents, ChatGPT's writing blocks and prompts
 4. Reload any tabs that were already open.
 
 The unpacked copy has its own ID and its own storage, so it doesn't see the highlights you made with the store version. Turn one of them off while you use the other, or both will run on every page.
+
+When adding a keyboard command, check in a real Chrome that its suggested key gets assigned: Chrome silently skips keys it uses itself (Alt+Shift+N is one).
 
 There is no build step: edit a file, then click the reload icon on the extension's card in `chrome://extensions` and reload the page.
 

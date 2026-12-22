@@ -946,6 +946,25 @@ kbd {
   text-decoration: underline;
 }
 
+.shortcuts {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.shortcuts div {
+  display: flex;
+  align-items: center;
+}
+
+.shortcuts dt {
+  min-width: 74px;
+}
+
+.shortcuts dd {
+  margin: 0;
+}
+
 /* ---- On and off ----------------------------------------------------------- */
 
 /* The on/off switch under the header. Off is tinted, so it's noticed. */

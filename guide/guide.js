@@ -9,6 +9,14 @@
 
   const CHANGES = [
     {
+      version: '1.17',
+      title: 'A shortcut for notes, and a library that shows what you want',
+      items: [
+        'Select text and press Alt+Shift+M to highlight it and write a note right away. After clicking a highlight, it opens that note.',
+        'Choose what the library shows, from its ⋮ menu: hide website icons and names, dates, notes, topics, Learn more or the quick buttons.'
+      ]
+    },
+    {
       version: '1.16',
       title: 'Highlights keep their formatting',
       items: [
@@ -73,6 +81,7 @@
   const COMMANDS = {
     _execute_action: 'Open the Highlight popup',
     'highlight-selection': 'Highlight the selected text',
+    'add-note': 'Highlight the selected text and add a note',
     'open-side-panel': 'Open the library in the side panel'
   };
 

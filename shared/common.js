@@ -24,9 +24,12 @@
     showToolbar: true, // show the color toolbar when text is selected
     toolbarInEditors: true, // ...also in text the user is writing (an email draft, a document)
     customColors: [], // the user's own colors ("#rrggbb"), shown after the built-in ones
+    hiddenFields: [], // details left out of the library (see HL.FIELDS)
     dailyGoal: 3 // highlights made + passages learned a day; 0 = no goal
   };
   HL.MAX_DAILY_GOAL = 50;
+  // The details of a highlight that the library can hide.
+  HL.FIELDS = ['icon', 'site', 'date', 'note', 'tags', 'learn', 'buttons'];
 
   // ---- Colors ---------------------------------------------------------------
   // A highlight's `color` is a built-in name ("yellow") or a custom "#rrggbb".
@@ -83,9 +86,10 @@
   };
 
   // Message types between popup/background and the content script.
-  // HIGHLIGHT_SELECTION doubles as the keyboard command name in manifest.json.
+  // The first two double as the keyboard command names in manifest.json.
   HL.MSG = {
     HIGHLIGHT_SELECTION: 'highlight-selection',
+    ADD_NOTE: 'add-note',
     LIST: 'list',
     SCROLL_TO: 'scroll-to',
     DELETE: 'delete',
@@ -293,6 +297,8 @@
     settings.enabled = settings.enabled !== false;
     settings.toolbarInEditors = settings.toolbarInEditors !== false;
     settings.customColors = HL.customColors(settings);
+    const hidden = Array.isArray(settings.hiddenFields) ? settings.hiddenFields : [];
+    settings.hiddenFields = HL.FIELDS.filter((field) => hidden.includes(field));
     if (!HL.isColor(settings.defaultColor)) settings.defaultColor = HL.DEFAULT_SETTINGS.defaultColor;
     const goal = settings.dailyGoal;
     settings.dailyGoal =

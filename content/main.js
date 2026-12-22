@@ -173,6 +173,21 @@
     return range ? highlightRange(range, color) : null;
   }
 
+  // The note shortcut: highlights the selection and opens its note box, or opens the
+  // note of the highlight whose toolbar is showing. A box that's already open stays.
+  async function noteFromShortcut() {
+    if (HL.toolbar.isEditingNote()) return false;
+    const range = selectedRange();
+    if (range) {
+      pendingRange = range.cloneRange();
+      activeId = null;
+    } else if (!activeId || !HL.toolbar.isOpen()) {
+      return false;
+    }
+    await openEditor('note');
+    return HL.toolbar.isEditingNote();
+  }
+
   function removeHighlight(id) {
     HL.store.remove(id);
     unresolved.delete(id);
@@ -516,6 +531,8 @@
         HL.toolbar.commitNote();
         HL.toolbar.hide();
         return { ok: !!highlightSelection(settings.defaultColor) };
+      case HL.MSG.ADD_NOTE:
+        return isOn() ? noteFromShortcut().then((ok) => ({ ok })) : { ok: false };
       case HL.MSG.LIST:
         return { title: document.title, url: location.href, highlights: listHighlights() };
       case HL.MSG.SCROLL_TO:

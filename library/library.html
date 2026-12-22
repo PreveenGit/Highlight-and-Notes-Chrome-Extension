@@ -20,7 +20,7 @@
           <svg viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z" /></svg>
         </button>
         <div class="menu">
-          <button id="menuButton" type="button" class="icon-btn" title="Export and import" aria-label="Export and import" aria-haspopup="menu" aria-expanded="false">
+          <button id="menuButton" type="button" class="icon-btn" title="Menu" aria-label="Menu" aria-haspopup="menu" aria-expanded="false">
             <svg viewBox="0 0 24 24"><path d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" /></svg>
           </button>
           <div id="menu" class="menu-list" role="menu" hidden>
@@ -32,6 +32,7 @@
             <button type="button" role="menuitem" data-command="export-json">Export backup (JSON)</button>
             <button type="button" role="menuitem" data-command="import">Import backup…</button>
             <hr class="menu-sep" />
+            <button type="button" role="menuitem" data-command="fields" aria-haspopup="dialog">Choose what to show…</button>
             <button type="button" role="menuitem" data-command="guide">How Highlight works</button>
           </div>
         </div>

@@ -130,6 +130,7 @@
   chrome.commands = {
     getAll: async () => [
       { name: 'highlight-selection', shortcut: 'Alt+Shift+H' },
+      { name: 'add-note', shortcut: 'Alt+Shift+M' },
       { name: 'open-side-panel', shortcut: 'Alt+Shift+L' }
     ]
   };

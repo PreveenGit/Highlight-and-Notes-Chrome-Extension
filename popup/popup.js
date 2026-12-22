@@ -23,7 +23,7 @@
   renderColors();
   renderToolbarSettings();
   renderGoalSetting();
-  renderShortcut();
+  renderShortcuts();
   await refresh();
 
   function send(msg) {
@@ -493,10 +493,12 @@
     await renderProgress();
   });
 
-  async function renderShortcut() {
+  async function renderShortcuts() {
     const commands = await chrome.commands.getAll();
-    const command = commands.find((c) => c.name === HL.MSG.HIGHLIGHT_SELECTION);
-    if (command && command.shortcut) $('shortcut').textContent = command.shortcut;
+    for (const [id, name] of [['shortcutHighlight', HL.MSG.HIGHLIGHT_SELECTION], ['shortcutNote', HL.MSG.ADD_NOTE]]) {
+      const command = commands.find((c) => c.name === name);
+      if (command && command.shortcut) $(id).textContent = command.shortcut;
+    }
   }
 
   $('shortcuts').addEventListener('click', () => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }));

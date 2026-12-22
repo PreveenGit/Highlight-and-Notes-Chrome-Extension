@@ -23,17 +23,17 @@ chrome.commands.onCommand.addListener((command, tab) => {
   if (command === OPEN_SIDE_PANEL) {
     // Must be called right away: opening the panel needs the command's user gesture.
     if (tab) chrome.sidePanel.open({ windowId: tab.windowId });
-  } else if (command === HL.MSG.HIGHLIGHT_SELECTION) {
-    highlightSelection(tab);
+  } else if (command === HL.MSG.HIGHLIGHT_SELECTION || command === HL.MSG.ADD_NOTE) {
+    sendToPage(tab, command);
   }
 });
 
-// Forwards the shortcut to the page's content script.
-async function highlightSelection(tab) {
+// Forwards a shortcut to the page's content script.
+async function sendToPage(tab, type) {
   if (!tab) [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab || tab.id === undefined) return;
   try {
-    await chrome.tabs.sendMessage(tab.id, { type: HL.MSG.HIGHLIGHT_SELECTION });
+    await chrome.tabs.sendMessage(tab.id, { type });
   } catch {
     // No content script here: chrome:// pages, the Web Store, or a tab that was
     // open before the extension was installed (reload it).

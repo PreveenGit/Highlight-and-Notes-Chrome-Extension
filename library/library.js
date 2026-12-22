@@ -13,6 +13,17 @@
     tags: { placeholder: 'e.g. biology, memory', label: 'Topics' }
   };
 
+  // What "Choose what to show" lists, for each of HL.FIELDS: a name and what it covers.
+  const FIELD_LABELS = {
+    icon: ['Website icons'],
+    site: ['Website names'],
+    date: ['Dates and times'],
+    note: ['Notes'],
+    tags: ['Topics'],
+    learn: ['Learn more', 'Questions and Got it (To learn keeps them)'],
+    buttons: ['Quick buttons', 'Add note, Add topic, Learn more']
+  };
+
   const ICONS = {
     chevron: 'M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z',
     learn: 'M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z',
@@ -150,6 +161,15 @@
     return !!(state.query.trim() || state.colors.size || state.tag || siteFilter() || dateFiltering());
   }
 
+  // Whether to show a detail (one of HL.FIELDS), or leave it out because the user chose
+  // so. A hidden one still shows where the search found its `text`, so that every result
+  // makes sense.
+  function shows(field, text = '') {
+    if (!settings.hiddenFields.includes(field)) return true;
+    const lower = text.toLowerCase();
+    return HL.data.searchTerms(state.query).some((term) => lower.includes(term));
+  }
+
   // The page as currently shown, i.e. with the search and filters applied.
   function visiblePage(key) {
     const page = findPage(key);
@@ -281,8 +301,8 @@
     name.title = page.url;
     const site = el('span', 'muted');
     site.textContent = page.site;
-    title.append(name, site);
-    top.append(tile, title);
+    title.append(name, ...(shows('site', page.site) ? [site] : []));
+    top.append(...(shows('icon') ? [tile] : []), title);
 
     const stats = el('div', 'hero-stats');
     const stat = (n, label, cls = '') => {
@@ -329,7 +349,7 @@
       `<svg class="jump-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.arrow}"/></svg>`;
     card.querySelector('.jump-text').textContent = `“${bookmark.text}”`;
     card.querySelector('.jump-when').textContent =
-      bookmark.found === false ? 'Not on the page right now' : `Saved ${ago(bookmark.createdAt)}`;
+      bookmark.found === false ? 'Not on the page right now' : shows('date') ? `Saved ${ago(bookmark.createdAt)}` : '';
     return card;
   }
 
@@ -736,7 +756,7 @@
     const where = el('span');
     where.textContent = page.title;
     where.title = page.url;
-    source.append(favicon(page), where);
+    source.append(...(shows('icon') ? [favicon(page)] : []), where);
 
     if (!session.shown) {
       const show = el('button', 'review-show');
@@ -769,7 +789,7 @@
     addPassage(passage, h);
     card.append(passage);
     const note = HL.noteOf(h);
-    if (note) {
+    if (note && shows('note')) {
       const noteEl = el('div', 'user-note');
       noteEl.textContent = note;
       card.append(noteEl);
@@ -956,7 +976,7 @@
     // The note, if any, stays a note.
     const note = HL.noteOf(h);
     if (editing('note')) card.append(noteEditor());
-    else if (note) {
+    else if (note && shows('note', note)) {
       const noteEl = el('button', 'user-note');
       noteEl.type = 'button';
       noteEl.dataset.action = 'note';
@@ -993,9 +1013,10 @@
     const source = el('span', 'learn-src');
     const where = el('span');
     const review = HL.data.isCard(h) ? `review ${HL.data.comesBack(HL.data.daysUntilDue(h))}` : '';
-    where.textContent = [page.title, learned ? `learned ${ago(h.learnedAt)}` : ago(h.createdAt), review].filter(Boolean).join(' · ');
+    const when = learned ? `learned ${ago(h.learnedAt)}` : ago(h.createdAt);
+    where.textContent = [page.title, ...(shows('date') ? [when, review] : [])].filter(Boolean).join(' · ');
     where.title = page.url;
-    source.append(favicon(page), where);
+    source.append(...(shows('icon') ? [favicon(page)] : []), where);
     const tools = el('div', 'learn-tools');
     const extra = el('div', 'item-actions');
     extra.append(
@@ -1098,8 +1119,8 @@
       badge.textContent = 'Current tab';
       meta.append(badge);
     }
-    meta.append([page.site, ago(page.lastAt)].filter(Boolean).join(' · '));
-    title.append(link, meta);
+    meta.append([shows('site', page.site) ? page.site : '', shows('date') ? ago(page.lastAt) : ''].filter(Boolean).join(' · '));
+    title.append(link, ...(meta.textContent ? [meta] : []));
 
     const count = el('span', 'count-pill');
     count.textContent = String(n);
@@ -1111,7 +1132,7 @@
       iconButton('delete', `Delete ${n} highlight${plural(n)}`, 'delete-page')
     );
 
-    head.append(tile, title, colorDots(page.highlights), count, actions);
+    head.append(...(shows('icon') ? [tile] : []), title, colorDots(page.highlights), count, actions);
     if (collapsible) {
       const toggle = iconButton('chevron', collapsed ? 'Expand' : 'Collapse', 'toggle');
       toggle.classList.add('toggle');
@@ -1188,7 +1209,7 @@
 
     // The note and the Learn more question are their own buttons: clicking one edits it.
     let noteEl = null;
-    if (note && editingField !== 'note') {
+    if (note && editingField !== 'note' && shows('note', note)) {
       noteEl = el('button', 'user-note');
       noteEl.type = 'button';
       noteEl.dataset.action = 'note';
@@ -1196,7 +1217,7 @@
       appendWithHits(noteEl, note, terms);
     }
     let questionEl = null;
-    if (question && editingField !== 'question') {
+    if (question && editingField !== 'question' && shows('learn', question)) {
       questionEl = el('button', 'item-question');
       questionEl.type = 'button';
       questionEl.dataset.action = 'question';
@@ -1215,19 +1236,20 @@
       tag.textContent = 'Bookmark';
       meta.append(tag);
     }
-    if (learnState !== 'none') {
+    if (learnState !== 'none' && shows('learn', question)) {
       const tag = el('span', learnState === 'learn' ? 'learn-tag' : 'learned-tag');
       tag.textContent = learnState === 'learn' ? 'Learn more' : 'Learned';
       meta.append(tag);
     }
     // On the timeline (showPage) the day is the heading, so the time of day is
     // enough, and the page gets its icon.
-    if (showPage) meta.append(favicon(page));
+    if (showPage && shows('icon')) meta.append(favicon(page));
+    const when = showPage ? timeOfDay(h.createdAt) : ago(h.createdAt);
     meta.append(
       [
         showPage ? page.title : '',
-        showPage ? page.site : '',
-        orphan ? 'Not found on the page right now' : showPage ? timeOfDay(h.createdAt) : ago(h.createdAt)
+        showPage && shows('site', page.site) ? page.site : '',
+        orphan ? 'Not found on the page right now' : shows('date') ? when : ''
       ]
         .filter(Boolean)
         .join(' · ')
@@ -1246,11 +1268,11 @@
     // nothing ever covers the quick actions.
     const foot = el('div', 'item-foot');
     const tools = el('div', 'tools');
-    if (!editing) {
-      if (!note) tools.append(pillButton('note', 'Add note', 'note'));
-      if (!HL.tagsOf(h).length) tools.append(pillButton('tag', 'Add topic', 'tags', 'Add topics, like biology or memory'));
+    if (!editing && shows('buttons')) {
+      if (!note && shows('note')) tools.append(pillButton('note', 'Add note', 'note'));
+      if (!HL.tagsOf(h).length && shows('tags')) tools.append(pillButton('tag', 'Add topic', 'tags', 'Add topics, like biology or memory'));
       // Learned passages are managed in the To learn tab (Learned), so no button here.
-      if (learnState !== 'learned') {
+      if (learnState !== 'learned' && shows('learn')) {
         tools.append(
           learnState === 'learn'
             ? pillButton('check', 'Got it', 'learn', 'Got it: move to Learned')
@@ -1265,6 +1287,8 @@
       iconButton('copy', 'Copy text', 'copy'),
       iconButton('delete', h.bookmark ? 'Delete bookmark' : 'Delete highlight', 'delete')
     );
+    // With the details and buttons hidden, the icons get no line of their own.
+    li.classList.toggle('bare', !meta.textContent && !meta.children.length && !tools.children.length);
     tools.append(actions);
     foot.append(meta, tools);
     body.append(foot);
@@ -1356,7 +1380,7 @@
   // topics); the last chip edits them. Nothing when it has none.
   function topicChips(h, terms) {
     const tags = HL.tagsOf(h);
-    if (!tags.length) return null;
+    if (!tags.length || !shows('tags', tags.map((tag) => `#${tag}`).join(' '))) return null;
     const row = el('div', 'topics');
     for (const tag of tags) {
       const on = state.tag === tag;
@@ -1575,14 +1599,83 @@
     return b;
   }
 
+  // ---- Choosing what to show -----------------------------------------------
+
+  let openedPanel = null; // the small panel that's open, if any: { panel, anchor }
+
+  // A switch for each detail of a highlight. The library behind it changes right away.
+  function openFieldsPanel(anchor) {
+    closePanel();
+    const panel = el('div', 'color-panel fields-panel');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', 'Choose what to show');
+    const title = el('p', 'cp-title');
+    title.textContent = 'Choose what to show';
+    const list = el('div', 'fields');
+    for (const field of HL.FIELDS) {
+      const [name, detail] = FIELD_LABELS[field];
+      const row = el('label', 'field');
+      const box = el('input');
+      box.type = 'checkbox';
+      box.name = field;
+      box.checked = !settings.hiddenFields.includes(field);
+      const text = el('span');
+      text.textContent = name;
+      row.append(box, text);
+      if (detail) {
+        const more = el('small');
+        more.textContent = detail;
+        text.append(more);
+      }
+      list.append(row);
+    }
+    const foot = el('div', 'fields-foot');
+    const hint = el('p', 'cp-note');
+    hint.textContent = 'Only for the library. Exports always have everything.';
+    const all = el('button', 'link-btn');
+    all.type = 'button';
+    all.textContent = 'Show all';
+    foot.append(hint, all);
+    panel.append(title, list, foot);
+
+    const boxes = [...list.querySelectorAll('input')];
+    const update = () => {
+      all.disabled = boxes.every((box) => box.checked);
+      saveHiddenFields(boxes.filter((box) => !box.checked).map((box) => box.name));
+    };
+    all.disabled = boxes.every((box) => box.checked);
+    list.addEventListener('change', update);
+    all.addEventListener('click', () => {
+      for (const box of boxes) box.checked = true;
+      boxes[0].focus(); // the button is about to be disabled
+      update();
+    });
+    panel.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      closePanel();
+      anchor.focus();
+    });
+
+    document.body.append(panel);
+    placePanel(panel, anchor.getBoundingClientRect());
+    openedPanel = { panel, anchor };
+    boxes[0].focus();
+  }
+
+  async function saveHiddenFields(hiddenFields) {
+    settings = HL.cleanSettings({ ...settings, hiddenFields });
+    render();
+    await HL.setSettings({ hiddenFields });
+  }
+
   // ---- Your own colors -----------------------------------------------------
 
   // A small panel to add a custom color (suggestions, the color picker or a typed
   // code) and, from the filter row, to remove ones you added. `onAdd(hex)` runs
   // after the color is saved to the palette.
-  let colorPanel = null;
   function openColorPanel(anchor, { manage = false, onAdd = null } = {}, rect = anchor.getBoundingClientRect()) {
-    closeColorPanel();
+    closePanel();
     const custom = HL.customColors(settings);
     const taken = HL.palette(settings).map(HL.colorValue);
     const panel = el('div', 'color-panel');
@@ -1670,7 +1763,7 @@
         if (!hex) return fail('Enter a color code like #C4B5FD.');
         if (HL.palette(settings).map(HL.colorValue).includes(hex)) return fail("That color's already in your colors.");
         await saveCustomColors([...HL.customColors(settings), hex]);
-        closeColorPanel();
+        closePanel();
         if (onAdd) await onAdd(hex);
       });
       setDraft(choices[0] || '#c4b5fd');
@@ -1687,14 +1780,14 @@
     panel.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
-      closeColorPanel();
+      closePanel();
       if (anchor.isConnected) anchor.focus();
     });
 
     document.body.append(panel);
     placePanel(panel, rect);
     anchor.setAttribute('aria-expanded', 'true');
-    colorPanel = { panel, anchor };
+    openedPanel = { panel, anchor };
     const code = panel.querySelector('input[type=text]');
     if (code) {
       code.focus();
@@ -1712,11 +1805,12 @@
     panel.style.left = `${Math.max(8, left)}px`;
   }
 
-  function closeColorPanel() {
-    if (!colorPanel) return;
-    colorPanel.panel.remove();
-    colorPanel.anchor.setAttribute('aria-expanded', 'false');
-    colorPanel = null;
+  function closePanel() {
+    if (!openedPanel) return;
+    openedPanel.panel.remove();
+    // The menu button's state is about its menu, not about this panel.
+    if (openedPanel.anchor !== $('menuButton')) openedPanel.anchor.setAttribute('aria-expanded', 'false');
+    openedPanel = null;
   }
 
   // Saves the custom colors. A removed default color falls back to yellow;
@@ -1838,8 +1932,8 @@
         break;
       case 'add-color-item':
         // Add a color of your own and use it for this highlight.
-        if (colorPanel && colorPanel.anchor === target) {
-          closeColorPanel();
+        if (openedPanel && openedPanel.anchor === target) {
+          closePanel();
           break;
         }
         openColorPanel(target, {
@@ -2221,7 +2315,7 @@
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.action === 'add-color') {
-        if (colorPanel && colorPanel.anchor === b) closeColorPanel();
+        if (openedPanel && openedPanel.anchor === b) closePanel();
         else openColorPanel(b, { manage: true, onAdd: (hex) => toast(`Added ${hex.toUpperCase()} to your colors`) });
         return;
       }
@@ -2288,6 +2382,7 @@
       else if (b.dataset.command === 'export-md') exportMarkdown();
       else if (b.dataset.command === 'export-json') exportBackup();
       else if (b.dataset.command === 'import') $('importFile').click();
+      else if (b.dataset.command === 'fields') openFieldsPanel($('menuButton'));
       else if (b.dataset.command === 'guide') chrome.tabs.create({ url: chrome.runtime.getURL('guide/guide.html') });
     });
     $('importFile').addEventListener('change', (e) => {
@@ -2299,7 +2394,7 @@
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.menu')) setMenu(false);
       if (!e.target.closest('.item.picking')) closePickers();
-      if (colorPanel && !e.target.closest('.color-panel, [data-action^="add-color"]')) closeColorPanel();
+      if (openedPanel && !e.target.closest('.color-panel, [data-action^="add-color"], [data-command="fields"]')) closePanel();
     });
     // Reviewing: Space or Enter shows the answer, then 1, 2 and 3 say how it went.
     document.addEventListener('keydown', (e) => {
@@ -2318,7 +2413,7 @@
       if (e.key !== 'Escape') return;
       setMenu(false);
       closePickers();
-      closeColorPanel();
+      closePanel();
       cancelNote();
     });
 

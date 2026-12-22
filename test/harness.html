@@ -1275,6 +1275,13 @@
         eq([writing(undefined), writing({ showToolbar: false }), writing({ toolbarInEditors: false }), writing({ toolbarInEditors: 0 })].join(), 'true,true,false,true', 'toolbar while writing');
       });
 
+      test('cleanSettings keeps only known details in the hidden list', () => {
+        const hidden = (hiddenFields) => HL.cleanSettings({ hiddenFields }).hiddenFields.join();
+        eq([hidden(undefined), hidden(null), hidden('note'), hidden({}), hidden([])].join('|'), '||||', 'nothing hidden by default or with bad values');
+        eq(hidden(['note', 'icon', 'note', 'title', 5]), 'icon,note', 'known ones, once each');
+        eq(HL.DEFAULT_SETTINGS.hiddenFields.length, 0, 'the defaults stay as they are');
+      });
+
       // Runs after the synchronous tests: migrateLearnQuestions against a fake
       // chrome.storage.local, twice, to show it runs only once.
       async function migrationTest() {
