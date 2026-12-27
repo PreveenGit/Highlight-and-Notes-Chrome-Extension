@@ -607,6 +607,10 @@ button.stat:hover {
   margin-top: 12px;
 }
 
+.actions .wide {
+  grid-column: 1 / -1;
+}
+
 /* ---- Buttons ------------------------------------------------------------- */
 
 .btn {

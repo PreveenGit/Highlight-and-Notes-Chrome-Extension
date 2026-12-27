@@ -18,10 +18,10 @@
   </head>
   <body>
     <h1>Privacy policy</h1>
-    <p class="muted">Highlight &amp; Library (Chrome extension) · Effective December 22, 2026</p>
+    <p class="muted">Highlight &amp; Library (Chrome extension) · Effective December 27, 2026</p>
 
     <p>
-      Highlight &amp; Library (“Highlight” for short) lets you highlight text and save images on web pages, and keeps a library of
+      Highlight &amp; Library (“Highlight” for short) lets you highlight text and save images and screenshots on web pages, and keeps a library of
       them. This policy explains what
       the extension stores and where. In short: <strong>everything stays on your computer.</strong> The extension has no
       servers, never sends your data anywhere, and contains no analytics, ads or tracking.
@@ -34,6 +34,7 @@
       <tr><td>The text you highlight, plus up to 32 characters before and after it</td><td>To find the same text and highlight it again when you return to the page</td></tr>
       <tr><td>The formatting of that text: bold, italics, lists, headings, quotes, code, and the addresses of any links in it</td><td>To show, copy and export the highlight the way it looked on the page</td></tr>
       <tr><td>For each image you choose to save: a copy of the picture, its address (URL) and size, and its description or caption from the page</td><td>To show it in the library and exports, let you search for it, and mark it when you return to the page</td></tr>
+      <tr><td>For each screenshot you choose to save: the picture of the part of the page you selected, its size and place on the page, a short piece of nearby text, and the description or caption of what it shows, if the page has one</td><td>To show it in the library and exports, let you search for it, and find its place when you return to the page</td></tr>
       <tr><td>The address (URL) and title of each page where you made a highlight</td><td>To know which page a highlight belongs to and to list pages in the library</td></tr>
       <tr><td>Each highlight's color, position in the page text, the time you made it, and whether you marked it as a bookmark or to learn more</td><td>To show it the way you made it and to sort and filter the library</td></tr>
       <tr><td>Any note you write on a highlight</td><td>To show it with the highlight and let you search your notes</td></tr>
@@ -62,10 +63,18 @@
       keeps only the part with the image, and discards the rest at once. All of this happens on your device.
     </p>
 
+    <h2>Saving screenshots</h2>
+    <p>
+      A screenshot is taken only when you start one, with the keyboard shortcut, the right-click menu or the button in the
+      extension's popup, and then select a part of the page or everything visible. The extension takes a picture of the
+      visible part of the tab, keeps only what you selected, and discards the rest at once. A screenshot contains whatever
+      was on the page there, so take care with pages that show personal information. It is stored on your device only.
+    </p>
+
     <h2>Where it is stored</h2>
     <p>
       All data is kept in Chrome's local extension storage (<code>chrome.storage.local</code>, and the extension's own
-      database for the copies of images) on your device. It is not
+      database for images and screenshots) on your device. It is not
       synced to your Google account and is not sent to the developer or to anyone else.
     </p>
 
@@ -77,7 +86,7 @@
 
     <h2>Export and import</h2>
     <p>
-      When you choose <em>Export</em>, the extension creates a file (a web page, Markdown or JSON, with your saved images in the web page and JSON) and Chrome saves it
+      When you choose <em>Export</em>, the extension creates a file (a web page, Markdown or JSON, with your saved images and screenshots in the web page and JSON) and Chrome saves it
       where you choose. <em>Export PDF</em> shows your highlights in a tab and opens Chrome's print window, where you save
       or print them. All of this happens on your device. When you choose <em>Import</em>, it reads the file you pick. What happens to those files afterwards is up
       to you.
@@ -87,8 +96,8 @@
     <ul>
       <li><strong>Read and change data on the websites you visit</strong> — to draw highlights on pages and restore them when you come back.</li>
       <li><strong>Storage and unlimited storage</strong> — to keep your highlights and settings on your device, even large libraries.</li>
-      <li><strong>Context menus</strong> — to add <em>Save image to Highlight</em> to the menu when you right-click a picture.</li>
-      <li><strong>Active tab</strong> — to take the picture of the tab described under “Saving images”, only right after you choose that menu item.</li>
+      <li><strong>Context menus</strong> — to add <em>Save image to Highlight</em> to the menu when you right-click a picture, and <em>Save a screenshot to Highlight</em> elsewhere on a page.</li>
+      <li><strong>Active tab</strong> — to take the pictures of the tab described under “Saving images” and “Saving screenshots”, only after you ask for one.</li>
       <li><strong>Side panel</strong> — to show your highlight library beside the page.</li>
       <li><strong>Favicons</strong> — to show each page's icon in the library (Chrome provides these locally).</li>
     </ul>

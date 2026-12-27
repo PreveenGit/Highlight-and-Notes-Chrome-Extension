@@ -1,6 +1,6 @@
 # Highlight & Library — a Chrome extension
 
-Read the web the way you read a good book. Highlight text and save images on any page, add notes, bookmark your place and mark what to learn later. Everything is saved on your computer and comes back when you return to the page. It's called **Highlight** for short, in the popup, the guide and below.
+Read the web the way you read a good book. Highlight text and save images and screenshots on any page, add notes, bookmark your place and mark what to learn later. Everything is saved on your computer and comes back when you return to the page. It's called **Highlight** for short, in the popup, the guide and below.
 
 **[Add to Chrome](https://chromewebstore.google.com/detail/hmkkngoakbmjbglnjohkjlaibagmkadl)** · [Watch the one-minute demo](https://youtu.be/G6EQ_FWqFbQ) · [Product page](https://preveenchandran.in/extensions/highlight) · [Privacy policy](https://preveengit.github.io/Highlight-and-Notes-Chrome-Extension/privacy-policy.html)
 
@@ -11,6 +11,7 @@ Read the web the way you read a good book. Highlight text and save images on any
 - **Highlight in color.** Select text and pick a color, or press **Alt+Shift+H**. Add up to five colors of your own.
 - **Formatting stays.** Bold, italics, links, lists, headings, quotes and code look the same in your library and exports as on the page.
 - **Images.** Right-click a picture to save it with your highlights, with its own color, note, topics or question.
+- **Screenshots.** Press **Alt+Shift+S** and drag over any part of a page to save a picture of it.
 - **Notes.** Write your thoughts next to any highlight, on the page or in the library. **Alt+Shift+M** highlights the selected text and opens its note.
 - **Topics.** Tag highlights with subjects like memory or design, then filter, search and export by topic.
 - **Bookmark your place.** Mark the line where you stopped. Next time, **Continue reading** scrolls straight back to it.
@@ -38,6 +39,7 @@ To run your own copy from this folder instead, see [Development](#development).
 - **Highlight:** select text and click a color in the toolbar that pops up. Or press **Alt+Shift+H** to use your last color. Add up to five colors of your own from the popup (the **+** after the colors) or the library, by color code (like `#C4B5FD`) or with the color picker.
 - **Change or remove:** click a highlight to recolor it, copy it (with its formatting), or delete it.
 - **Images:** right-click a picture and choose **Save image to Highlight**. The toolbar opens for its color, note, topics or question, and the picture gets an outline in its color. To open the toolbar again, move the mouse over the picture and click the round button in its top left corner; a click on the picture itself still does what the page meant it to do. Some websites don't let extensions read their picture files. Then the picture is saved as it looks on your screen, so only the visible part.
+- **Screenshots:** press **Alt+Shift+S**, right-click an empty part of the page and choose **Save a screenshot to Highlight…**, or click **Save a screenshot** in the popup. Then drag over what you want to keep, press **Enter** for everything you can see, or **Esc** to cancel. You can scroll before you start dragging, and menus on the page stay open. The toolbar opens for its color, note, topics or question. The page itself stays unmarked: move the mouse over that part (for a large screenshot, near its top left corner) and a round button opens the toolbar again. In the library, clicking a screenshot scrolls the page to that place and outlines it.
 - **Notes:** click a highlight, then the speech-bubble button, and type your note. Or select text and press **Alt+Shift+M** to highlight it (in your last color) and write the note in one go; after clicking a highlight, the shortcut opens its note. A small badge marks highlights with notes; hover over one to read it. You can also add or edit notes in the library.
 - **Topics:** click a highlight, then the tag button, and type topics separated by commas (or click one you've used). In the library, click a topic to see only those highlights, or search `#topic`.
 - **Bookmark:** select a line and click the bookmark button in the toolbar. A **Resume** tag marks the line, and each page keeps one bookmark. When you come back, click the toolbar icon, then **Continue reading**: the page scrolls to that line.
@@ -75,11 +77,12 @@ Text you can edit (email drafts, documents, ChatGPT's writing blocks and prompts
 | `content/marker.js` | Wraps / unwraps the `<mark class="hl-mark">` elements |
 | `content/painter.js` | Paints highlights in editable text without changing it |
 | `content/images.js` | Saved images: reads the picture, finds it again and draws its outline |
+| `content/area.js` | Screenshots: dragging over a part of the page, and remembering where that was |
 | `content/store.js` | Per-page storage, and syncing with changes made elsewhere |
 | `content/toolbar.js` | Floating toolbar and note box (closed Shadow DOM, so page CSS can't touch it) |
 | `content/main.js` | Wiring: selection events, restore on load, messages |
 | `content/highlight.css` | Highlight styles |
-| `background.js` | Keyboard commands (highlight the selection, with or without a note, and open the side panel); the right-click menu, screenshots and storage for saved images; opens the guide on first install |
+| `background.js` | Keyboard commands (highlight the selection, with or without a note, save a screenshot, and open the side panel); the right-click menu, screenshots and storage for saved images; opens the guide on first install |
 | `popup/` | The toolbar popup |
 | `library/` | The library page (side panel and tab); `data.js` holds its search, filter, sort, export and import logic; `print.html` is the page behind Export PDF |
 | `guide/` | The built-in guide, with a practice area that runs the real highlighter without saving anything |
@@ -89,6 +92,8 @@ Text you can edit (email drafts, documents, ChatGPT's writing blocks and prompts
 **Formatting.** The plain text of a highlight is always saved; search, previews and restoring use only that. If the passage has formatting, the highlight also gets a `rich` field: a list of paragraphs, headings, list items, quotes and code blocks, each with pieces of text marked bold, italic, link and so on. It's data, never the page's HTML, and it's shown by creating elements one by one, so nothing from a page can run in the library. Capture looks at how the text is drawn rather than at its tags, so bold made with CSS counts. Links are kept only if they're `http`, `https` or `mailto`. If the words don't match the plain text, the formatting is dropped. The same check runs on imported backups.
 
 **Images.** A saved image is a highlight with an `image` field (address and size) instead of a quote. Its text is the picture's alt text or caption, and its position is where it sits in the page text, so it's listed in reading order. The picture itself is kept apart, in IndexedDB under the highlight's id, because the library and popup read all of `chrome.storage.local` at once. The content script fetches the file the way the page did, and keeps it as it is; files over 3 MB become a WebP of at most 2000 pixels, and SVGs, which can hold scripts, are drawn to a picture. If the website doesn't allow the fetch (no CORS), `background.js` takes a screenshot of the tab and the picture is cut out of it; that's what `activeTab` is for. On the next visit the picture is found by its address, with or without the `?query`, and by its position if it's there more than once. Pictures with a temporary `blob:` address stay in the library but can't be found on the page again. After a highlight is deleted, its picture is removed once Undo is gone.
+
+**Screenshots.** A screenshot is a saved image with an `area` (position and size) and no address. There may be no element to find it by, so its place is measured from some text inside it, or else the nearest text above or below, skipping text that stays put while scrolling. That text is saved as the usual quote, found again like a highlight, and the place follows from it, also when the page has changed above it. Without any text nearby, it's measured from the corner of the page. While you drag, mouse and key events are caught before the page sees them. The picture is a PNG, which keeps text sharp, or a WebP when that would be over 1 MB. If a chart, table or picture fills most of it, its caption or description becomes the text.
 
 **Restoring.** On load the extension searches the page text for each quote and picks the occurrence whose surrounding context matches best, using the old offset only to break ties. This still works when text is added or removed elsewhere on the page. A short quote (under 10 characters) whose context is gone is not restored, since it would likely land on the wrong word. Highlights that can't be found are kept and shown greyed out in the popup.
 

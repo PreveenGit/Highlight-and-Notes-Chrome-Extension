@@ -82,7 +82,16 @@
       color: var(--color);
       transition: transform 0.12s ease-out;
     }
-    .corner[hidden] { display: none; }
+    .corner[hidden], .frame[hidden] { display: none; }
+    /* Where a screenshot was taken: shown while the mouse is on its button, and to point it out. */
+    .frame {
+      position: fixed;
+      border-radius: 4px;
+      box-shadow: 0 0 0 3px var(--color), 0 0 0 4.5px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+    .frame.flash { animation: hl-frame 0.6s ease-in-out 3; }
+    @keyframes hl-frame { 50% { box-shadow: 0 0 0 6px #ff6d00, 0 0 0 7.5px rgba(0, 0, 0, 0.45); } }
     .corner:hover { transform: scale(1.1); }
     .corner svg { width: 16px; height: 16px; fill: currentColor; }
     .bar.message { padding: 9px 14px; color: #f1f3f4; font: 500 13px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif; }
@@ -256,7 +265,7 @@
     .text-btn.primary:hover { background: var(--accent); filter: brightness(1.08); }
     .text-btn svg { width: 15px; height: 15px; fill: currentColor; }
     @media (prefers-reduced-motion: reduce) {
-      .bar, .swatch, .icon, .icon::after, .text-btn, textarea, .note-close, .chip, .corner { animation: none; transition: none; }
+      .bar, .swatch, .icon, .icon::after, .text-btn, textarea, .note-close, .chip, .corner, .frame.flash { animation: none; transition: none; }
     }
   `;
 
@@ -264,6 +273,9 @@
   let bar = null;
   let corner = null; // the button on a saved image
   let onCorner = () => {};
+  let frame = null; // the outline of a screenshot's place
+  let cornerFrame = null; // () => the box to outline while the mouse is on the button, or null
+  let flashing = 0; // counts the flashes: a new one ends the one before
   let messageTimer = null;
   let noteArea = null; // the note editor's textarea while it is open
   let noteKind = 'note'; // 'note', 'question' or 'tags'
@@ -312,7 +324,14 @@
     corner.append(svgIcon('pen'));
     corner.addEventListener('mousedown', (e) => e.preventDefault());
     corner.addEventListener('click', () => onCorner());
-    root.append(corner, bar);
+    corner.addEventListener('pointerenter', () => {
+      if (cornerFrame && !frame.classList.contains('flash')) outline(cornerFrame(), corner.style.getPropertyValue('--color'));
+    });
+    corner.addEventListener('pointerleave', endHover);
+    frame = document.createElement('div');
+    frame.className = 'frame';
+    frame.hidden = true;
+    root.append(frame, corner, bar);
     document.documentElement.append(host);
   }
 
@@ -354,7 +373,7 @@
             ]
           : [iconButton('learn', 'Mark to learn more')]),
         ...(image ? [] : [iconButton('copy', 'Copy text')]),
-        iconButton('delete', bookmark ? 'Remove bookmark' : image ? 'Remove image from your library' : 'Remove highlight')
+        iconButton('delete', bookmark ? 'Remove bookmark' : image ? 'Remove from your library' : 'Remove highlight')
       );
     } else {
       bar.append(
@@ -380,10 +399,12 @@
     if (!stay) messageTimer = setTimeout(hide, 4000);
   }
 
-  // The button on a saved image, at `rect`, with its color and hover text.
-  function showCorner(rect, { color, label }, onClick) {
+  // The button on a saved image, at `rect`, with its color and hover text. `box` gives the
+  // place to outline while the mouse is on the button, for a screenshot.
+  function showCorner(rect, { color, label, box = null }, onClick) {
     ensure();
     onCorner = onClick;
+    cornerFrame = box;
     corner.style.setProperty('--color', HL.colorValue(color));
     corner.style.left = `${rect.left}px`;
     corner.style.top = `${rect.top}px`;
@@ -393,7 +414,46 @@
   }
 
   function hideCorner() {
-    if (corner) corner.hidden = true;
+    if (!corner || corner.hidden) return;
+    corner.hidden = true;
+    endHover();
+  }
+
+  // The outline from hovering goes; one that's pointing something out stays its two seconds.
+  function endHover() {
+    if (!frame.classList.contains('flash')) endFrame();
+  }
+
+  function outline(box, color) {
+    frame.hidden = !box;
+    if (!box) return;
+    frame.style.setProperty('--color', color);
+    for (const side of ['left', 'top', 'width', 'height']) frame.style[side] = `${box[side]}px`;
+  }
+
+  function endFrame() {
+    flashing++;
+    if (!frame) return;
+    frame.hidden = true;
+    frame.classList.remove('flash');
+  }
+
+  // Outlines a place for two seconds, following it while the page scrolls there. `boxOf`
+  // gives where it is at the moment.
+  function flashFrame(boxOf, color) {
+    ensure();
+    endFrame();
+    const mine = flashing;
+    const until = performance.now() + 2000;
+    const step = () => {
+      if (mine !== flashing) return;
+      const box = performance.now() < until ? boxOf() : null;
+      if (!box) return endFrame();
+      outline(box, HL.colorValue(color));
+      frame.classList.add('flash');
+      requestAnimationFrame(step);
+    };
+    step();
   }
 
   // The text box for a note, a Learn more question (kind 'question', purple) or
@@ -634,5 +694,5 @@
     return !!host && event.composedPath().includes(host);
   }
 
-  HL.toolbar = { init, show, showNote, showMessage, showCorner, hideCorner, hide, isOpen, isEditingNote, commitNote, handleKey, handleInput, owns };
+  HL.toolbar = { init, show, showNote, showMessage, showCorner, hideCorner, flashFrame, endFrame, hide, isOpen, isEditingNote, commitNote, handleKey, handleInput, owns };
 })();

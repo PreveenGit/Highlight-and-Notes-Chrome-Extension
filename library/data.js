@@ -219,8 +219,9 @@
   // can't hold the copy. An image without an address is named in words.
   function imageMarkdown(h) {
     const text = String(h.text || 'Image').replace(/\s+/g, ' ').trim().replace(/[\\[\]*_`<]/g, '\\$&');
+    const name = HL.imageName(h);
     const src = /^https?:/i.test(h.image.src) ? h.image.src.replace(/[ ()<>]/g, (c) => `%${c.charCodeAt(0).toString(16)}`) : '';
-    return src ? `![${text}](${src})` : `*${h.text ? `Image: ${text}` : text}*`;
+    return src ? `![${text}](${src})` : `*${h.text ? `${name}: ${text}` : name}*`;
   }
 
   // The look of an exported page. It has to stand on its own: the file is opened
@@ -287,9 +288,9 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system
     const field = (label, text) => (text ? `<p class="field" dir="auto"><b>${label}:</b> ${escapeHtml(text)}</p>` : '');
     const imageHtml = (h) => {
       const { width, height } = h.image;
-      if (!pictures[h.id]) return `<p class="caption">${escapeHtml(h.text ? `Image: ${h.text}` : 'Image')}</p>`;
+      if (!pictures[h.id]) return `<p class="caption">${escapeHtml(h.text ? `${HL.imageName(h)}: ${h.text}` : HL.imageName(h))}</p>`;
       const size = width && height ? ` width="${width}" height="${height}"` : '';
-      return `<img class="picture" src="${escapeHtml(pictures[h.id])}" alt="${escapeHtml(h.text || '')}"${size}>${h.text ? `<p class="caption">${escapeHtml(h.text)}</p>` : ''}`;
+      return `<img class="picture" src="${escapeHtml(pictures[h.id])}" alt="${escapeHtml(HL.labelOf(h))}"${size}>${h.text ? `<p class="caption">${escapeHtml(h.text)}</p>` : ''}`;
     };
     const one = (h) => {
       const state = HL.learnStateOf(h);
@@ -608,7 +609,15 @@ ${sections.join('\n')}
     if (!image || typeof image !== 'object') return null;
     const size = (n) => (Number.isFinite(n) && n > 0 ? Math.round(n) : 0);
     const src = typeof image.src === 'string' && /^(https?:|file:|data:#)/i.test(image.src) ? image.src : '';
-    return { src, width: size(image.width), height: size(image.height) };
+    const area = cleanArea(image.area);
+    return { src, width: size(image.width), height: size(image.height), ...(area ? { area } : {}) };
+  }
+
+  // Where a screenshot was taken, or null when it isn't one.
+  function cleanArea(area) {
+    if (!area || typeof area !== 'object') return null;
+    const [x, y, width, height] = ['x', 'y', 'width', 'height'].map((key) => (Number.isFinite(area[key]) ? Math.round(area[key]) : NaN));
+    return Number.isFinite(x) && Number.isFinite(y) && width > 0 && height > 0 ? { x, y, width, height } : null;
   }
 
   function cleanHighlight(h) {
@@ -628,7 +637,11 @@ ${sections.join('\n')}
       color: HL.isColor(h.color) ? h.color : HL.parseHex(h.color) || 'yellow', // built-in name or custom "#rrggbb"
       text,
       ...(rich ? { rich } : {}),
-      ...(image ? { image } : { quote: { exact: h.quote.exact, prefix: str(h.quote.prefix), suffix: str(h.quote.suffix) } }),
+      ...(image ? { image } : {}),
+      // An image has no quote, except the text a screenshot is found by.
+      ...((!image || image.area) && h.quote && typeof h.quote.exact === 'string' && h.quote.exact
+        ? { quote: { exact: h.quote.exact, prefix: str(h.quote.prefix), suffix: str(h.quote.suffix) } }
+        : {}),
       position,
       createdAt: Number.isFinite(h.createdAt) ? h.createdAt : Date.now(),
       ...(h.bookmark === true && !image ? { bookmark: true } : {}),

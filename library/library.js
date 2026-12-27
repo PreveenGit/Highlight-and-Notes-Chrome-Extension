@@ -1025,9 +1025,9 @@
     const extra = el('div', 'item-actions');
     extra.append(
       ...(h.image ? [iconButton('view', 'View larger', 'view')] : []),
-      iconButton('copy', h.image ? 'Copy image' : 'Copy text', 'copy'),
+      iconButton('copy', h.image ? `Copy ${HL.imageName(h).toLowerCase()}` : 'Copy text', 'copy'),
       ...(learned ? [iconButton('close', 'Remove from Learned', 'unlearn')] : []),
-      iconButton('delete', h.image ? 'Delete image' : 'Delete highlight', 'delete')
+      iconButton('delete', h.image ? `Delete ${HL.imageName(h).toLowerCase()}` : 'Delete highlight', 'delete')
     );
     tools.append(extra);
     if (learned) {
@@ -1290,8 +1290,8 @@
     actions.append(
       ...(h.image ? [iconButton('view', 'View larger', 'view')] : []),
       ...(h.bookmark ? [] : [iconButton('palette', 'Change color', 'pick')]), // bookmarks have no color
-      iconButton('copy', h.image ? 'Copy image' : 'Copy text', 'copy'),
-      iconButton('delete', h.bookmark ? 'Delete bookmark' : h.image ? 'Delete image' : 'Delete highlight', 'delete')
+      iconButton('copy', h.image ? `Copy ${HL.imageName(h).toLowerCase()}` : 'Copy text', 'copy'),
+      iconButton('delete', h.bookmark ? 'Delete bookmark' : h.image ? `Delete ${HL.imageName(h).toLowerCase()}` : 'Delete highlight', 'delete')
     );
     // With the details and buttons hidden, the icons get no line of their own.
     li.classList.toggle('bare', !meta.textContent && !meta.children.length && !tools.children.length);
@@ -1477,7 +1477,7 @@
   // The size is set first, so nothing jumps when the picture arrives.
   function pictureOf(h) {
     const img = el('img', 'picture');
-    img.alt = h.text || 'Saved image';
+    img.alt = HL.labelOf(h);
     if (h.image.width && h.image.height) {
       img.width = h.image.width;
       img.height = h.image.height;
@@ -1502,10 +1502,10 @@
     const url = await pictureUrl(h.id);
     if (!url) return toast("This picture's copy is missing.");
     const dialog = el('dialog', 'viewer');
-    dialog.setAttribute('aria-label', h.text || 'Saved image');
+    dialog.setAttribute('aria-label', HL.labelOf(h));
     const img = el('img');
     img.src = url;
-    img.alt = h.text || 'Saved image';
+    img.alt = HL.labelOf(h);
     const close = iconButton('close', 'Close', 'view-close');
     dialog.append(img, close);
     dialog.addEventListener('click', () => dialog.close());

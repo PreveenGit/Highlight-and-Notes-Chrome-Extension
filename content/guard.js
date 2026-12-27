@@ -17,7 +17,13 @@
   ];
 
   function guard(event) {
-    const toolbar = globalThis.HL && globalThis.HL.toolbar; // defined later, at document_idle
+    const { toolbar, area } = globalThis.HL || {}; // defined later, at document_idle
+    // Choosing what to save as a screenshot: no key is meant for the page (content/area.js).
+    if (area && area.isPicking()) {
+      event.stopImmediatePropagation();
+      area.handleKey(event);
+      return;
+    }
     if (!toolbar || !toolbar.isOpen() || !toolbar.owns(event)) return;
     event.stopImmediatePropagation();
     if (event.type === 'keydown') toolbar.handleKey(event);

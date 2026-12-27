@@ -58,6 +58,7 @@
     $('power').classList.toggle('off', !on);
     $('powerTitle').textContent = on ? 'Highlighting is on' : 'Highlighting is off';
     $('powerHint').hidden = on;
+    $('screenshot').disabled = !on;
     $('emptyHint').textContent = on ? 'Select some text to start.' : 'Turn highlighting on, then select some text.';
   }
 
@@ -231,7 +232,7 @@
       body.append(box);
     }
 
-    const label = h.bookmark ? 'Remove bookmark' : h.image ? 'Remove image' : 'Remove highlight';
+    const label = `Remove ${h.bookmark ? 'bookmark' : h.image ? HL.imageName(h).toLowerCase() : 'highlight'}`;
     const remove = el('button', 'remove');
     remove.type = 'button';
     remove.title = label;
@@ -251,7 +252,7 @@
   // A saved image, small. Its copy is in the extension's own storage.
   function picture(h) {
     const img = el('img', 'picture');
-    img.alt = h.text ? '' : 'Saved image'; // its description is right below
+    img.alt = h.text ? '' : HL.imageName(h); // its description is right below
     if (h.image.width && h.image.height) {
       img.width = h.image.width;
       img.height = h.image.height;
@@ -272,6 +273,12 @@
     }
     return img;
   }
+
+  // The choosing happens on the page, so the popup makes way.
+  $('screenshot').addEventListener('click', async () => {
+    await send({ type: HL.MSG.SAVE_AREA }).catch(() => null);
+    window.close();
+  });
 
   // Scrolls the page to its bookmark and closes the popup so the line is in view.
   $('jump').addEventListener('click', async () => {
@@ -522,7 +529,7 @@
 
   async function renderShortcuts() {
     const commands = await chrome.commands.getAll();
-    for (const [id, name] of [['shortcutHighlight', HL.MSG.HIGHLIGHT_SELECTION], ['shortcutNote', HL.MSG.ADD_NOTE]]) {
+    for (const [id, name] of [['shortcutHighlight', HL.MSG.HIGHLIGHT_SELECTION], ['shortcutNote', HL.MSG.ADD_NOTE], ['shortcutArea', HL.MSG.SAVE_AREA]]) {
       const command = commands.find((c) => c.name === name);
       if (command && command.shortcut) $(id).textContent = command.shortcut;
     }

@@ -96,6 +96,7 @@
     CLEAR: 'clear',
     SET_LEARN: 'set-learn', // { id, state: 'learn' | 'learned' | 'none' }
     SAVE_IMAGE: 'save-image', // { src }: the right-click menu; also the menu item's id
+    SAVE_AREA: 'save-area', // drag over a part of the page to save a picture of it; also the command and menu item
     // From the content script to the background worker:
     PUT_PICTURE: 'put-picture', // { id, data }: keep the copy of a saved image (a data: address)
     CAPTURE_TAB: 'capture-tab' // a screenshot of the tab, for a picture that can't be read
@@ -189,7 +190,8 @@
   };
 
   // A highlight in a few words, for previews.
-  HL.labelOf = (h) => (h.image ? h.text || 'Image' : `“${h.text}”`);
+  HL.labelOf = (h) => (h.image ? h.text || HL.imageName(h) : `“${h.text}”`);
+  HL.imageName = (h) => (h.image.area ? 'Screenshot' : 'Image');
 
   // ---- Topics -------------------------------------------------------------------
   // A highlight can have topics (tags): `tags: string[]`, each lowercase letters,

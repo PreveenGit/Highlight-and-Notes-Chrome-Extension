@@ -1,4 +1,4 @@
-// Service worker: handles the keyboard commands, the right-click menu for saving images
+// Service worker: handles the keyboard commands, the right-click menu for saving pictures
 // and the icon's "OFF" badge, and keeps the copies of saved images (shared/pictures.js).
 importScripts('shared/common.js', 'shared/pictures.js');
 
@@ -26,7 +26,7 @@ chrome.commands.onCommand.addListener((command, tab) => {
   if (command === OPEN_SIDE_PANEL) {
     // Must be called right away: opening the panel needs the command's user gesture.
     if (tab) chrome.sidePanel.open({ windowId: tab.windowId });
-  } else if (command === HL.MSG.HIGHLIGHT_SELECTION || command === HL.MSG.ADD_NOTE) {
+  } else if ([HL.MSG.HIGHLIGHT_SELECTION, HL.MSG.ADD_NOTE, HL.MSG.SAVE_AREA].includes(command)) {
     sendToPage(tab, command);
   }
 });
@@ -47,24 +47,25 @@ async function sendToPage(tab, type, details = {}) {
 
 // ---- Saving images -----------------------------------------------------------------
 
-// "Save image to Highlight" when right-clicking a picture. Chrome remembers the menu, so
-// it's only made when the extension is installed or updated. It's gone while highlighting
-// is switched off.
+// The right-click menu: "Save image" on a picture, "Save a screenshot" elsewhere. Never both,
+// since Chrome would then put them in a submenu. Chrome remembers the menu, so it's only made
+// when the extension is installed or updated. It's gone while highlighting is switched off.
+const MENU = [
+  { id: HL.MSG.SAVE_IMAGE, title: 'Save image to Highlight', contexts: ['image'] },
+  { id: HL.MSG.SAVE_AREA, title: 'Save a screenshot to Highlight…', contexts: ['page', 'video'] }
+];
+
 async function createMenu() {
   const { enabled } = await HL.getSettings();
   await chrome.contextMenus.removeAll();
-  chrome.contextMenus.create({
-    id: HL.MSG.SAVE_IMAGE,
-    title: 'Save image to Highlight',
-    contexts: ['image'],
-    documentUrlPatterns: ['http://*/*', 'https://*/*', 'file:///*'],
-    visible: enabled
-  });
+  for (const item of MENU) {
+    chrome.contextMenus.create({ ...item, documentUrlPatterns: ['http://*/*', 'https://*/*', 'file:///*'], visible: enabled });
+  }
 }
 
 chrome.contextMenus.onClicked.addListener(async ({ menuItemId, srcUrl }, tab) => {
-  if (menuItemId !== HL.MSG.SAVE_IMAGE) return;
-  if (await sendToPage(tab, HL.MSG.SAVE_IMAGE, { src: srcUrl })) return;
+  if (!MENU.some((item) => item.id === menuItemId)) return;
+  if (await sendToPage(tab, menuItemId, { src: srcUrl })) return;
   // Nothing on the page can say so, so the icon does, until the page is reloaded.
   const { id: tabId } = tab;
   await chrome.action.setBadgeText({ tabId, text: '!' });
@@ -91,7 +92,8 @@ async function putPicture({ id, data }) {
   return { ok: true };
 }
 
-// Chrome allows this for the tab whose menu was just used (the activeTab permission).
+// Chrome allows this in a tab where the menu, the shortcut or the popup was just used (the
+// activeTab permission).
 async function captureTab(tab) {
   if (!tab || !tab.active) return { ok: false };
   return { ok: true, data: await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' }) };
@@ -102,7 +104,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   const { [HL.SETTINGS_KEY]: settings, ...pages } = changes;
   if (settings) {
     const { enabled } = HL.cleanSettings(settings.newValue);
-    chrome.contextMenus.update(HL.MSG.SAVE_IMAGE, { visible: enabled }).catch(() => {}); // not made yet
+    for (const { id } of MENU) chrome.contextMenus.update(id, { visible: enabled }).catch(() => {}); // not made yet
   }
   const images = (page) => ((page && page.highlights) || []).filter((h) => h.image).map((h) => h.id);
   const removed = Object.values(pages).some(({ oldValue, newValue }) => {

@@ -76,14 +76,7 @@
     const found = [];
     for (const h of HL.store.all()) {
       if (!unresolved.has(h.id)) continue;
-      if (h.image) {
-        const el = HL.images.find(h);
-        if (el) {
-          HL.images.mark(h, el);
-          unresolved.delete(h.id);
-        }
-        continue;
-      }
+      if (h.image) continue; // below
       const at = HL.anchor.locate(index, h);
       if (at) found.push({ h, at });
     }
@@ -99,6 +92,10 @@
         showNote(h);
       }
     }
+    // Last, since a screenshot's place is measured from text that may just have been wrapped.
+    const images = HL.store.all().filter((h) => h.image && unresolved.has(h.id));
+    const now = images.length ? HL.anchor.buildIndex() : null;
+    for (const h of images) if (HL.images.restore(h, now)) unresolved.delete(h.id);
   }
 
   // Runs (throttled) after DOM changes: handles SPA navigation, late-loading
@@ -211,19 +208,17 @@
     const key = HL.store.key();
     const where = pointRect(rightClick || { x: window.innerWidth / 2, y: window.innerHeight / 2 });
     const waiting = setTimeout(() => HL.toolbar.showMessage(where, 'Saving image…', { stay: true }), 400);
-    const picture = await HL.images.read(src, el, async () => {
+    const picture = await HL.images.read(src, el, () => {
       clearTimeout(waiting);
-      HL.toolbar.hide(); // not in the screenshot
-      const shot = await askWorker({ type: HL.MSG.CAPTURE_TAB });
-      return shot && shot.data;
+      return captureTab();
     });
     const id = newId();
-    const kept = picture && (await askWorker({ type: HL.MSG.PUT_PICTURE, id, data: await HL.pictures.toDataUrl(picture.blob) }));
+    const kept = await keepPicture(id, picture);
     clearTimeout(waiting);
     // The page may have moved on, or a note box been opened, while the picture was read.
     if (key !== HL.store.key()) return false;
     const busy = HL.toolbar.isEditingNote();
-    if (!kept || !kept.ok) {
+    if (!kept) {
       if (!busy) HL.toolbar.showMessage(where, "Couldn't save this image.");
       return false;
     }
@@ -241,6 +236,65 @@
     else unresolved.add(id);
     if (!busy && !showImageToolbar(id)) HL.toolbar.showMessage(where, 'Image saved to your library.');
     return true;
+  }
+
+  // Lets the user drag over a part of the page and saves a picture of it, then shows its
+  // toolbar. Not in the guide, where nothing is saved.
+  async function saveArea() {
+    if (!isOn() || HL.demo || HL.area.isPicking()) return false;
+    HL.toolbar.commitNote();
+    hideOurs();
+    const box = await HL.area.pick();
+    if (!box) return false;
+    const key = HL.store.key();
+    const { anchor, area, text } = HL.area.describe(box);
+    const picture = await HL.images.cut(box, captureTab, true);
+    const id = newId();
+    const kept = await keepPicture(id, picture);
+    if (key !== HL.store.key()) return false; // the page moved on
+    const middle = pointRect({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+    if (!kept) {
+      HL.toolbar.showMessage(middle, "Couldn't save this screenshot. Please try again.");
+      return false;
+    }
+    const highlight = {
+      id,
+      color: settings.defaultColor,
+      text,
+      image: { src: '', width: picture.width, height: picture.height, area },
+      ...(anchor || {}),
+      createdAt: Date.now()
+    };
+    HL.store.add(highlight);
+    if (!HL.images.restore(highlight, HL.anchor.buildIndex())) unresolved.add(id);
+    if (showImageToolbar(id)) HL.images.flash(id, { scroll: false });
+    else HL.toolbar.showMessage(middle, 'Screenshot saved to your library.');
+    return true;
+  }
+
+  // A screenshot of the tab, as a data: address, without anything of ours on top.
+  async function captureTab() {
+    hideOurs();
+    // Until it's off the screen. Chrome can hold back the next frame, so don't wait for that forever.
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => setTimeout(resolve, 50));
+      setTimeout(resolve, 500);
+    });
+    const shot = await askWorker({ type: HL.MSG.CAPTURE_TAB });
+    return shot && shot.data;
+  }
+
+  function hideOurs() {
+    HL.toolbar.hide();
+    HL.toolbar.hideCorner();
+    HL.toolbar.endFrame();
+  }
+
+  // Keeps the copy of a saved image, { blob } (see HL.images.read), in the extension's storage.
+  async function keepPicture(id, picture) {
+    if (!picture) return false;
+    const answer = await askWorker({ type: HL.MSG.PUT_PICTURE, id, data: await HL.pictures.toDataUrl(picture.blob) });
+    return !!answer && answer.ok;
   }
 
   // The toolbar for a saved image, at its corner. False when that can't be seen.
@@ -561,12 +615,30 @@
       HL.toolbar.hideCorner();
       return;
     }
-    HL.toolbar.showCorner(rect, { color: saved.color, label: HL.tooltipOf(saved) || 'Saved image: add a note, topics or a color' }, () => showImageToolbar(id));
+    const { area } = saved.image;
+    HL.toolbar.showCorner(
+      rect,
+      {
+        color: saved.color,
+        label: HL.tooltipOf(saved) || `Saved ${area ? 'screenshot' : 'image'}: add a note, topics or a color`,
+        box: area ? () => HL.images.boxOf(id) : null
+      },
+      () => showImageToolbar(id)
+    );
+  }
+
+  // A screenshot's edges aren't those of an element, so there the mouse has to be followed.
+  let lastMove = 0;
+  function onPointerMove(e) {
+    if (e.timeStamp - lastMove < 80 || !HL.images.anyArea()) return;
+    lastMove = e.timeStamp;
+    onPointerOver(e);
   }
 
   function bindEvents() {
     document.addEventListener('mouseup', onMouseUp, true);
     document.addEventListener('pointerover', onPointerOver, { capture: true, passive: true });
+    document.addEventListener('pointermove', onPointerMove, { capture: true, passive: true });
     document.documentElement.addEventListener('pointerleave', () => HL.toolbar.hideCorner());
     document.addEventListener(
       'contextmenu',
@@ -645,6 +717,9 @@
         return isOn() ? noteFromShortcut().then((ok) => ({ ok })) : { ok: false };
       case HL.MSG.SAVE_IMAGE:
         return saveImage(msg.src).then((ok) => ({ ok }));
+      case HL.MSG.SAVE_AREA:
+        saveArea(); // answers right away: choosing can take a while
+        return { ok: isOn() };
       case HL.MSG.LIST:
         return { title: document.title, url: location.href, highlights: listHighlights() };
       case HL.MSG.SCROLL_TO:

@@ -9,6 +9,14 @@
 
   const CHANGES = [
     {
+      version: '1.19',
+      title: 'Save screenshots',
+      items: [
+        'Press Alt+Shift+S and drag over any part of a page to keep a picture of it with your highlights. You can also start from the right-click menu or the Highlight popup.',
+        'Give it a color, a note, topics or a question. Click it in the library to go back to that place on the page.'
+      ]
+    },
+    {
       version: '1.18',
       title: 'Save images',
       items: [
@@ -90,6 +98,7 @@
     _execute_action: 'Open the Highlight popup',
     'highlight-selection': 'Highlight the selected text',
     'add-note': 'Highlight the selected text and add a note',
+    'save-area': 'Save a screenshot',
     'open-side-panel': 'Open the library in the side panel'
   };
 

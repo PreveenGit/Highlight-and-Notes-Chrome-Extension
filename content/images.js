@@ -4,16 +4,21 @@
 // The outline is CSS on the page's own <img> (see highlight.css), so it scrolls, clips and
 // gets covered like the picture itself. HL.marker passes on what it's asked about a
 // saved image, so the rest of the code treats it like any other highlight.
+//
+// A screenshot is a saved image without an <img>: only its place on the page is known (see
+// area.js). Nothing is drawn there until the mouse is over it.
 (() => {
   const HL = globalThis.HL;
   const ATTR = 'data-hl-image'; // the highlight's id, on the <img>
   const FLASH_ATTR = 'data-hl-image-flash';
   const COLOR = '--hl-image-color';
   const MAX_BYTES = 3 * 1024 * 1024; // a bigger file is saved smaller
+  const MAX_PNG_BYTES = 1024 * 1024; // a screenshot that would be bigger is saved as WebP
+  const NEAR = 160;
   const MAX_SIDE = 2000; // ...at most this many pixels wide or high
   const MAX_LABEL = 300;
   const MAX_ADDRESS = 4000;
-  const saved = new Map(); // id -> { el, image }
+  const saved = new Map(); // id -> { el, image, color }, or for a screenshot { range, text, image, color }
   const flashTimers = new Map();
 
   // ---- Which picture -------------------------------------------------------------
@@ -73,11 +78,15 @@
     return under.find(shows) || [...document.images].find(shows) || null;
   }
 
-  // What the picture shows, in words: its description, or the caption under it.
+  // What a picture shows, in words: its description, or the caption under it. Also for the
+  // charts, tables and videos a screenshot can be of.
   function labelOf(el) {
     const figure = el.closest('figure');
-    const caption = figure && figure.querySelectorAll('img').length === 1 ? figure.querySelector('figcaption') : null;
-    const words = [el.alt, caption && caption.textContent, el.title].map((text) => String(text || '').replace(/\s+/g, ' ').trim());
+    const caption = figure && figure.querySelectorAll('img').length <= 1 ? figure.querySelector('figcaption') : null;
+    const own = el.localName === 'table' ? el.caption : el.localName === 'svg' ? el.querySelector(':scope > title') : null;
+    const words = [el.alt, el.getAttribute('aria-label'), own && own.textContent, caption && caption.textContent, el.getAttribute('title')].map((text) =>
+      String(text || '').replace(/\s+/g, ' ').trim()
+    );
     return (words.find(Boolean) || '').slice(0, MAX_LABEL);
   }
 
@@ -147,7 +156,8 @@
     }
   }
 
-  async function draw(source, width, height, scale, from = null) {
+  // `crisp` is for text and lines, which WebP blurs a little: PNG, unless that gets too big.
+  async function draw(source, width, height, scale, from = null, crisp = false) {
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
@@ -155,7 +165,9 @@
     if (from) context.drawImage(source, from.x, from.y, from.width, from.height, 0, 0, canvas.width, canvas.height);
     else context.drawImage(source, 0, 0, canvas.width, canvas.height);
     if (source.close) source.close();
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.9));
+    const encode = (type, quality) => new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+    let blob = crisp ? await encode('image/png') : null;
+    if (!blob || blob.size > MAX_PNG_BYTES) blob = await encode('image/webp', 0.9);
     return blob && { blob, width: canvas.width, height: canvas.height };
   }
 
@@ -163,15 +175,19 @@
     // Only what's on screen can be saved, so bring in a picture that's partly outside.
     el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
     const box = visibleBox(el);
-    if (!box) return null;
-    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 50))); // our own toolbar is gone by then
+    return box && cut(box, capture);
+  }
+
+  // A part of the window, { left, top, width, height }, out of a screenshot of the tab.
+  // Resolves like read().
+  async function cut(box, capture, crisp = false) {
     try {
       const shot = HL.pictures.fromDataUrl(await capture());
       const bitmap = shot && (await createImageBitmap(shot));
       if (!bitmap) return null;
       const scale = bitmap.width / window.innerWidth; // screen pixels per page pixel
       const from = { x: box.left * scale, y: box.top * scale, width: box.width * scale, height: box.height * scale };
-      return await draw(bitmap, box.width, box.height, scale, from);
+      return await draw(bitmap, box.width, box.height, scale, from, crisp);
     } catch {
       return null;
     }
@@ -179,8 +195,7 @@
 
   // The part of the picture that can be seen: inside the window, and inside every box
   // around it that cuts off what doesn't fit. null when that's nothing.
-  function visibleBox(el) {
-    const box = el.getBoundingClientRect();
+  function visibleBox(el, box = el.getBoundingClientRect()) {
     let { left, top, right, bottom } = box;
     const clip = (r) => {
       left = Math.max(left, r.left);
@@ -189,7 +204,7 @@
       bottom = Math.min(bottom, r.bottom);
     };
     clip({ left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight });
-    for (let up = el.parentElement; up && up !== document.body && up !== document.documentElement; up = up.parentElement) {
+    for (let up = el && el.parentElement; up && up !== document.body && up !== document.documentElement; up = up.parentElement) {
       if (getComputedStyle(up).overflow !== 'visible') clip(up.getBoundingClientRect());
     }
     return right - left >= 1 && bottom - top >= 1 ? { left, top, right, bottom, width: right - left, height: bottom - top } : null;
@@ -197,9 +212,36 @@
 
   // ---- The outline ---------------------------------------------------------------
 
+  // Puts a saved image back on the page: true when its place was found. `index` is the page
+  // text (HL.anchor.buildIndex).
+  function restore(h, index) {
+    const { area } = h.image;
+    if (!area) {
+      const el = find(h);
+      if (el) mark(h, el);
+      return !!el;
+    }
+    const at = h.quote && HL.anchor.locate(index, h);
+    const range = at && HL.anchor.toRange(index, at.start, at.end);
+    if (h.quote && !range) return false;
+    unmark(h.id);
+    saved.set(h.id, { range: range || null, text: h.quote ? h.quote.exact : '', image: h.image, color: h.color });
+    return true;
+  }
+
+  // Where it is in the window: null while it isn't shown.
+  function boxOf({ el, range, image }) {
+    return el ? el.getBoundingClientRect() : HL.area.boxOf(range, image.area);
+  }
+
+  function visiblePart(entry) {
+    const box = boxOf(entry);
+    return box && visibleBox(entry.el || null, box);
+  }
+
   function mark(h, el) {
     unmark(h.id);
-    saved.set(h.id, { el, image: h.image });
+    saved.set(h.id, { el, image: h.image, color: h.color });
     el.setAttribute(ATTR, h.id);
     recolor(h.id, h.color);
   }
@@ -208,6 +250,7 @@
     const entry = saved.get(id);
     if (!entry) return;
     saved.delete(id);
+    if (!entry.el) return;
     for (const name of [ATTR, FLASH_ATTR]) entry.el.removeAttribute(name);
     entry.el.style.removeProperty(COLOR);
     if (!entry.el.getAttribute('style')) entry.el.removeAttribute('style');
@@ -219,13 +262,18 @@
 
   function recolor(id, color) {
     const entry = saved.get(id);
-    if (entry) entry.el.style.setProperty(COLOR, HL.colorValue(color));
+    if (!entry) return;
+    entry.color = color;
+    if (entry.el) entry.el.style.setProperty(COLOR, HL.colorValue(color));
   }
 
   // Still on the page and still showing the saved picture: sites reuse an <img> for
-  // another picture, in a slideshow for example.
+  // another picture, in a slideshow for example. For a screenshot: the text it's measured
+  // from is still there. Highlighting that text moves it, and then it's looked up again.
   function isIntact(id) {
-    const { el, image } = saved.get(id) || {};
+    const { el, range, text, image } = saved.get(id) || {};
+    if (!image) return false;
+    if (image.area) return !range || (range.startContainer.isConnected && range.toString() === text);
     if (!el || !el.isConnected || el.getAttribute(ATTR) !== id) return false;
     if (!image.src) return true;
     return [...addressesOf(el)].some((address) => address === image.src || pathOf(address) === pathOf(image.src));
@@ -233,9 +281,10 @@
 
   function startOf(id) {
     const entry = saved.get(id);
-    if (!entry || !entry.el.isConnected) return null;
-    const range = document.createRange();
-    range.setStartBefore(entry.el);
+    if (!entry || (entry.el && !entry.el.isConnected)) return null;
+    const range = entry.range ? entry.range.cloneRange() : document.createRange();
+    if (entry.el) range.setStartBefore(entry.el);
+    else if (!entry.range) range.setStart(document.body, 0);
     range.collapse(true);
     return range;
   }
@@ -244,7 +293,7 @@
   // The toolbar is placed around it.
   function cornerOf(id) {
     const entry = saved.get(id);
-    const box = entry && visibleBox(entry.el);
+    const box = entry && visiblePart(entry);
     if (!box) return null;
     const size = 30;
     const left = Math.min(box.left + 8, box.right - size);
@@ -252,21 +301,46 @@
     return { left, top, right: left + size, bottom: top + size, width: size, height: size };
   }
 
-  // The saved image under the mouse: its id, or null.
+  // The saved image under the mouse: its id, or null. A picture comes before the screenshots
+  // it's in, and a small screenshot before a big one. A screenshot of much of the window only
+  // counts near its corner, or its button would be there wherever the mouse goes.
   function at(x, y) {
-    for (const [id, { el }] of saved) {
-      const box = el.getBoundingClientRect();
-      if (x < box.left || x > box.right || y < box.top || y > box.bottom) continue;
-      if (document.elementsFromPoint(x, y).includes(el)) return id;
+    let best = null;
+    for (const [id, entry] of saved) {
+      const box = entry.el ? boxOf(entry) : visiblePart(entry);
+      if (!box || x < box.left || x > box.right || y < box.top || y > box.bottom) continue;
+      if (entry.el && document.elementsFromPoint(x, y).includes(entry.el)) return id;
+      const size = box.width * box.height;
+      const far = x > box.left + NEAR || y > box.top + NEAR;
+      if (far && size > (window.innerWidth * window.innerHeight) / 3) continue;
+      if (!entry.el && (!best || size < best.size)) best = { id, size };
     }
-    return null;
+    return best && best.id;
   }
 
-  function flash(id) {
+  // Scrolls to a screenshot's place, in the window or in the part of the page that scrolls.
+  function scrollToArea({ range, image }) {
+    for (let up = range && range.startContainer.parentElement; up && up !== document.body && up !== document.documentElement; up = up.parentElement) {
+      if (up.scrollHeight > up.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(up).overflowY)) {
+        range.startContainer.parentElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+    }
+    const box = HL.area.boxOf(range, image.area);
+    if (box) window.scrollBy({ top: box.top - Math.max(16, (window.innerHeight - box.height) / 2), behavior: 'smooth' });
+  }
+
+  // Points out a saved image, after scrolling to it unless `scroll` is false.
+  function flash(id, { scroll = true } = {}) {
     const entry = saved.get(id);
-    if (!entry || !entry.el.isConnected) return false;
+    if (!entry || (entry.el && !entry.el.isConnected)) return false;
+    if (!entry.el) {
+      if (scroll) scrollToArea(entry);
+      HL.toolbar.flashFrame(() => (saved.get(id) === entry ? boxOf(entry) : null), entry.color);
+      return true;
+    }
     const { el } = entry;
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (scroll) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     el.removeAttribute(FLASH_ATTR);
     void el.offsetWidth; // restart the animation
     el.setAttribute(FLASH_ATTR, '');
@@ -287,6 +361,8 @@
     clicked,
     labelOf,
     read,
+    cut,
+    restore,
     mark,
     unmark,
     unmarkAll,
@@ -294,6 +370,8 @@
     has: (id) => saved.has(id),
     idOf: (el) => (el && el.getAttribute(ATTR)) || null,
     any: () => saved.size > 0,
+    anyArea: () => [...saved.values()].some((entry) => !entry.el),
+    boxOf: (id) => (saved.has(id) ? boxOf(saved.get(id)) : null),
     isIntact,
     startOf,
     cornerOf,

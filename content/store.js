@@ -15,6 +15,10 @@
 // '', and its position is one place in the page text. The picture itself is in
 // HL.pictures (shared/pictures.js), under the highlight's id.
 //
+// A screenshot is a saved image with no src and an area: { x, y, width, height }, in page
+// pixels from the text in its quote and position, or without those from the page's corner
+// (see content/area.js).
+//
 // The in-memory list changes immediately so the page and the store never disagree.
 // Writes re-read storage first (HL.mutatePage), so another tab on the same URL is
 // not overwritten. Changes made elsewhere (the library, another tab) are picked up

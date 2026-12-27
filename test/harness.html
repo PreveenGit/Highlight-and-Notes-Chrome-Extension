@@ -22,6 +22,7 @@
     <script src="../content/capture.js"></script>
     <script src="../content/painter.js"></script>
     <script src="../content/images.js"></script>
+    <script src="../content/area.js"></script>
     <script src="../content/marker.js"></script>
     <script src="../library/data.js"></script>
     <script>
@@ -1404,6 +1405,137 @@
         eq(HL.pictures.fromDataUrl(undefined), null, 'nothing');
       });
 
+      // ---- Screenshots ----
+
+      // Places are looked up by a point in the window, so there the fixture has to be in it.
+      const inView = (run) => () => {
+        fixture.style.cssText = 'left: 0; top: 0; z-index: 9; background: #fff;';
+        try {
+          run();
+        } finally {
+          fixture.style.cssText = '';
+          scrollTo(0, 0);
+        }
+      };
+
+      // The part of the window an element covers, a little wider.
+      const around = (el, by = 4) => {
+        el.scrollIntoView({ block: 'center' });
+        const r = el.getBoundingClientRect();
+        return { left: r.left - by, top: r.top - by, width: r.width + 2 * by, height: r.height + 2 * by };
+      };
+      const near = (a, b) => ['left', 'top', 'width', 'height'].every((k) => Math.abs(a[k] - b[k]) <= 1.5);
+      const PARAGRAPHS = '<p id="one">The first paragraph is about the history of tea.</p><p id="two">The second paragraph explains how leaves are dried.</p><p id="three">And the third one is about water.</p>';
+
+      test("a screenshot's place is found again after the page changes above it", inView(() => {
+        setup(PARAGRAPHS);
+        const box = around(document.getElementById('two'));
+        const { anchor: found, area } = HL.area.describe(box);
+        const h = { id: 's', color: 'pink', text: '', image: { src: '', width: 10, height: 10, area }, ...found };
+        eq(found.quote.exact.length > 11, true, 'measured from text');
+        eq(HL.images.restore(h, anchor.buildIndex()), true, 'found');
+        eq(near(HL.images.boxOf('s'), box), true, 'same place');
+        const extra = document.createElement('div');
+        extra.style.height = '300px';
+        fixture.prepend(extra);
+        const moved = around(document.getElementById('two'));
+        eq(near(HL.images.boxOf('s'), moved), true, 'moves along with its text');
+        marker.unwrap('s');
+        eq(marker.exists('s'), false, 'gone');
+      }));
+
+      test("a screenshot stays found when the text it's measured from gets highlighted", inView(() => {
+        setup(PARAGRAPHS);
+        const two = document.getElementById('two');
+        const box = around(two);
+        const { anchor: found, area } = HL.area.describe(box);
+        const h = { id: 's', color: 'pink', text: '', image: { src: '', width: 10, height: 10, area }, ...found };
+        HL.images.restore(h, anchor.buildIndex());
+        const range = document.createRange();
+        range.selectNodeContents(two);
+        marker.wrapRange(range, 'over', 'yellow');
+        if (!marker.exists('s')) eq(HL.images.restore(h, anchor.buildIndex()), true, 'found again');
+        eq(near(HL.images.boxOf('s'), around(two)), true, 'same place');
+        eq(marker.startOf('s').compareBoundaryPoints(Range.START_TO_START, marker.startOf('over')) >= 0, true, 'in reading order');
+        marker.unwrap('over');
+        marker.unwrap('s');
+      }));
+
+      test('a screenshot without text nearby is measured from the corner of the page', () => {
+        const box = { left: 10, top: 20, width: 30, height: 40 };
+        const area = { x: 10 + scrollX, y: 20 + scrollY, width: 30, height: 40 };
+        const h = { id: 's', color: 'pink', text: '', image: { src: '', width: 10, height: 10, area } };
+        eq(HL.images.restore(h, anchor.buildIndex()), true, 'found');
+        eq(near(HL.images.boxOf('s'), box), true, 'place');
+        eq(marker.exists('s') && !!marker.startOf('s'), true, 'on the page');
+        marker.unwrap('s');
+        eq(HL.images.restore({ ...h, quote: { exact: 'words that are not on this page' } }, anchor.buildIndex()), false, 'text gone');
+      });
+
+      test('a screenshot is named after the picture, chart or table that fills it', inView(() => {
+        setup(`<p>Some text to begin with.</p><figure id="f"><canvas width="300" height="150"></canvas><figcaption>Fig. 3: Rainfall</figcaption></figure>
+          <table id="t"><caption>Prices in 2026</caption><tr><td>Tea leaves</td><td>4 dollars</td></tr></table>`);
+        const label = (id) => HL.area.describe(around(document.getElementById(id))).text;
+        eq(label('f'), 'Fig. 3: Rainfall', 'figure');
+        eq(label('t'), 'Prices in 2026', 'table');
+        eq(HL.area.describe(around(fixture.querySelector('p'))).text, '', 'plain text');
+      }));
+
+      test('screenshots in exports, previews and backups', () => {
+        const area = { x: -12, y: 30, width: 400, height: 200 };
+        const quote = { exact: 'about the history of tea', prefix: 'is ', suffix: '.' };
+        const page = imagePage({ text: '', image: { src: '', width: 800, height: 400, area }, quote });
+        const shot = page.highlights[1];
+        eq(HL.labelOf(shot), 'Screenshot', 'preview');
+        eq(HL.data.toMarkdown([page]).includes('> *Screenshot*'), true, 'markdown');
+        eq(HL.data.toMarkdown([imagePage({ image: shot.image })]).includes('> *Screenshot: Sales'), true, 'markdown with words');
+        const backup = HL.data.toBackup([page], 5, { i: RED });
+        const [back] = HL.data.parseBackup(JSON.stringify(backup));
+        eq(JSON.stringify([back.highlights[1].image, back.highlights[1].quote]), JSON.stringify([shot.image, quote]), 'backup');
+        backup.pages[0].highlights[1].image.area = { x: 1, y: 'no', width: 5, height: 5 };
+        eq(HL.data.parseBackup(JSON.stringify(backup))[0].highlights[1].image.area, undefined, 'bad place');
+      });
+
+      async function pickTest() {
+        const name = 'choosing a part of the page: drag, a click, Enter and Esc, without the page noticing';
+        const seen = [];
+        const note = (e) => seen.push(e.type);
+        const types = ['pointerdown', 'mousedown', 'click', 'keydown'];
+        types.forEach((type) => document.addEventListener(type, note, true));
+        const send = (type, x, y) => {
+          const Kind = type.startsWith('pointer') ? PointerEvent : MouseEvent;
+          document.body.dispatchEvent(new Kind(type, { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0 }));
+        };
+        const drag = (x1, y1, x2, y2) => {
+          send('pointerdown', x1, y1);
+          send('mousedown', x1, y1);
+          send('pointermove', x2, y2);
+          for (const type of ['pointerup', 'mouseup', 'click']) send(type, x2, y2);
+        };
+        const press = (key) => HL.area.handleKey(new KeyboardEvent('keydown', { key, cancelable: true }));
+        try {
+          let result = HL.area.pick();
+          eq(HL.area.isPicking(), true, 'started');
+          drag(50, 60, 52, 61); // a click
+          eq(HL.area.isPicking(), true, 'a click chooses nothing');
+          drag(200, 220, 50, 120); // from the bottom right
+          eq(JSON.stringify(await result), '{"left":50,"top":120,"width":150,"height":100}', 'dragged');
+          eq(HL.area.isPicking() || !!document.querySelector('hl-picker'), false, 'nothing left');
+          result = HL.area.pick();
+          press('Escape');
+          eq(await result, null, 'Esc');
+          result = HL.area.pick();
+          press('Enter');
+          eq((await result).height, innerHeight, 'Enter: everything visible');
+          eq(seen.join(), '', 'the page saw nothing');
+          results.push({ name, ok: true });
+        } catch (err) {
+          results.push({ name, ok: false, error: err.message });
+        } finally {
+          types.forEach((type) => document.removeEventListener(type, note, true));
+        }
+      }
+
       async function picturesTest() {
         const name = 'pictures are stored, read back and deleted';
         try {
@@ -1460,7 +1592,7 @@
         }
       }
 
-      migrationTest().then(picturesTest).then(() => {
+      migrationTest().then(picturesTest).then(pickTest).then(() => {
         const failed = results.filter((r) => !r.ok);
         const summary = failed.length ? `FAIL ${failed.length}/${results.length}` : `PASS ${results.length}/${results.length}`;
         document.title = summary;
