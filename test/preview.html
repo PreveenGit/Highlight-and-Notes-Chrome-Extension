@@ -21,7 +21,8 @@
            float                (popup) float over the page at the top right
            seed[=<json>]        first add sample pages: the built-in set, or a JSON file of
                                 [{ url, title, highlights: [{ id, color, text, daysAgo, note?, bookmark?, learn?,
-                                                              question?, learnedDaysAgo?, answer?, tags? }] }]
+                                                              question?, learnedDaysAgo?, answer?, tags?,
+                                                              image? (the path of a picture) }] }]
            settings             (popup) open the Settings screen
            view=page|pages|timeline|learn, search=<text>   (library) starting view and search
            menu                 (library) open the export/import menu
@@ -30,6 +31,7 @@
          Reload to re-open the UI. store/screenshots/capture.ps1 uses this page. -->
     <iframe id="site" title="Page"></iframe>
     <script src="chrome-stub.js"></script>
+    <script src="../shared/pictures.js"></script>
     <script>
       // Built-in sample pages for &seed (declared first: startup reads them right away).
       const BUILT_IN_SAMPLES = [
@@ -172,6 +174,13 @@
         for (const page of pages) {
           const key = 'hl:' + page.url; // sample URLs are already in key form (no #hash or utm_*)
           if ((await chrome.storage.local.get(key))[key]) continue;
+          const images = {};
+          for (const h of page.highlights.filter((h) => h.image)) {
+            const blob = await (await fetch(new URL(h.image, new URL(file || '', location.href)))).blob();
+            const { width, height } = await createImageBitmap(blob);
+            await HL.pictures.put(h.id, blob);
+            images[h.id] = { src: new URL(h.image, page.url).href, width, height };
+          }
           items[key] = {
             url: page.url,
             title: page.title,
@@ -179,7 +188,7 @@
               id: h.id,
               color: h.color,
               text: h.text,
-              quote: { exact: h.text, prefix: '', suffix: '' },
+              ...(h.image ? { image: images[h.id] } : { quote: { exact: h.text, prefix: '', suffix: '' } }),
               position: { start: i * 1000, end: i * 1000 + h.text.length },
               createdAt: now - h.daysAgo * 86400000,
               ...(h.note ? { note: h.note } : {}),

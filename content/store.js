@@ -1,7 +1,7 @@
 // Highlights for the current page, kept in chrome.storage.local under one key per page:
 //   "hl:<url>" -> { url, title, highlights: [{ id, color, text, rich?, quote, position, createdAt,
 //                                               note?, bookmark?, learn?, question?, learnedAt?, answer?,
-//                                               review?, tags? }] }
+//                                               review?, tags?, image? }] }
 // rich is the text with its formatting, when it has any (see shared/rich.js).
 // A bookmark is a highlight with bookmark: true, at most one per page. learn: true
 // marks a highlight the user wants to come back to and learn more about, with an
@@ -9,6 +9,11 @@
 // plus an optional answer (see HL.withLearnState). review is a learned passage's
 // flashcard schedule, written by the library (see library/data.js). tags are the highlight's topics
 // (see HL.withTags).
+//
+// A saved image has image: { src, width, height } (src is the address it is found by, see
+// addressOf in content/images.js) and no quote. Its text is the picture's description, or
+// '', and its position is one place in the page text. The picture itself is in
+// HL.pictures (shared/pictures.js), under the highlight's id.
 //
 // The in-memory list changes immediately so the page and the store never disagree.
 // Writes re-read storage first (HL.mutatePage), so another tab on the same URL is

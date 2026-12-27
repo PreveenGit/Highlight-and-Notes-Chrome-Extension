@@ -18,6 +18,7 @@
   let page = null;
   let clearArmed = false;
   let settings = await HL.getSettings();
+  const pictureUrls = new Map(); // saved images shown: highlight id -> blob: address
 
   renderPower();
   renderColors();
@@ -194,11 +195,12 @@
     li.title = h.found ? 'Show on page' : '';
 
     const body = el('div', 'body');
+    if (h.image) body.append(picture(h));
     const rich = HL.rich.of(h);
     const text = el('div', rich ? 'text rich' : 'text', rich ? '' : h.text);
     if (rich) text.append(HL.rich.render(rich, { links: false }));
     if (!h.found) text.prepend(el('span', 'note', 'Not found on the page right now'));
-    body.append(text);
+    if (h.text || !h.found) body.append(text); // an image may have no description
 
     const tags = [];
     if (h.bookmark) tags.push(el('span', 'tag bookmark', 'Bookmark'));
@@ -229,7 +231,7 @@
       body.append(box);
     }
 
-    const label = h.bookmark ? 'Remove bookmark' : 'Remove highlight';
+    const label = h.bookmark ? 'Remove bookmark' : h.image ? 'Remove image' : 'Remove highlight';
     const remove = el('button', 'remove');
     remove.type = 'button';
     remove.title = label;
@@ -244,6 +246,31 @@
     if (h.found) li.addEventListener('click', () => send({ type: HL.MSG.SCROLL_TO, id: h.id }));
     li.append(body, remove);
     return li;
+  }
+
+  // A saved image, small. Its copy is in the extension's own storage.
+  function picture(h) {
+    const img = el('img', 'picture');
+    img.alt = h.text ? '' : 'Saved image'; // its description is right below
+    if (h.image.width && h.image.height) {
+      img.width = h.image.width;
+      img.height = h.image.height;
+    }
+    const show = (url) => {
+      if (url) img.src = url;
+      else img.replaceWith(el('span', 'muted', "This picture's copy is missing"));
+    };
+    if (pictureUrls.has(h.id)) show(pictureUrls.get(h.id));
+    else {
+      HL.pictures.get(h.id).then(
+        (blob) => {
+          if (blob) pictureUrls.set(h.id, URL.createObjectURL(blob));
+          show(pictureUrls.get(h.id));
+        },
+        () => show('')
+      );
+    }
+    return img;
   }
 
   // Scrolls the page to its bookmark and closes the popup so the line is in view.

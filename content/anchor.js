@@ -58,6 +58,13 @@
     return lo < index.nodes.length ? index.starts[lo] : index.text.length;
   }
 
+  // Where an element without text (a picture) sits in the page text, or null.
+  function offsetOf(index, el) {
+    const parent = el.parentNode;
+    if (!parent || !document.body.contains(el)) return null; // removed, or in a shadow root
+    return toTextOffset(index, parent, [...parent.childNodes].indexOf(el));
+  }
+
   // Range -> { position, quote }, with surrounding whitespace trimmed.
   // Returns null when the range holds no visible text.
   function fromRange(index, range) {
@@ -152,5 +159,5 @@
     return n;
   }
 
-  HL.anchor = { buildIndex, fromRange, locate, toRange };
+  HL.anchor = { buildIndex, fromRange, offsetOf, locate, toRange };
 })();

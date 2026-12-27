@@ -31,6 +31,7 @@ Find the important parts again in seconds, instead of rereading the whole page.
 • Select text and pick a color from the small toolbar, or press Alt+Shift+H. Use the colors to tell ideas, quotes and to-dos apart.
 • Make the palette yours: add up to five colors of your own from the toolbar icon or the library, by color code (like #C4B5FD) or with the color picker.
 • Formatting stays: bold, italics, links, lists, headings, quotes and code look the same in your library as on the page.
+• Save pictures too: right-click a chart, diagram or photo and choose Save image to Highlight. Give it a color, a note, topics or a question, like any highlight.
 • Click a highlight to recolor it, copy it with its formatting, or remove it.
 • Highlights come back automatically when you return to the page, even if the page has changed a little.
 • Works in what you're writing too: email drafts, documents and ChatGPT, without changing your text. Prefer no toolbar while you write? There's a setting for that.
@@ -74,7 +75,7 @@ Build a reading habit you can see.
 ONE LIBRARY FOR EVERYTHING
 All your reading in one place, not scattered across tabs and bookmarks.
 • See every highlight from every page in Chrome's side panel (Alt+Shift+L) or in a full tab.
-• Search highlight text, notes, topics, page titles and sites. Filter by color, topic, website or date. Sort by date, site or number of highlights.
+• Search highlight text, notes, topics, page titles and sites. Filter by color, topic, website or date, or show only images. Sort by date, site or number of highlights.
 • Browse page by page, as a timeline, or as your To learn list and flashcards.
 • Keep it as simple as you like: choose which details to show, such as notes, topics, dates or website names.
 • Click any highlight to jump straight to it on its page.
@@ -82,13 +83,13 @@ All your reading in one place, not scattered across tabs and bookmarks.
 
 EXPORT, IMPORT AND BACK UP
 Your highlights are yours: take them anywhere, and don't lose them when you change computers.
-• Export highlights with their formatting, notes, topics, bookmarks and Learn more items as a PDF, as a web page, or as Markdown ready for Obsidian and Notion.
+• Export highlights with their formatting, notes, topics, bookmarks and Learn more items as a PDF, as a web page, or as Markdown ready for Obsidian and Notion. PDFs and web pages include your saved images.
 • Export only what you need: search or filter first, for example one website, one topic or the last 7 days.
 • Save everything to one JSON backup file and import it on another computer or after reinstalling. Importing skips anything you already have, so nothing is duplicated.
 
 PRIVATE BY DESIGN
 Read freely: no account needed, and nothing leaves your computer.
-• Your highlights stay on your computer, in Chrome's local storage.
+• Your highlights and saved images stay on your computer, in Chrome's local storage.
 • No servers, no tracking, no ads.
 
 NEW HERE?
@@ -132,7 +133,7 @@ To make it again after changing the extension, serve the project folder (`python
 
 **Single purpose**
 
-> Highlight text on web pages, with optional notes, a bookmark per page and "learn more" marks; keep them on the user's device, and let the user browse, search and manage them in a library.
+> Highlight text and save images on web pages, with optional notes, a bookmark per page and "learn more" marks; keep them on the user's device, and let the user browse, search and manage them in a library.
 
 **Permission justifications**
 
@@ -141,14 +142,16 @@ To make it again after changing the extension, serve the project folder (`python
 | `storage` | Saves the user's highlights, the notes and topics they add to them, and their settings in Chrome's local storage on their device. |
 | `unlimitedStorage` | Lets large highlight libraries and imported backups exceed the default local storage quota. Data stays on the device. |
 | `sidePanel` | Shows the highlight library in Chrome's side panel next to the page the user is reading. |
+| `contextMenus` | Adds one item, "Save image to Highlight", to the menu when the user right-clicks a picture on a web page. |
+| `activeTab` | Used only right after the user chooses "Save image to Highlight", when the website doesn't allow the picture file to be read: the extension takes a screenshot of the visible tab, keeps only the part with that picture and discards the rest. |
 | `favicon` | Shows each page's icon next to its highlights in the library, using Chrome's local favicon cache. |
-| Host permission (content script on `<all_urls>`) | The user can highlight text on any page they read, so the content script must run on all pages to draw highlights when text is selected and to restore saved highlights when a page is revisited. It only reads page text locally to find the highlighted passages; nothing is sent anywhere. |
+| Host permission (content script on `<all_urls>`) | The user can highlight text on any page they read, so the content script must run on all pages to draw highlights when text is selected and to restore saved highlights when a page is revisited. It only reads page text locally to find the highlighted passages, and a picture only when the user chooses to save it; nothing is sent anywhere. |
 
 **Remote code:** No, I am not using remote code. (All scripts are packaged in the extension.)
 
 **Data usage — what user data do you collect?** The store counts data the extension stores locally as "handling" user data, even when it never leaves the device. Tick:
 
-- [x] **Website content** — the highlighted text (also in drafts the user is writing, if they highlight there) with its formatting and the addresses of links in it, and a few characters around it, plus any note, topics, Learn more question or "what I learned" text the user writes on a highlight, and when a learned passage is next due for review.
+- [x] **Website content** — the highlighted text (also in drafts the user is writing, if they highlight there) with its formatting and the addresses of links in it, and a few characters around it, plus any note, topics, Learn more question or "what I learned" text the user writes on a highlight, and when a learned passage is next due for review. Also a copy of each image the user chooses to save, with its address and its description or caption.
 - [x] **Web history** — the URL and title of pages where the user made a highlight, and when.
 
 Leave everything else unticked (no personally identifiable, health, financial, authentication, communications, location or user activity data). Notes and topics are text the user chooses to save next to a highlight, not keystroke logging, so they don't make it "user activity"; they're disclosed under website content and in the privacy policy. The streak and daily goal are calculated on the device from the highlights' own dates; nothing about page visits or time spent is recorded.
@@ -174,5 +177,5 @@ GitHub Pages publishes `docs/` from the `main` branch of `PreveenGit/Highlight-a
 The dashboard takes at most 500 characters here. Leave the username and password empty.
 
 ```text
-No account needed. Open any article, select a sentence and click a color (or press Alt+Shift+H). Click the highlight to recolor or delete it, or add a note, topics, a bookmark or a Learn more question. Reload: it is restored. Alt+Shift+M highlights and opens a note. Alt+Shift+L opens the library: search, filters, Timeline and To learn. There, Got it moves a passage to Learned; if it has a question, Review > Practice now shows it as a flashcard. The ⋮ menu exports and imports.
+No account needed. Open any article, select a sentence and click a color (or press Alt+Shift+H). Click the highlight to recolor it or add a note, topics, a bookmark or a Learn more question. Right-click a picture > Save image to Highlight. Reload: all is restored. Alt+Shift+M highlights and opens a note. Alt+Shift+L opens the library: search, filters, Timeline, To learn. Got it moves a passage to Learned; with a question it's a flashcard (Review > Practice now). The ⋮ menu exports and imports.
 ```

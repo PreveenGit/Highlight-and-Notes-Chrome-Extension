@@ -9,6 +9,14 @@
 
   const CHANGES = [
     {
+      version: '1.18',
+      title: 'Save images',
+      items: [
+        'Right-click a picture and choose “Save image to Highlight”. It joins your highlights, with a color, a note, topics or a question, and gets an outline on the page.',
+        'In the library, view a saved image larger, copy it, or show only images with the filter button. PDF and web page exports and backups include them.'
+      ]
+    },
+    {
       version: '1.17',
       title: 'A shortcut for notes, and a library that shows what you want',
       items: [

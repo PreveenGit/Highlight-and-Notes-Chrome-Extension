@@ -94,7 +94,11 @@
     SCROLL_TO: 'scroll-to',
     DELETE: 'delete',
     CLEAR: 'clear',
-    SET_LEARN: 'set-learn' // { id, state: 'learn' | 'learned' | 'none' }
+    SET_LEARN: 'set-learn', // { id, state: 'learn' | 'learned' | 'none' }
+    SAVE_IMAGE: 'save-image', // { src }: the right-click menu; also the menu item's id
+    // From the content script to the background worker:
+    PUT_PICTURE: 'put-picture', // { id, data }: keep the copy of a saved image (a data: address)
+    CAPTURE_TAB: 'capture-tab' // a screenshot of the tab, for a picture that can't be read
   };
 
   // Same page => same key: drop the #hash and utm_* tracking parameters, and
@@ -183,6 +187,9 @@
     }
     return rest;
   };
+
+  // A highlight in a few words, for previews.
+  HL.labelOf = (h) => (h.image ? h.text || 'Image' : `“${h.text}”`);
 
   // ---- Topics -------------------------------------------------------------------
   // A highlight can have topics (tags): `tags: string[]`, each lowercase letters,

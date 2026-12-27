@@ -137,7 +137,7 @@
               <span style="background: #fff176"></span><span style="background: #b9f6ca"></span><span style="background: #b3e5fc"></span><span style="background: #f8bbd0"></span><span style="background: #ffcc80"></span><span class="custom" style="background: #c4b5fd"></span><span class="add">+</span>
             </div>
             <h3>Highlight in any color</h3>
-            <p>Select text and pick one of five colors, or add up to five of your own by color code. Lists, links, bold text and code keep their look in your library.</p>
+            <p>Select text and pick one of five colors, or add up to five of your own by color code. Lists, links, bold text and code keep their look in your library. Right-click a picture to save it too.</p>
           </article>
           <article class="card reveal">
             <div class="card-art note" aria-hidden="true">
@@ -227,8 +227,8 @@
             <p class="kicker">Privacy</p>
             <h2>Your reading stays yours</h2>
             <p>
-              Highlights, notes and questions are kept in Chrome's storage on your computer. Highlight has no servers
-              and sends nothing anywhere: no account, no analytics, no ads.
+              Highlights, saved images, notes and questions are kept in Chrome's storage on your computer. Highlight has no
+              servers and never sends them anywhere: no account, no analytics, no ads.
             </p>
             <a id="privacyLink" class="link" href="https://preveengit.github.io/Highlight-and-Notes-Chrome-Extension/privacy-policy.html" target="_blank" rel="noopener">Read the privacy policy</a>
           </div>
@@ -265,7 +265,11 @@
           </details>
           <details>
             <summary>Why do some highlights have no formatting?</summary>
-            <p>Highlight saves bold, italics, links, lists, headings, quotes and code at the moment you highlight. Highlights made before version 1.16 have only their text; to add the formatting, delete the highlight and make it again. Pictures aren't saved.</p>
+            <p>Highlight saves bold, italics, links, lists, headings, quotes and code at the moment you highlight. Highlights made before version 1.16 have only their text; to add the formatting, delete the highlight and make it again. Pictures inside a highlight aren't part of it; save those on their own.</p>
+          </details>
+          <details>
+            <summary>How do I save a picture?</summary>
+            <p>Right-click it and choose “Save image to Highlight”. The toolbar opens so you can pick a color or add a note, topics or a question. A colored outline shows it's saved; to open the toolbar again, move the mouse over the picture and click the round button in its corner. Some websites don't let extensions read their picture files. Then Highlight saves the picture as it looks on your screen, so make sure all of it is visible. Backgrounds and videos can't be saved.</p>
           </details>
           <details>
             <summary>How do I save my highlights as a PDF?</summary>
@@ -318,6 +322,7 @@
 
     <script src="../shared/common.js"></script>
     <script src="../shared/rich.js"></script>
+    <script src="../shared/pictures.js"></script>
     <script src="../library/data.js"></script>
     <script src="guide.js"></script>
     <!-- The real highlighter, for the practice area (guide.js turns on demo mode first). -->
@@ -325,6 +330,7 @@
     <script src="../content/anchor.js"></script>
     <script src="../content/capture.js"></script>
     <script src="../content/painter.js"></script>
+    <script src="../content/images.js"></script>
     <script src="../content/marker.js"></script>
     <script src="../content/store.js"></script>
     <script src="../content/toolbar.js"></script>

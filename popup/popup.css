@@ -421,6 +421,16 @@ button.stat:hover {
   -webkit-box-orient: vertical;
 }
 
+.picture {
+  align-self: flex-start;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 120px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fg) 10%, transparent);
+}
+
 .note {
   display: block;
   font-size: 11px;

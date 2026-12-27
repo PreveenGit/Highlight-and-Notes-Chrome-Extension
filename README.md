@@ -1,6 +1,6 @@
 # Highlight & Library — a Chrome extension
 
-Read the web the way you read a good book. Highlight text on any page, add notes, bookmark your place and mark what to learn later. Everything is saved on your computer and comes back when you return to the page. It's called **Highlight** for short, in the popup, the guide and below.
+Read the web the way you read a good book. Highlight text and save images on any page, add notes, bookmark your place and mark what to learn later. Everything is saved on your computer and comes back when you return to the page. It's called **Highlight** for short, in the popup, the guide and below.
 
 **[Add to Chrome](https://chromewebstore.google.com/detail/hmkkngoakbmjbglnjohkjlaibagmkadl)** · [Watch the one-minute demo](https://youtu.be/G6EQ_FWqFbQ) · [Product page](https://preveenchandran.in/extensions/highlight) · [Privacy policy](https://preveengit.github.io/Highlight-and-Notes-Chrome-Extension/privacy-policy.html)
 
@@ -10,6 +10,7 @@ Read the web the way you read a good book. Highlight text on any page, add notes
 
 - **Highlight in color.** Select text and pick a color, or press **Alt+Shift+H**. Add up to five colors of your own.
 - **Formatting stays.** Bold, italics, links, lists, headings, quotes and code look the same in your library and exports as on the page.
+- **Images.** Right-click a picture to save it with your highlights, with its own color, note, topics or question.
 - **Notes.** Write your thoughts next to any highlight, on the page or in the library. **Alt+Shift+M** highlights the selected text and opens its note.
 - **Topics.** Tag highlights with subjects like memory or design, then filter, search and export by topic.
 - **Bookmark your place.** Mark the line where you stopped. Next time, **Continue reading** scrolls straight back to it.
@@ -36,6 +37,7 @@ To run your own copy from this folder instead, see [Development](#development).
 
 - **Highlight:** select text and click a color in the toolbar that pops up. Or press **Alt+Shift+H** to use your last color. Add up to five colors of your own from the popup (the **+** after the colors) or the library, by color code (like `#C4B5FD`) or with the color picker.
 - **Change or remove:** click a highlight to recolor it, copy it (with its formatting), or delete it.
+- **Images:** right-click a picture and choose **Save image to Highlight**. The toolbar opens for its color, note, topics or question, and the picture gets an outline in its color. To open the toolbar again, move the mouse over the picture and click the round button in its top left corner; a click on the picture itself still does what the page meant it to do. Some websites don't let extensions read their picture files. Then the picture is saved as it looks on your screen, so only the visible part.
 - **Notes:** click a highlight, then the speech-bubble button, and type your note. Or select text and press **Alt+Shift+M** to highlight it (in your last color) and write the note in one go; after clicking a highlight, the shortcut opens its note. A small badge marks highlights with notes; hover over one to read it. You can also add or edit notes in the library.
 - **Topics:** click a highlight, then the tag button, and type topics separated by commas (or click one you've used). In the library, click a topic to see only those highlights, or search `#topic`.
 - **Bookmark:** select a line and click the bookmark button in the toolbar. A **Resume** tag marks the line, and each page keeps one bookmark. When you come back, click the toolbar icon, then **Continue reading**: the page scrolls to that line.
@@ -46,11 +48,12 @@ To run your own copy from this folder instead, see [Development](#development).
 - **Library** — every highlight on every page. Open it in the **side panel** with the popup's side-panel button or **Alt+Shift+L**, or in a **full tab** with the popup's other button (or **Open in a tab** inside the side panel).
   - **This page** (side panel only) follows the tab you're on. **All pages** shows one card per page. **To learn** lists the passages to learn, and its switch shows the ones you've learned, and the flashcards to review. **Timeline** lists every highlight, newest first, under a progress card: your streak, today's goal and the last 7 days (highlights made and passages learned), worked out from the dates already stored.
   - Search matches highlight text, notes, topics, page titles and URLs (every word must match; `#word` matches topics starting with it). Color chips filter by color, topic chips by topic, and the menu sorts by newest, oldest, site or most highlights.
-  - The **filter button** beside the search adds two more: one website, and dates (today, last 7 or 30 days, this year, or days you choose). They go by the day you made a highlight, and in Learned and Review by the day you learned it. The button stays blue while one is on. **This page** has only the date filter.
+  - The **filter button** beside the search adds two more: one website, and dates (today, last 7 or 30 days, this year, or days you choose). They go by the day you made a highlight, and in Learned and Review by the day you learned it. Once you've saved an image, a third shows only images or only text. The button stays blue while one is on. **This page** has no website filter.
   - Click a highlight to jump to it: on the current tab it scrolls there, otherwise the page opens in a new tab and scrolls once the highlight is restored.
-  - Highlights keep the formatting of the page: paragraphs, line breaks, bold, italics, links, lists, headings, quotes and code. Long ones are cut short, with **Show more**. Highlights made before version 1.16 are plain text, and pictures aren't saved.
+  - Highlights keep the formatting of the page: paragraphs, line breaks, bold, italics, links, lists, headings, quotes and code. Long ones are cut short, with **Show more**. Highlights made before version 1.16 are plain text.
+  - A saved image shows with its description or caption, which the search finds too. **View larger** opens it over the library, and **Copy image** copies the picture.
   - Recolor, copy or delete single highlights, or copy/delete a whole page's. Deleting shows **Undo** for a few seconds. Open tabs update right away.
-  - The **⋮** menu exports what you see, with the search and filters applied, as a PDF, a web page (HTML) or Markdown. Its first line says how many highlights that is. **Export PDF** opens the highlights in a tab with Chrome's print window: choose **Save as PDF** as the printer. The web page is one file that works offline. The menu also exports everything as a JSON backup, and imports a backup. Importing merges: highlights you already have are kept and skipped.
+  - The **⋮** menu exports what you see, with the search and filters applied, as a PDF, a web page (HTML) or Markdown. Its first line says how many highlights that is. **Export PDF** opens the highlights in a tab with Chrome's print window: choose **Save as PDF** as the printer. The web page is one file that works offline, with your images in it. Markdown can't hold pictures, so it links to them on their website. The menu also exports everything as a JSON backup, and imports a backup. Importing merges: highlights you already have are kept and skipped.
   - **Choose what to show**, in the same menu, hides details you don't need: website icons, website names, dates and times, notes, topics, Learn more, and the quick buttons under a highlight. It only changes the library, in every tab and the side panel. The To learn tab keeps its questions, a search still shows the hidden note or topic it found, and exports include everything.
 
 Highlights can't be added on Chrome's own pages (`chrome://…`), the Chrome Web Store or the built-in PDF viewer, inside plain text boxes (`<input>`, `<textarea>`), or in editors that draw their own text, like Google Docs.
@@ -61,20 +64,22 @@ Text you can edit (email drafts, documents, ChatGPT's writing blocks and prompts
 
 | File | Role |
 | --- | --- |
-| `manifest.json` | Manifest V3: content scripts on all pages, side panel, keyboard commands; permissions `storage`, `unlimitedStorage`, `sidePanel`, `favicon` |
+| `manifest.json` | Manifest V3: content scripts on all pages, side panel, keyboard commands; permissions `storage`, `unlimitedStorage`, `sidePanel`, `favicon`, `contextMenus`, `activeTab` |
 | `shared/common.js` | Color palette, storage keys, message types, settings, page keys, shared storage writes (used everywhere) |
 | `shared/rich.js`, `shared/rich.css` | Formatted text: checks it, shows it, and turns it into HTML, Markdown or plain text for copying and exports |
+| `shared/pictures.js` | The copies of saved images, in the extension's own IndexedDB |
 | `shared/theme.css` | Color tokens for the popup and library (light and dark) |
 | `content/guard.js` | Runs first on every page and keeps typing in the note box away from the page's own key handlers |
 | `content/anchor.js` | Converts a selection into a saveable anchor and finds it again |
 | `content/capture.js` | Reads the formatting of a selection |
 | `content/marker.js` | Wraps / unwraps the `<mark class="hl-mark">` elements |
 | `content/painter.js` | Paints highlights in editable text without changing it |
+| `content/images.js` | Saved images: reads the picture, finds it again and draws its outline |
 | `content/store.js` | Per-page storage, and syncing with changes made elsewhere |
 | `content/toolbar.js` | Floating toolbar and note box (closed Shadow DOM, so page CSS can't touch it) |
 | `content/main.js` | Wiring: selection events, restore on load, messages |
 | `content/highlight.css` | Highlight styles |
-| `background.js` | Keyboard commands (highlight the selection, with or without a note, and open the side panel); opens the guide on first install |
+| `background.js` | Keyboard commands (highlight the selection, with or without a note, and open the side panel); the right-click menu, screenshots and storage for saved images; opens the guide on first install |
 | `popup/` | The toolbar popup |
 | `library/` | The library page (side panel and tab); `data.js` holds its search, filter, sort, export and import logic; `print.html` is the page behind Export PDF |
 | `guide/` | The built-in guide, with a practice area that runs the real highlighter without saving anything |
@@ -82,6 +87,8 @@ Text you can edit (email drafts, documents, ChatGPT's writing blocks and prompts
 **Saving.** Each page is stored under the key `hl:<url>` (the `#hash` and `utm_*` parameters are dropped, so they count as the same page). Every highlight keeps its color, the date it was made and two anchors: its character offsets in the page text, and a quote — the exact text plus 32 characters of context on each side. A note, topics, the bookmark, the Learn more state and the review schedule are optional fields on the same highlight, so they move and back up with it. Settings, including custom colors, the daily goal and the details hidden in the library, are under `settings`.
 
 **Formatting.** The plain text of a highlight is always saved; search, previews and restoring use only that. If the passage has formatting, the highlight also gets a `rich` field: a list of paragraphs, headings, list items, quotes and code blocks, each with pieces of text marked bold, italic, link and so on. It's data, never the page's HTML, and it's shown by creating elements one by one, so nothing from a page can run in the library. Capture looks at how the text is drawn rather than at its tags, so bold made with CSS counts. Links are kept only if they're `http`, `https` or `mailto`. If the words don't match the plain text, the formatting is dropped. The same check runs on imported backups.
+
+**Images.** A saved image is a highlight with an `image` field (address and size) instead of a quote. Its text is the picture's alt text or caption, and its position is where it sits in the page text, so it's listed in reading order. The picture itself is kept apart, in IndexedDB under the highlight's id, because the library and popup read all of `chrome.storage.local` at once. The content script fetches the file the way the page did, and keeps it as it is; files over 3 MB become a WebP of at most 2000 pixels, and SVGs, which can hold scripts, are drawn to a picture. If the website doesn't allow the fetch (no CORS), `background.js` takes a screenshot of the tab and the picture is cut out of it; that's what `activeTab` is for. On the next visit the picture is found by its address, with or without the `?query`, and by its position if it's there more than once. Pictures with a temporary `blob:` address stay in the library but can't be found on the page again. After a highlight is deleted, its picture is removed once Undo is gone.
 
 **Restoring.** On load the extension searches the page text for each quote and picks the occurrence whose surrounding context matches best, using the old offset only to break ties. This still works when text is added or removed elsewhere on the page. A short quote (under 10 characters) whose context is gone is not restored, since it would likely land on the wrong word. Highlights that can't be found are kept and shown greyed out in the popup.
 
@@ -93,7 +100,7 @@ Text you can edit (email drafts, documents, ChatGPT's writing blocks and prompts
 
 **Flashcards.** The schedule is a simplified SM-2, in `library/data.js`. A card stores the day it's due, its interval in days and an ease (2.5 to start, from 1.3 to 3). *Knew it* multiplies the interval by the ease, *Hard* by 1.2, and *Forgot* sets it back to one day; each answer also nudges the ease. Days are local calendar days, so a card is due all day, whatever time you last saw it.
 
-**Export.** `HL.data.toHtml` makes one self-contained page: escaped text, no scripts and nothing loaded from the internet. *Export web page* saves it as a file. *Export PDF* shows the same page in `library/print.html` and calls Chrome's print window, so there is no PDF library to ship, and every language and link works. The library passes on which highlights to show through `chrome.storage.session` (memory only).
+**Export.** `HL.data.toHtml` makes one self-contained page: escaped text, no scripts and nothing loaded from the internet. Saved images are embedded in it. *Export web page* saves it as a file. *Export PDF* shows the same page in `library/print.html` and calls Chrome's print window, so there is no PDF library to ship, and every language and link works. The library passes on which highlights to show through `chrome.storage.session` (memory only).
 
 **Progress.** The streak, daily goal and last-7-days chart are worked out from the dates the highlights already keep. Nothing about page visits or time spent is recorded.
 

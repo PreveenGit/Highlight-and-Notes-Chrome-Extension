@@ -17,9 +17,11 @@
 
     <script src="../shared/common.js"></script>
     <script src="../shared/rich.js"></script>
+    <script src="../shared/pictures.js"></script>
     <script src="../content/anchor.js"></script>
     <script src="../content/capture.js"></script>
     <script src="../content/painter.js"></script>
+    <script src="../content/images.js"></script>
     <script src="../content/marker.js"></script>
     <script src="../library/data.js"></script>
     <script>
@@ -1275,6 +1277,150 @@
         eq([writing(undefined), writing({ showToolbar: false }), writing({ toolbarInEditors: false }), writing({ toolbarInEditors: 0 })].join(), 'true,true,false,true', 'toolbar while writing');
       });
 
+      // ---- Saved images ----
+
+      // A tiny picture of its own for each color.
+      const pixel = (color) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 4;
+        const context = canvas.getContext('2d');
+        context.fillStyle = color;
+        context.fillRect(0, 0, 4, 4);
+        return canvas.toDataURL('image/png');
+      };
+      const RED = pixel('red');
+      const imagePage = (extra = {}) => ({
+        key: 'hl:https://a.test/',
+        url: 'https://a.test/',
+        title: 'Charts',
+        site: 'a.test',
+        firstAt: 1,
+        lastAt: 1,
+        highlights: [
+          { id: 't', color: 'yellow', text: 'Some words', quote: { exact: 'Some words' }, position: { start: 50, end: 60 }, createdAt: 1 },
+          { id: 'i', color: 'pink', text: 'Sales [2026]', image: { src: 'https://a.test/c (1).png', width: 640, height: 400 }, position: { start: 9, end: 9 }, createdAt: 2, ...extra }
+        ]
+      });
+
+      test('a saved image is found by its address, also with another size or ?query', () => {
+        setup(`<p>One</p><img id="x" src="https://img.invalid/a.png?w=300"><p>Two</p>
+          <img id="y" src="https://img.invalid/b-1.png" srcset="https://img.invalid/b-1.png 1x, https://img.invalid/b-2.png 2x">`);
+        const find = (src) => HL.images.find({ image: { src } })?.id;
+        eq(find('https://img.invalid/a.png?w=300'), 'x', 'same address');
+        eq(find('https://img.invalid/a.png?w=900'), 'x', 'another size');
+        eq(find('https://img.invalid/b-2.png'), 'y', 'from the srcset');
+        eq(find('https://img.invalid/c.png'), undefined, 'not there');
+        eq(find(''), undefined, 'no address');
+      });
+
+      test('the same picture twice: the one nearest to where it was', () => {
+        setup('<p>One two three four</p><img id="x" src="https://img.invalid/a.png"><p>Five six seven eight nine</p><img id="y" src="https://img.invalid/a.png">');
+        const index = anchor.buildIndex();
+        const at = anchor.offsetOf(index, document.getElementById('y'));
+        eq(HL.images.find({ image: { src: 'https://img.invalid/a.png' }, position: { start: at, end: at } }).id, 'y', 'second');
+        eq(HL.images.find({ image: { src: 'https://img.invalid/a.png' }, position: { start: 0, end: 0 } }).id, 'x', 'first');
+      });
+
+      test('a picture inside the page itself gets a short address of its own', () => {
+        const blue = pixel('blue');
+        eq(/^data:#\d+-\w+$/.test(HL.images.addressOf(RED)), true, 'fingerprint');
+        eq(HL.images.addressOf(RED) === HL.images.addressOf(blue), false, 'different pictures');
+        eq(HL.images.addressOf('blob:https://a.test/1'), '', 'blob');
+        setup(`<img id="r" src="${RED}"><img id="b" src="${blue}">`);
+        eq(HL.images.find({ image: { src: HL.images.addressOf(blue) } }).id, 'b', 'found');
+      });
+
+      test('a saved image gets an outline, and the page is left as it was without it', () => {
+        setup('<img id="x" src="https://img.invalid/a.png"><img src="https://img.invalid/a.png" style="width: 9px">');
+        const before = fixture.innerHTML;
+        const el = document.getElementById('x');
+        HL.images.mark({ id: 'i', color: 'pink', image: { src: 'https://img.invalid/a.png' } }, el);
+        eq(marker.exists('i'), true, 'exists');
+        eq(el.style.getPropertyValue('--hl-image-color'), HL.COLORS.pink, 'color');
+        marker.recolor('i', '#a1b2c3');
+        eq(el.style.getPropertyValue('--hl-image-color'), '#a1b2c3', 'recolored');
+        eq(marker.startOf('i').startContainer, fixture, 'place on the page');
+        el.src = 'https://img.invalid/other.png';
+        eq(marker.exists('i'), false, 'the site put another picture there');
+        el.src = 'https://img.invalid/a.png';
+        marker.unwrap('i');
+        eq(fixture.innerHTML, before, 'markup');
+        eq(marker.exists('i'), false, 'gone');
+      });
+
+      test("an image's description: its alt text, or the caption", () => {
+        setup('<img id="a" alt="  A red\n fox "><figure><img id="b"><figcaption>Fig. 1: <b>Sales</b></figcaption></figure><img id="c">');
+        const label = (id) => HL.images.labelOf(document.getElementById(id));
+        eq([label('a'), label('b'), label('c')].join('|'), 'A red fox|Fig. 1: Sales|', 'labels');
+      });
+
+      test('images are filtered by type, searched by description and kept in page order', () => {
+        const run = (options) => HL.data.filterAndSort([imagePage()], options).pages.flatMap((p) => p.highlights.map((h) => h.id)).join();
+        eq(run({}), 'i,t', 'page order');
+        eq(run({ type: 'image' }), 'i', 'images');
+        eq(run({ type: 'text' }), 't', 'text');
+        eq(run({ query: 'sales' }), 'i', 'search');
+        eq(HL.data.describeFilters({ type: 'image' }).join(), 'images', 'in words');
+        eq(HL.labelOf(imagePage().highlights[1]) + HL.labelOf({ image: {}, text: '' }) + HL.labelOf({ text: 'x' }), 'Sales [2026]Image“x”', 'previews');
+      });
+
+      test('images in Markdown and in the exported page', () => {
+        const md = HL.data.toMarkdown([imagePage({ note: 'Look' })]);
+        eq(md.includes('> ![Sales \\[2026\\]](https://a.test/c%20%281%29.png)\n\n**Note:** Look'), true, 'markdown ' + md);
+        eq(HL.data.toMarkdown([imagePage({ image: { src: 'data:#1-a' } })]).includes('> *Image: Sales \\[2026\\]*'), true, 'no address');
+        const html = HL.data.toHtml([imagePage()], { pictures: { i: RED } });
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const img = doc.querySelector('.highlight img');
+        eq(img.getAttribute('src'), RED, 'the picture itself');
+        eq(img.alt + doc.querySelector('.caption').textContent, 'Sales [2026]Sales [2026]', 'description');
+        eq(HL.data.toHtml([imagePage()]).includes('<img'), false, 'without its copy');
+        const bad = new DOMParser().parseFromString(HL.data.toHtml([imagePage({ text: '"><script>x</' + 'script>' })], { pictures: { i: '"onerror="x' } }), 'text/html');
+        eq(bad.querySelectorAll('script, [onerror]').length, 0, 'escaped');
+      });
+
+      test('backups hold the pictures, and only then need this version', () => {
+        const page = imagePage();
+        const [text, image] = page.highlights;
+        eq(HL.data.toBackup([{ ...page, highlights: [text] }]).version, 2, 'text only');
+        const backup = HL.data.toBackup([page], 5, { i: RED });
+        eq(backup.version, 3, 'with images');
+        const [back] = HL.data.parseBackup(JSON.stringify(backup));
+        eq(JSON.stringify(back.highlights[1].image), JSON.stringify(image.image), 'image');
+        eq(back.highlights[1].quote, undefined, 'no quote');
+        eq(back.pictures.i, RED, 'picture');
+        backup.pages[0].highlights[1].image = { src: 'javascript:alert(1)', width: 'x', height: -4, extra: 1 };
+        backup.pictures = { i: 5 };
+        const [odd] = HL.data.parseBackup(JSON.stringify(backup));
+        eq(JSON.stringify(odd.highlights[1].image), '{"src":"","width":0,"height":0}', 'cleaned');
+        eq(Object.keys(odd.pictures).length, 0, 'not a picture');
+      });
+
+      test('only real picture files are accepted', () => {
+        eq(HL.pictures.fromDataUrl(RED).type, 'image/png', 'png');
+        eq(HL.pictures.fromDataUrl('data:image/svg+xml;base64,PHN2Zy8+'), null, 'svg');
+        eq(HL.pictures.fromDataUrl('data:text/html;base64,PGI+'), null, 'html');
+        eq(HL.pictures.fromDataUrl('data:image/png;base64,%%%'), null, 'not base64');
+        eq(HL.pictures.fromDataUrl('https://a.test/x.png'), null, 'an address');
+        eq(HL.pictures.fromDataUrl(undefined), null, 'nothing');
+      });
+
+      async function picturesTest() {
+        const name = 'pictures are stored, read back and deleted';
+        try {
+          const blob = HL.pictures.fromDataUrl(RED);
+          await HL.pictures.put('harness-1', blob);
+          await HL.pictures.put('harness-2', blob);
+          eq(await HL.pictures.toDataUrl(await HL.pictures.get('harness-1')), RED, 'same picture');
+          const list = [{ highlights: [{ id: 'harness-1', image: {} }, { id: 'harness-2' }, { id: 'harness-3', image: {} }] }];
+          eq(Object.keys(await HL.pictures.dataUrlsOf(list)).join(), 'harness-1', 'only images with a copy');
+          await HL.pictures.remove(['harness-1', 'harness-2']);
+          eq(await HL.pictures.get('harness-1'), null, 'deleted');
+          results.push({ name, ok: true });
+        } catch (err) {
+          results.push({ name, ok: false, error: err.message });
+        }
+      }
+
       test('cleanSettings keeps only known details in the hidden list', () => {
         const hidden = (hiddenFields) => HL.cleanSettings({ hiddenFields }).hiddenFields.join();
         eq([hidden(undefined), hidden(null), hidden('note'), hidden({}), hidden([])].join('|'), '||||', 'nothing hidden by default or with bad values');
@@ -1314,7 +1460,7 @@
         }
       }
 
-      migrationTest().then(() => {
+      migrationTest().then(picturesTest).then(() => {
         const failed = results.filter((r) => !r.ok);
         const summary = failed.length ? `FAIL ${failed.length}/${results.length}` : `PASS ${results.length}/${results.length}`;
         document.title = summary;

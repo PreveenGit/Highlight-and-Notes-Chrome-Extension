@@ -40,6 +40,7 @@
     tag: 'M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z',
     flame:
       'M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z',
+    view: 'M15 3l2.3 2.3-2.89 2.87 1.42 1.42L18.7 6.7 21 9V3h-6zM3 9l2.3-2.3 2.87 2.89 1.42-1.42L6.7 5.3 9 3H3v6zm6 12l-2.3-2.3 2.89-2.87-1.42-1.42L5.3 17.3 3 15v6h6zm12-6l-2.3 2.3-2.87-2.89-1.42 1.42 2.89 2.87L15 21h6v-6z',
     close: 'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
     highlighter:
       'M22 24H2v-4h20v4zM13.06 5.19l3.75 3.75L7.75 18H4v-3.75l9.06-9.06zm4.82 2.68-3.75-3.75 1.83-1.83a.996.996 0 0 1 1.41 0l2.34 2.34c.39.39.39 1.02 0 1.41l-1.83 1.83z'
@@ -58,6 +59,7 @@
     tag: '', // the topic to show ('' = all)
     site: '', // the website to show ('' = all); not used in This page
     date: { preset: '', start: '', end: '' }, // the dates to show (see HL.data.dateRange)
+    type: '', // 'image' or 'text' ('' = both)
     sort: 'newest',
     collapsed: new Set(),
     timelineLimit: TIMELINE_PAGE,
@@ -86,6 +88,7 @@
     const all = await chrome.storage.local.get(null);
     pages = HL.data.toPages(all);
     settings = HL.cleanSettings(all[HL.SETTINGS_KEY]);
+    dropPictures();
     if (!inTab) current = await loadCurrent();
     buildColorChips();
     render();
@@ -142,6 +145,7 @@
       tag: state.tag,
       site: siteFilter(),
       ...HL.data.dateRange(state.date),
+      type: state.type,
       sort: state.sort,
       learn
     };
@@ -158,7 +162,7 @@
   }
 
   function filtering() {
-    return !!(state.query.trim() || state.colors.size || state.tag || siteFilter() || dateFiltering());
+    return !!(state.query.trim() || state.colors.size || state.tag || siteFilter() || dateFiltering() || state.type);
   }
 
   // Whether to show a detail (one of HL.FIELDS), or leave it out because the user chose
@@ -1020,9 +1024,10 @@
     const tools = el('div', 'learn-tools');
     const extra = el('div', 'item-actions');
     extra.append(
-      iconButton('copy', 'Copy text', 'copy'),
+      ...(h.image ? [iconButton('view', 'View larger', 'view')] : []),
+      iconButton('copy', h.image ? 'Copy image' : 'Copy text', 'copy'),
       ...(learned ? [iconButton('close', 'Remove from Learned', 'unlearn')] : []),
-      iconButton('delete', 'Delete highlight', 'delete')
+      iconButton('delete', h.image ? 'Delete image' : 'Delete highlight', 'delete')
     );
     tools.append(extra);
     if (learned) {
@@ -1145,7 +1150,7 @@
       const preview = el('p', 'card-preview');
       preview.dataset.action = 'toggle';
       const first = el('span');
-      first.textContent = `“${page.highlights[0].text}”`;
+      first.textContent = HL.labelOf(page.highlights[0]);
       preview.append(first);
       if (n > 1) {
         const more = el('span', 'more-count');
@@ -1283,9 +1288,10 @@
     }
     const actions = el('div', 'item-actions');
     actions.append(
+      ...(h.image ? [iconButton('view', 'View larger', 'view')] : []),
       ...(h.bookmark ? [] : [iconButton('palette', 'Change color', 'pick')]), // bookmarks have no color
-      iconButton('copy', 'Copy text', 'copy'),
-      iconButton('delete', h.bookmark ? 'Delete bookmark' : 'Delete highlight', 'delete')
+      iconButton('copy', h.image ? 'Copy image' : 'Copy text', 'copy'),
+      iconButton('delete', h.bookmark ? 'Delete bookmark' : h.image ? 'Delete image' : 'Delete highlight', 'delete')
     );
     // With the details and buttons hidden, the icons get no line of their own.
     li.classList.toggle('bare', !meta.textContent && !meta.children.length && !tools.children.length);
@@ -1429,6 +1435,12 @@
   // that jumps to the highlight. Links in the text open on their own, and a button can't
   // have links in it, so then `parent` isn't announced as one.
   function addPassage(parent, h, terms = []) {
+    if (h.image) {
+      const caption = el('p', 'caption');
+      appendWithHits(caption, h.text || '', terms);
+      parent.append(pictureOf(h), ...(h.text ? [caption] : []));
+      return;
+    }
     const rich = HL.rich.of(h);
     const text = el(rich ? 'div' : 'p', rich ? 'text rich' : 'text');
     text.classList.toggle('open', state.expanded.has(h.id));
@@ -1436,6 +1448,88 @@
     else appendWithHits(text, String(h.text || ''), terms);
     parent.append(text);
     if (text.querySelector('a')) parent.setAttribute('role', 'group');
+  }
+
+  // ---- Saved images ----------------------------------------------------------
+
+  const pictureUrls = new Map(); // highlight id -> blob: address of its picture
+
+  // The picture's address, or '' when its copy isn't on this computer.
+  async function pictureUrl(id) {
+    if (!pictureUrls.has(id)) {
+      const blob = await HL.pictures.get(id).catch(() => null);
+      if (!blob) return '';
+      if (!pictureUrls.has(id)) pictureUrls.set(id, URL.createObjectURL(blob));
+    }
+    return pictureUrls.get(id);
+  }
+
+  // Lets go of pictures that aren't in the library anymore.
+  function dropPictures() {
+    const ids = new Set(pages.flatMap((p) => p.highlights.map((h) => h.id)));
+    for (const [id, url] of pictureUrls) {
+      if (ids.has(id)) continue;
+      URL.revokeObjectURL(url);
+      pictureUrls.delete(id);
+    }
+  }
+
+  // The size is set first, so nothing jumps when the picture arrives.
+  function pictureOf(h) {
+    const img = el('img', 'picture');
+    img.alt = h.text || 'Saved image';
+    if (h.image.width && h.image.height) {
+      img.width = h.image.width;
+      img.height = h.image.height;
+    }
+    const known = pictureUrls.get(h.id);
+    if (known) img.src = known;
+    else {
+      pictureUrl(h.id).then((url) => {
+        if (url) img.src = url;
+        else {
+          const missing = el('p', 'picture missing');
+          missing.textContent = "This picture's copy is missing";
+          img.replaceWith(missing);
+        }
+      });
+    }
+    return img;
+  }
+
+  // The picture as big as fits, over the library. A click or Esc closes it.
+  async function viewPicture(h) {
+    const url = await pictureUrl(h.id);
+    if (!url) return toast("This picture's copy is missing.");
+    const dialog = el('dialog', 'viewer');
+    dialog.setAttribute('aria-label', h.text || 'Saved image');
+    const img = el('img');
+    img.src = url;
+    img.alt = h.text || 'Saved image';
+    const close = iconButton('close', 'Close', 'view-close');
+    dialog.append(img, close);
+    dialog.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => dialog.remove());
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  // Pictures can only be pasted as PNG, whatever they are saved as.
+  async function copyPicture(h) {
+    const png = async () => {
+      const blob = await HL.pictures.get(h.id);
+      if (blob.type === 'image/png') return blob;
+      const bitmap = await createImageBitmap(blob);
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      canvas.getContext('2d').drawImage(bitmap, 0, 0);
+      return canvas.convertToBlob({ type: 'image/png' });
+    };
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png() })]);
+      toast('Copied');
+    } catch {
+      toast("Couldn't copy this image.");
+    }
   }
 
   // Adds text to `parent`, with search matches in <mark class="hit">.
@@ -1545,7 +1639,7 @@
     if (chip) chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
-  // The website and date filters, opened with the button beside the search. The
+  // The website, date and image filters, opened with the button beside the search. The
   // button stays lit while one of them is on, also when the row is closed.
   function updateMoreFilters() {
     const list = HL.data.sites(pages);
@@ -1559,21 +1653,28 @@
     $('filterSite').value = state.site;
     $('filterSite').hidden = state.view === 'page';
     $('filterSite').classList.toggle('on', !!state.site);
+    // Only offered once there's an image to tell apart.
+    const images = pages.some((p) => p.highlights.some((h) => h.image));
+    if (!images) state.type = '';
+    $('filterType').value = state.type;
+    $('filterType').hidden = !images;
+    $('filterType').classList.toggle('on', !!state.type);
     $('filterDate').value = state.date.preset;
     $('filterDate').classList.toggle('on', dateFiltering());
     $('dates').hidden = state.date.preset !== 'custom';
 
-    const on = (siteFilter() ? 1 : 0) + (dateFiltering() ? 1 : 0);
+    const on = [siteFilter(), dateFiltering(), state.type].filter(Boolean).length;
     $('clearFilters').hidden = !on;
     const button = $('filterButton');
     button.classList.toggle('on', on > 0);
-    button.title = state.view === 'page' ? 'Filter by date' : 'Filter by website or date';
+    const kinds = [state.view === 'page' ? '' : 'website', 'date', images ? 'images' : ''].filter(Boolean);
+    button.title = `Filter by ${kinds.join(', ').replace(/, (?=[^,]*$)/, ' or ')}`;
     button.setAttribute('aria-label', on ? `${button.title} (${on} on)` : button.title);
     button.setAttribute('aria-expanded', String(!$('moreFilters').hidden));
   }
 
-  function clearSiteAndDate() {
-    state.site = '';
+  function clearMoreFilters() {
+    state.site = state.type = '';
     state.date = { preset: '', start: '', end: '' };
     $('dateStart').value = $('dateEnd').value = '';
   }
@@ -1582,7 +1683,7 @@
     state.query = $('search').value = '';
     state.colors.clear();
     state.tag = '';
-    clearSiteAndDate();
+    clearMoreFilters();
     state.timelineLimit = TIMELINE_PAGE;
     buildColorChips();
     render();
@@ -2020,8 +2121,14 @@
       case 'note-cancel':
         cancelNote();
         break;
-      case 'copy':
-        await copy(HL.rich.forClipboard(findPage(key).highlights.find((h) => h.id === id)));
+      case 'copy': {
+        const h = findHighlight(key, id);
+        if (h.image) await copyPicture(h);
+        else await copy(HL.rich.forClipboard(h));
+        break;
+      }
+      case 'view':
+        await viewPicture(findHighlight(key, id));
         break;
       case 'delete':
         await deleteHighlights(key, [id]);
@@ -2128,6 +2235,7 @@
     });
     if (!removed.length) return;
     const meta = page ? { url: page.url, title: page.title } : undefined;
+    // Undo has to be gone before background.js deletes the pictures (tidyPicturesSoon).
     toast(`Deleted ${removed.length} highlight${plural(removed.length)}`, () =>
       HL.mutatePage(key, (list) => HL.data.mergeHighlights(list, removed).list, meta)
     );
@@ -2176,10 +2284,21 @@
     download(`highlights-${today()}.md`, header + HL.data.toMarkdown(shown), 'text/markdown');
   }
 
-  function exportHtml() {
+  async function exportHtml() {
     const shown = exportPages();
     if (!shown.length) return toast('Nothing to export.');
-    download(`highlights-${today()}.html`, HL.data.toHtml(shown, { filters: exportFilters() }), 'text/html');
+    const only = exportFilters();
+    await withPictures(shown, (pictures) => download(`highlights-${today()}.html`, HL.data.toHtml(shown, { filters: only, pictures }), 'text/html'));
+  }
+
+  // Reads the saved images on these pages for an export, which has to hold them itself.
+  async function withPictures(list, save) {
+    try {
+      save(await HL.pictures.dataUrlsOf(list));
+    } catch (err) {
+      console.warn('[Highlight] could not export:', err);
+      toast('Too many or too big images to export at once. Filter first, or leave some out.');
+    }
   }
 
   // Opens the highlights in a tab of their own (library/print.html), which brings up
@@ -2194,9 +2313,12 @@
     await chrome.tabs.create({ url: chrome.runtime.getURL(`library/print.html#${id}`) });
   }
 
-  function exportBackup() {
+  async function exportBackup() {
     if (!pages.length) return toast('Nothing to export.');
-    download(`highlight-backup-${today()}.json`, JSON.stringify(HL.data.toBackup(pages), null, 2), 'application/json');
+    const all = pages;
+    await withPictures(all, (pictures) =>
+      download(`highlight-backup-${today()}.json`, JSON.stringify(HL.data.toBackup(all, Date.now(), pictures), null, 2), 'application/json')
+    );
   }
 
   async function importBackup(file) {
@@ -2212,6 +2334,11 @@
     const bookmarkPages = new Set(); // pages where an older bookmark was dropped
     for (const page of incoming) {
       const known = pages.some((p) => p.key === page.key);
+      // The pictures first, so they're there when their highlights show up.
+      for (const [id, data] of Object.entries(page.pictures)) {
+        const blob = HL.pictures.fromDataUrl(data);
+        if (blob && !(await HL.pictures.get(id))) await HL.pictures.put(id, blob);
+      }
       await HL.mutatePage(
         page.key,
         (list) => {
@@ -2355,12 +2482,16 @@
       refilter();
       if (state.date.preset === 'custom') $('dateStart').focus();
     });
+    $('filterType').addEventListener('change', (e) => {
+      state.type = e.target.value;
+      refilter();
+    });
     $('dates').addEventListener('change', () => {
       state.date = { preset: 'custom', start: $('dateStart').value, end: $('dateEnd').value };
       refilter();
     });
     $('clearFilters').addEventListener('click', () => {
-      clearSiteAndDate();
+      clearMoreFilters();
       refilter();
       $('filterButton').focus(); // the Clear button is gone now
     });

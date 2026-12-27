@@ -17,13 +17,16 @@
     return;
   }
 
-  const doc = new DOMParser().parseFromString(HL.data.toHtml(pages, { filters: job.only }), 'text/html');
+  const pictures = await HL.pictures.dataUrlsOf(pages);
+  const doc = new DOMParser().parseFromString(HL.data.toHtml(pages, { filters: job.only, pictures }), 'text/html');
   document.head.append(doc.querySelector('style'));
   $('document').replaceWith(doc.querySelector('main'));
   // Chrome suggests the title as the file name.
   document.title = `highlights-${HL.data.dayKey(Date.now())}`;
 
   $('printButton').addEventListener('click', () => window.print());
+  // Images still loading would be left out of the PDF.
+  await Promise.all([...document.querySelectorAll('.picture')].map((img) => img.decode().catch(() => {})));
   // Let the page appear before the print window covers it.
   requestAnimationFrame(() => setTimeout(() => window.print()));
 })();

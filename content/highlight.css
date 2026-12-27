@@ -25,6 +25,23 @@ html[data-hl-off] mark.hl-mark {
   filter: none;
 }
 
+/* A saved image (set by images.js): an outline in the highlight's color, just inside the
+   picture's edge, where nothing around it can cut it off. */
+img[data-hl-image] {
+  outline: 4px solid var(--hl-image-color, #fff176) !important;
+  outline-offset: -4px !important;
+}
+
+img[data-hl-image-flash] {
+  animation: hl-image-flash 0.6s ease-in-out 3;
+}
+
+@keyframes hl-image-flash {
+  50% {
+    filter: brightness(1.15) drop-shadow(0 0 10px #ff6d00);
+  }
+}
+
 /* A bookmark (set by marker.js): the page's own text color on a soft blue tint with an
    underline, and a "Resume" chip at its start. CSS only, like the note badge: the
    chip is generated content, so it isn't page text and copying leaves it out. */

@@ -2,7 +2,8 @@
 // One highlight can span many text nodes (bold, links, several paragraphs), so it
 // becomes several <mark class="hl-mark"> elements sharing the same data-hl-id.
 // Text the user can edit is painted by painter.js instead, so nothing is added to what
-// they are writing; a highlight can have both kinds of piece.
+// they are writing; a highlight can have both kinds of piece. A saved image has an outline
+// instead, from images.js.
 (() => {
   const HL = globalThis.HL;
   const MARK_CLASS = 'hl-mark';
@@ -93,6 +94,7 @@
 
   // On the page, and not partly dropped or moved by a page or editor that re-rendered.
   function exists(id) {
+    if (HL.images.has(id)) return HL.images.isIntact(id);
     const marked = document.querySelector(selector(id)) !== null;
     const paint = HL.painter.get(id);
     return paint ? HL.painter.isIntact(id) && (marked || !paint.marked) : marked;
@@ -100,6 +102,7 @@
 
   // A Range that begins where the highlight does, or null if it isn't on the page.
   function startOf(id) {
+    if (HL.images.has(id)) return HL.images.startOf(id);
     const starts = HL.painter.rangesOf(id).slice(0, 1);
     const mark = document.querySelector(selector(id));
     if (mark) {
@@ -112,6 +115,7 @@
 
   // The first visible line box of a highlight, to place the toolbar by.
   function rectOf(id) {
+    if (HL.images.has(id)) return HL.images.cornerOf(id);
     const piece = getMarks(id)[0] || HL.painter.rangesOf(id)[0];
     if (!piece) return null;
     return Array.from(piece.getClientRects()).find((r) => r.width && r.height) || piece.getBoundingClientRect();
@@ -126,6 +130,7 @@
 
   function unwrap(id) {
     HL.painter.remove(id);
+    HL.images.unmark(id);
     const parents = new Set();
     for (const mark of getMarks(id)) {
       const parent = mark.parentNode;
@@ -140,11 +145,13 @@
     const ids = new Set(Array.from(document.querySelectorAll(`mark.${MARK_CLASS}`), (m) => m.dataset.hlId));
     ids.forEach(unwrap);
     HL.painter.clear();
+    HL.images.unmarkAll();
   }
 
   function recolor(id, color) {
     getMarks(id).forEach((mark) => paint(mark, color));
     HL.painter.update(id, { color });
+    HL.images.recolor(id, color);
   }
 
   // Shows a highlight as a bookmark: a soft tint instead of its color, an underline,
@@ -188,6 +195,7 @@
   // Scrolls the highlight into view and pulses it. A bookmark glows instead, and its
   // chip says "You left off here" for a moment. Returns false if it isn't on the page.
   function flash(id) {
+    if (HL.images.has(id)) return HL.images.flash(id);
     const start = startOf(id);
     if (!start) return false;
     const { startContainer: node } = start;

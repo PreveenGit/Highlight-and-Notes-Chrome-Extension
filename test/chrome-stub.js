@@ -91,6 +91,13 @@
   chrome.runtime = {
     ...(chrome.runtime || {}),
     onMessage: { addListener: (fn) => messageListeners.push(fn) },
+    // What background.js does for saved images. Here the page and the extension share one
+    // origin, so the copy goes straight into its IndexedDB. There are no screenshots.
+    sendMessage: async (msg) => {
+      if (msg.type !== HL.MSG.PUT_PICTURE) return { ok: false };
+      await HL.pictures.put(msg.id, HL.pictures.fromDataUrl(msg.data));
+      return { ok: true };
+    },
     getURL: (path) => new URL(path.replace(/^\//, ''), extensionRoot).href,
     // Synchronous like the real one; reads manifest.json once (test pages only).
     getManifest: () => {

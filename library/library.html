@@ -68,7 +68,12 @@
       <div id="moreFilters" class="more-filters" hidden>
         <select id="filterSite" aria-label="Filter by website"></select>
         <select id="filterDate" aria-label="Filter by date"></select>
-        <button id="clearFilters" type="button" class="link-btn" title="Clear the website and date">Clear</button>
+        <select id="filterType" aria-label="Filter by type" hidden>
+          <option value="">Text and images</option>
+          <option value="image">Images only</option>
+          <option value="text">Text only</option>
+        </select>
+        <button id="clearFilters" type="button" class="link-btn" title="Clear these filters">Clear</button>
         <div id="dates" class="dates" hidden>
           <label>From <input id="dateStart" type="date" /></label>
           <label>to <input id="dateEnd" type="date" /></label>
@@ -87,6 +92,7 @@
 
     <script src="../shared/common.js"></script>
     <script src="../shared/rich.js"></script>
+    <script src="../shared/pictures.js"></script>
     <script src="data.js"></script>
     <script src="library.js"></script>
   </body>

@@ -18,6 +18,7 @@
   let pendingRange = null; // selection the "create" toolbar acts on
   let activeId = null; // highlight the "edit" toolbar acts on
   let editingField = 'note'; // what the toolbar's text box saves to: 'note', 'question' or 'tags'
+  let rightClick = null; // the last one, { target, x, y }: which picture the menu was opened on
 
   init();
 
@@ -45,6 +46,7 @@
     if (wasOn && !isOn()) {
       HL.toolbar.commitNote(); // keep what was being typed
       HL.toolbar.hide();
+      HL.toolbar.hideCorner();
       pendingRange = null;
       activeId = null;
     } else if (pendingRange && !wantsToolbar(pendingRange)) {
@@ -74,6 +76,14 @@
     const found = [];
     for (const h of HL.store.all()) {
       if (!unresolved.has(h.id)) continue;
+      if (h.image) {
+        const el = HL.images.find(h);
+        if (el) {
+          HL.images.mark(h, el);
+          unresolved.delete(h.id);
+        }
+        continue;
+      }
       const at = HL.anchor.locate(index, h);
       if (at) found.push({ h, at });
     }
@@ -186,6 +196,70 @@
     }
     await openEditor('note');
     return HL.toolbar.isEditingNote();
+  }
+
+  // Saves the picture that was right-clicked, then shows its toolbar, to add a note or
+  // topics while it's fresh. `src` is its address, from Chrome's menu.
+  async function saveImage(src) {
+    if (!isOn() || !src) return false;
+    HL.toolbar.commitNote();
+    HL.toolbar.hide();
+    const el = HL.images.clicked(src, rightClick);
+    const known = HL.images.idOf(el);
+    if (known && HL.store.get(known)) return showImageToolbar(known);
+
+    const key = HL.store.key();
+    const where = pointRect(rightClick || { x: window.innerWidth / 2, y: window.innerHeight / 2 });
+    const waiting = setTimeout(() => HL.toolbar.showMessage(where, 'Saving image…', { stay: true }), 400);
+    const picture = await HL.images.read(src, el, async () => {
+      clearTimeout(waiting);
+      HL.toolbar.hide(); // not in the screenshot
+      const shot = await askWorker({ type: HL.MSG.CAPTURE_TAB });
+      return shot && shot.data;
+    });
+    const id = newId();
+    const kept = picture && (await askWorker({ type: HL.MSG.PUT_PICTURE, id, data: await HL.pictures.toDataUrl(picture.blob) }));
+    clearTimeout(waiting);
+    // The page may have moved on, or a note box been opened, while the picture was read.
+    if (key !== HL.store.key()) return false;
+    const busy = HL.toolbar.isEditingNote();
+    if (!kept || !kept.ok) {
+      if (!busy) HL.toolbar.showMessage(where, "Couldn't save this image.");
+      return false;
+    }
+    const at = el ? HL.anchor.offsetOf(HL.anchor.buildIndex(), el) : null;
+    const highlight = {
+      id,
+      color: settings.defaultColor,
+      text: el ? HL.images.labelOf(el) : '',
+      image: { src: HL.images.addressOf(src), width: picture.width, height: picture.height },
+      ...(at === null ? {} : { position: { start: at, end: at } }),
+      createdAt: Date.now()
+    };
+    HL.store.add(highlight);
+    if (el && el.isConnected) HL.images.mark(highlight, el);
+    else unresolved.add(id);
+    if (!busy && !showImageToolbar(id)) HL.toolbar.showMessage(where, 'Image saved to your library.');
+    return true;
+  }
+
+  // The toolbar for a saved image, at its corner. False when that can't be seen.
+  function showImageToolbar(id) {
+    const saved = HL.store.get(id);
+    const rect = HL.images.cornerOf(id);
+    if (!saved || !rect) return false;
+    showEditToolbar({ id, color: saved.color, rect });
+    return true;
+  }
+
+  // Asks background.js, which can do what a page's script can't. null when it can't be
+  // reached: after the extension was updated, until the page is reloaded.
+  async function askWorker(msg) {
+    try {
+      return await chrome.runtime.sendMessage(msg);
+    } catch {
+      return null;
+    }
   }
 
   function removeHighlight(id) {
@@ -442,7 +516,8 @@
       hasTags: HL.tagsOf(saved).length > 0,
       bookmark: !!(saved && saved.bookmark),
       learn: !!(saved && saved.learn),
-      hasQuestion: !!HL.questionOf(saved)
+      hasQuestion: !!HL.questionOf(saved),
+      image: !!(saved && saved.image)
     });
   }
 
@@ -475,8 +550,39 @@
     return !['Shift', 'Control', 'Alt', 'Meta'].includes(e.key) && !(e.shiftKey && e.key.length > 1);
   }
 
+  // A saved image shows its button while the mouse is over it. A click on the picture
+  // itself stays the page's: it often opens a link or a bigger version.
+  function onPointerOver(e) {
+    if (HL.toolbar.owns(e)) return;
+    const id = isOn() && HL.images.any() ? HL.images.at(e.clientX, e.clientY) : null;
+    const saved = id && HL.store.get(id);
+    const rect = saved && HL.images.cornerOf(id);
+    if (!rect) {
+      HL.toolbar.hideCorner();
+      return;
+    }
+    HL.toolbar.showCorner(rect, { color: saved.color, label: HL.tooltipOf(saved) || 'Saved image: add a note, topics or a color' }, () => showImageToolbar(id));
+  }
+
   function bindEvents() {
     document.addEventListener('mouseup', onMouseUp, true);
+    document.addEventListener('pointerover', onPointerOver, { capture: true, passive: true });
+    document.documentElement.addEventListener('pointerleave', () => HL.toolbar.hideCorner());
+    document.addEventListener(
+      'contextmenu',
+      (e) => {
+        rightClick = { target: e.composedPath()[0], x: e.clientX, y: e.clientY };
+      },
+      true
+    );
+    // Pictures that load late or get swapped don't show up as changes to the page.
+    document.addEventListener(
+      'load',
+      (e) => {
+        if (e.target instanceof HTMLImageElement && HL.store.all().some((h) => h.image)) scheduleCheck();
+      },
+      true
+    );
     document.addEventListener('keyup', onKeyUp, true);
     document.addEventListener(
       'mousedown',
@@ -498,6 +604,7 @@
     );
     // The note editor stays open on scroll and resize so typing isn't lost.
     const hideUnlessEditing = () => {
+      HL.toolbar.hideCorner();
       if (!HL.toolbar.isEditingNote()) HL.toolbar.hide();
     };
     window.addEventListener('scroll', hideUnlessEditing, { capture: true, passive: true });
@@ -515,6 +622,9 @@
     });
 
     chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+      // Meant for background.js. The guide runs this script as well and gets them too, and
+      // the first answer counts.
+      if (msg && [HL.MSG.PUT_PICTURE, HL.MSG.CAPTURE_TAB].includes(msg.type)) return false;
       Promise.resolve()
         .then(() => handleMessage(msg))
         .then(sendResponse, (err) => sendResponse({ error: String(err) }));
@@ -533,6 +643,8 @@
         return { ok: !!highlightSelection(settings.defaultColor) };
       case HL.MSG.ADD_NOTE:
         return isOn() ? noteFromShortcut().then((ok) => ({ ok })) : { ok: false };
+      case HL.MSG.SAVE_IMAGE:
+        return saveImage(msg.src).then((ok) => ({ ok }));
       case HL.MSG.LIST:
         return { title: document.title, url: location.href, highlights: listHighlights() };
       case HL.MSG.SCROLL_TO:
@@ -565,6 +677,7 @@
       color: h.color,
       text: h.text,
       rich: h.rich,
+      image: h.image,
       note: HL.noteOf(h) || undefined,
       bookmark: h.bookmark || undefined,
       learn: h.learn || undefined,

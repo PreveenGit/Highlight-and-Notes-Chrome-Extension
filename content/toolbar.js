@@ -1,6 +1,7 @@
 // Floating toolbar shown next to selected text (pick a color, add a note or topics,
 // bookmark the line, or mark it to learn more) or a clicked highlight (recolor, note,
-// topics, learn more / got it, copy, delete). It also hosts the note editor.
+// topics, learn more / got it, copy, delete). It also hosts the note editor, and the
+// button on a saved image that opens the toolbar for it.
 // It lives in a closed Shadow DOM so page CSS can't reach it.
 (() => {
   const HL = globalThis.HL;
@@ -10,6 +11,7 @@
     learn: 'M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z',
     check: 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
     close: 'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+    pen: 'M22 24H2v-4h20v4zM13.06 5.19l3.75 3.75L7.75 18H4v-3.75l9.06-9.06zm4.82 2.68-3.75-3.75 1.83-1.83a.996.996 0 0 1 1.41 0l2.34 2.34c.39.39.39 1.02 0 1.41l-1.83 1.83z',
     question:
       'M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z',
     note: 'M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18zM18 14H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z',
@@ -67,6 +69,23 @@
     }
     button { all: unset; box-sizing: border-box; cursor: pointer; }
     button:focus-visible { outline: 2px solid #8ab4f8; outline-offset: 2px; }
+    /* On a saved image, while the mouse is over it: a round button in its top left corner. */
+    .corner {
+      position: fixed;
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(28, 29, 32, 0.92);
+      box-shadow: 0 0 0 2px var(--color), 0 2px 10px rgba(0, 0, 0, 0.35);
+      color: var(--color);
+      transition: transform 0.12s ease-out;
+    }
+    .corner[hidden] { display: none; }
+    .corner:hover { transform: scale(1.1); }
+    .corner svg { width: 16px; height: 16px; fill: currentColor; }
+    .bar.message { padding: 9px 14px; color: #f1f3f4; font: 500 13px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif; }
     .swatch {
       width: 20px;
       height: 20px;
@@ -237,12 +256,15 @@
     .text-btn.primary:hover { background: var(--accent); filter: brightness(1.08); }
     .text-btn svg { width: 15px; height: 15px; fill: currentColor; }
     @media (prefers-reduced-motion: reduce) {
-      .bar, .swatch, .icon, .icon::after, .text-btn, textarea, .note-close, .chip { animation: none; transition: none; }
+      .bar, .swatch, .icon, .icon::after, .text-btn, textarea, .note-close, .chip, .corner { animation: none; transition: none; }
     }
   `;
 
   let host = null;
   let bar = null;
+  let corner = null; // the button on a saved image
+  let onCorner = () => {};
+  let messageTimer = null;
   let noteArea = null; // the note editor's textarea while it is open
   let noteKind = 'note'; // 'note', 'question' or 'tags'
   let syncChips = () => {}; // hides suggestion chips already in the topics box
@@ -284,7 +306,13 @@
       if (action === 'tag-suggest') return addTag(button.dataset.tag);
       onAction(action, action === 'note-save' ? noteValue() : button.dataset.color);
     });
-    root.append(bar);
+    corner = button('image', '');
+    corner.className = 'corner';
+    corner.hidden = true;
+    corner.append(svgIcon('pen'));
+    corner.addEventListener('mousedown', (e) => e.preventDefault());
+    corner.addEventListener('click', () => onCorner());
+    root.append(corner, bar);
     document.documentElement.append(host);
   }
 
@@ -292,10 +320,12 @@
   //   for the current selection.
   // mode "edit": swatches to recolor plus note, topics, learn more / got it, copy and
   //   delete for a clicked highlight. A clicked bookmark has no color, so no swatches.
+  //   A saved image (`image`) has no copy button: Chrome's own menu copies pictures.
   // `colors` is the palette to offer: built-in names and the user's custom "#rrggbb".
   // `below` puts the toolbar under `rect` when there is room, instead of above it.
-  function show(rect, { mode, color, colors = HL.COLOR_NAMES, hasNote = false, hasTags = false, bookmark = false, learn = false, hasQuestion = false, below = false }) {
+  function show(rect, { mode, color, colors = HL.COLOR_NAMES, hasNote = false, hasTags = false, bookmark = false, learn = false, hasQuestion = false, image = false, below = false }) {
     ensure();
+    clearTimeout(messageTimer);
     noteArea = null;
     bar.className = 'bar';
     bar.replaceChildren();
@@ -323,8 +353,8 @@
               iconButton('learn', 'Got it: move to Learned', 'check')
             ]
           : [iconButton('learn', 'Mark to learn more')]),
-        iconButton('copy', 'Copy text'),
-        iconButton('delete', bookmark ? 'Remove bookmark' : 'Remove highlight')
+        ...(image ? [] : [iconButton('copy', 'Copy text')]),
+        iconButton('delete', bookmark ? 'Remove bookmark' : image ? 'Remove image from your library' : 'Remove highlight')
       );
     } else {
       bar.append(
@@ -338,6 +368,34 @@
     place(rect, below);
   }
 
+  // A few words in the toolbar's place, like "Couldn't save this image.": gone after a
+  // moment, unless it's to stay until the next thing shows (`stay`).
+  function showMessage(rect, text, { stay = false } = {}) {
+    hide();
+    ensure();
+    bar.className = 'bar message';
+    bar.replaceChildren(text);
+    bar.hidden = false;
+    place(rect);
+    if (!stay) messageTimer = setTimeout(hide, 4000);
+  }
+
+  // The button on a saved image, at `rect`, with its color and hover text.
+  function showCorner(rect, { color, label }, onClick) {
+    ensure();
+    onCorner = onClick;
+    corner.style.setProperty('--color', HL.colorValue(color));
+    corner.style.left = `${rect.left}px`;
+    corner.style.top = `${rect.top}px`;
+    corner.title = label;
+    corner.setAttribute('aria-label', label);
+    corner.hidden = false;
+  }
+
+  function hideCorner() {
+    if (corner) corner.hidden = true;
+  }
+
   // The text box for a note, a Learn more question (kind 'question', purple) or
   // topics (kind 'tags', green): a header with a close button, the highlighted
   // passage (`quote`, shown with its `color`), a box that grows as you type, and
@@ -346,6 +404,7 @@
   // that add themselves to the box.
   function showNote(rect, { text = '', placeholder = 'Add a note…', title = 'Note', kind = 'note', quote = '', color = '', suggestions = [] } = {}) {
     ensure();
+    clearTimeout(messageTimer);
     noteKind = kind;
     syncChips = () => {};
     bar.className = `bar note-mode ${kind === 'note' ? '' : kind}`.trim();
@@ -550,6 +609,7 @@
   }
 
   function hide() {
+    clearTimeout(messageTimer);
     if (bar) bar.hidden = true;
     noteArea = null;
     syncChips = () => {};
@@ -574,5 +634,5 @@
     return !!host && event.composedPath().includes(host);
   }
 
-  HL.toolbar = { init, show, showNote, hide, isOpen, isEditingNote, commitNote, handleKey, handleInput, owns };
+  HL.toolbar = { init, show, showNote, showMessage, showCorner, hideCorner, hide, isOpen, isEditingNote, commitNote, handleKey, handleInput, owns };
 })();

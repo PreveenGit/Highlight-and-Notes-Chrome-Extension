@@ -3,7 +3,10 @@
 (() => {
   const HL = globalThis.HL;
   const BACKUP_FORMAT = 'highlight-backup';
-  const BACKUP_VERSION = 2; // 2: Learn more has its own question (1 kept it in the note)
+  // 2: Learn more has its own question (1 kept it in the note)
+  // 3: saved images. Only used when there are some, so other backups still open in older
+  //    versions of the extension.
+  const BACKUP_VERSION = 3;
 
   // chrome.storage.local.get(null) output -> list of pages:
   // { key, url, title, site, highlights, firstAt, lastAt }
@@ -53,13 +56,14 @@
   //   from, before: times to keep highlights between, from <= time < before (null =
   //           open-ended; see dateRange). The time is when a highlight was made, or
   //           for 'done' when it was learned.
+  //   type:   'image' to keep only saved images, 'text' to leave them out ('' = all)
   //   sort:   newest | oldest | site | most
   //   learn:  'open' to keep only highlights to learn, 'done' only learned ones
   //           (true means 'open')
   // Returns { pages, timeline, count }. Pages keep only their matching highlights,
   // in page order; the timeline is every match, newest first (or oldest first).
   // For 'done' the timeline is ordered by when each was learned.
-  function filterAndSort(pages, { query = '', colors = [], tag = '', site = '', from = null, before = null, sort = 'newest', learn = false } = {}) {
+  function filterAndSort(pages, { query = '', colors = [], tag = '', site = '', from = null, before = null, type = '', sort = 'newest', learn = false } = {}) {
     const terms = searchTerms(query);
     const colorSet = new Set(colors);
     const want = learn === true ? 'open' : learn;
@@ -71,6 +75,7 @@
       const highlights = page.highlights.filter((h) => {
         if (want === 'open' && HL.learnStateOf(h) !== 'learn') return false;
         if (want === 'done' && HL.learnStateOf(h) !== 'learned') return false;
+        if (type && type !== (h.image ? 'image' : 'text')) return false;
         // Written so that a highlight without a time is left out.
         if (from !== null && !(when(h) >= from)) return false;
         if (before !== null && !(when(h) < before)) return false;
@@ -158,7 +163,7 @@
   // The filters in words, for the top of an export: ['learned', '#biology',
   // 'example.org', 'last 7 days', 'yellow', '“fox”']. Takes filterAndSort's options,
   // with `date` as the date filter itself.
-  function describeFilters({ query = '', colors = [], tag = '', site = '', date = {}, learn = false } = {}) {
+  function describeFilters({ query = '', colors = [], tag = '', site = '', date = {}, type = '', learn = false } = {}) {
     const { from, before } = dateRange(date);
     const last = before === null ? null : dayStart(before, -1);
     let when = '';
@@ -168,6 +173,7 @@
     else if (last !== null) when = `until ${dateText(last)}`;
     return [
       learn === 'done' ? 'learned' : learn ? 'to learn' : '',
+      type === 'image' ? 'images' : type ? 'text' : '',
       tag && `#${tag}`,
       site,
       when,
@@ -192,7 +198,8 @@
         const state = HL.learnStateOf(h);
         const marks = (h.bookmark ? '🔖 ' : '') + (state === 'learn' ? '❓ ' : state === 'learned' ? '✅ ' : '');
         const rich = HL.rich.of(h);
-        if (rich) {
+        if (h.image) lines.push(`> ${marks}${imageMarkdown(h)}`, '');
+        else if (rich) {
           const quote = HL.rich.toMarkdown(rich);
           // A list, quote or code block has to start its own line.
           if (marks && !['p', 'h'].includes(rich[0].type)) quote.unshift(marks.trim(), '');
@@ -206,6 +213,14 @@
       }
     }
     return lines.join('\n').trim() + '\n';
+  }
+
+  // A saved image in Markdown: a link to the picture where it was found, since a text file
+  // can't hold the copy. An image without an address is named in words.
+  function imageMarkdown(h) {
+    const text = String(h.text || 'Image').replace(/\s+/g, ' ').trim().replace(/[\\[\]*_`<]/g, '\\$&');
+    const src = /^https?:/i.test(h.image.src) ? h.image.src.replace(/[ ()<>]/g, (c) => `%${c.charCodeAt(0).toString(16)}`) : '';
+    return src ? `![${text}](${src})` : `*${h.text ? `Image: ${text}` : text}*`;
   }
 
   // The look of an exported page. It has to stand on its own: the file is opened
@@ -233,6 +248,8 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system
 .export code, .export pre { font: 0.9em/1.5 ui-monospace, Consolas, Menlo, monospace; }
 .export pre { margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; white-space: pre-wrap; }
 .export blockquote > * + *, .export li > p, .export li > pre { margin-top: 8px; }
+.export .picture { display: block; max-width: 100%; height: auto; border-radius: 6px; }
+.export .caption { color: var(--muted); font-size: 14px; }
 .export .field { margin-top: 6px; font-size: 14.5px; white-space: pre-wrap; }
 .export .field b { font-weight: 600; }
 .export .meta { margin-top: 4px; color: var(--muted); font-size: 12.5px; }
@@ -244,7 +261,8 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system
   .export .page { margin-top: 24pt; padding-top: 14pt; }
   .export .highlight { margin-top: 12pt; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .export .page-head { break-inside: avoid; break-after: avoid; }
-  .export .field { font-size: 10pt; }
+  .export .picture { width: auto; max-height: 130mm; }
+  .export .field, .export .caption { font-size: 10pt; }
   .export .about { font-size: 9.5pt; }
   .export .url, .export .meta { font-size: 8.5pt; }
 }
@@ -261,11 +279,18 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system
   }
 
   // Pages -> a complete HTML document: the exported web page, and what the PDF export
-  // prints (library/print.js). `filters` is what describeFilters returns.
+  // prints (library/print.js). `filters` is what describeFilters returns, and `pictures`
+  // the saved images, as data: addresses by highlight id (HL.pictures.dataUrlsOf).
   // Every text and address comes from web pages or a backup file, so all of it is
   // escaped, and only ordinary addresses become links.
-  function toHtml(pages, { filters = [], now = Date.now() } = {}) {
+  function toHtml(pages, { filters = [], pictures = {}, now = Date.now() } = {}) {
     const field = (label, text) => (text ? `<p class="field" dir="auto"><b>${label}:</b> ${escapeHtml(text)}</p>` : '');
+    const imageHtml = (h) => {
+      const { width, height } = h.image;
+      if (!pictures[h.id]) return `<p class="caption">${escapeHtml(h.text ? `Image: ${h.text}` : 'Image')}</p>`;
+      const size = width && height ? ` width="${width}" height="${height}"` : '';
+      return `<img class="picture" src="${escapeHtml(pictures[h.id])}" alt="${escapeHtml(h.text || '')}"${size}>${h.text ? `<p class="caption">${escapeHtml(h.text)}</p>` : ''}`;
+    };
     const one = (h) => {
       const state = HL.learnStateOf(h);
       const meta = [
@@ -277,7 +302,7 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system
       const rich = HL.rich.of(h);
       return [
         `<article class="highlight" style="--color: ${h.bookmark ? 'var(--link)' : HL.colorValue(h.color)}">`,
-        `<blockquote dir="auto">${rich ? HL.rich.toHtml(rich) : escapeHtml(String(h.text).replace(/\s+/g, ' ').trim())}</blockquote>`,
+        `<blockquote dir="auto">${h.image ? imageHtml(h) : rich ? HL.rich.toHtml(rich) : escapeHtml(String(h.text).replace(/\s+/g, ' ').trim())}</blockquote>`,
         field('Note', HL.noteOf(h)),
         state === 'none' ? '' : field('Question', HL.questionOf(h)),
         state === 'learned' ? field('Learned', HL.answerOf(h)) : '',
@@ -521,17 +546,22 @@ ${sections.join('\n')}
     return days <= 1 ? intervalLabel(days) : `in ${intervalLabel(days)}`;
   }
 
-  function toBackup(pages, now = Date.now()) {
+  // Everything, for a backup file. `pictures` are the saved images (HL.pictures.dataUrlsOf).
+  function toBackup(pages, now = Date.now(), pictures = {}) {
+    const images = pages.some((page) => page.highlights.some((h) => h.image));
     return {
       format: BACKUP_FORMAT,
-      version: BACKUP_VERSION,
+      version: images ? BACKUP_VERSION : 2,
       exportedAt: new Date(now).toISOString(),
-      pages: pages.map(({ url, title, highlights }) => ({ url, title, highlights }))
+      pages: pages.map(({ url, title, highlights }) => ({ url, title, highlights })),
+      ...(images ? { pictures } : {})
     };
   }
 
-  // Backup file text -> [{ key, url, title, highlights }]. Throws an Error with a
-  // message fit for the user when the file can't be used. Bad entries are dropped.
+  // Backup file text -> [{ key, url, title, highlights, pictures }]. Throws an Error with
+  // a message fit for the user when the file can't be used. Bad entries are dropped.
+  // `pictures` are the page's saved images, as data: addresses by highlight id; they are
+  // checked when they're turned back into pictures (HL.pictures.fromDataUrl).
   function parseBackup(text) {
     let data;
     try {
@@ -558,13 +588,27 @@ ${sections.join('\n')}
       if (!highlights.length) continue;
       // Version 1 kept the Learn more question in the note.
       if (!(data.version >= 2)) highlights = HL.moveLearnNotes(highlights);
-      pages.push({ key, url: page.url, title: typeof page.title === 'string' ? page.title : page.url, highlights });
+      const pictures = {};
+      for (const h of highlights) {
+        const picture = h.image && data.pictures && data.pictures[h.id];
+        if (typeof picture === 'string') pictures[h.id] = picture;
+      }
+      pages.push({ key, url: page.url, title: typeof page.title === 'string' ? page.title : page.url, highlights, pictures });
     }
     return pages;
   }
 
   function isValidHighlight(h) {
-    return !!h && typeof h.id === 'string' && !!h.quote && typeof h.quote.exact === 'string' && h.quote.exact !== '';
+    if (!h || typeof h.id !== 'string') return false;
+    return !!cleanImage(h.image) || (!!h.quote && typeof h.quote.exact === 'string' && h.quote.exact !== '');
+  }
+
+  // The `image` field of a saved image with only what belongs in it, or null.
+  function cleanImage(image) {
+    if (!image || typeof image !== 'object') return null;
+    const size = (n) => (Number.isFinite(n) && n > 0 ? Math.round(n) : 0);
+    const src = typeof image.src === 'string' && /^(https?:|file:|data:#)/i.test(image.src) ? image.src : '';
+    return { src, width: size(image.width), height: size(image.height) };
   }
 
   function cleanHighlight(h) {
@@ -576,17 +620,18 @@ ${sections.join('\n')}
     const learn = h.learn === true;
     const learned = !learn && Number.isFinite(h.learnedAt);
     const review = learned ? cleanReview(h.review) : null;
-    const text = str(h.text) || h.quote.exact;
-    const rich = HL.rich.clean(h.rich, text);
+    const image = cleanImage(h.image);
+    const text = image ? str(h.text) : str(h.text) || h.quote.exact;
+    const rich = image ? null : HL.rich.clean(h.rich, text);
     let clean = {
       id: h.id,
       color: HL.isColor(h.color) ? h.color : HL.parseHex(h.color) || 'yellow', // built-in name or custom "#rrggbb"
       text,
       ...(rich ? { rich } : {}),
-      quote: { exact: h.quote.exact, prefix: str(h.quote.prefix), suffix: str(h.quote.suffix) },
+      ...(image ? { image } : { quote: { exact: h.quote.exact, prefix: str(h.quote.prefix), suffix: str(h.quote.suffix) } }),
       position,
       createdAt: Number.isFinite(h.createdAt) ? h.createdAt : Date.now(),
-      ...(h.bookmark === true ? { bookmark: true } : {}),
+      ...(h.bookmark === true && !image ? { bookmark: true } : {}),
       ...(learn ? { learn: true } : {}),
       // Learned (not also to learn): when it was learned, and its review schedule.
       ...(learned ? { learnedAt: h.learnedAt } : {}),
