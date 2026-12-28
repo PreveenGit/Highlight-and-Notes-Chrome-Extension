@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Website sync – Highlight</title>
+    <link rel="icon" href="../icons/icon32.png" />
+    <link rel="stylesheet" href="../shared/theme.css" />
+    <link rel="stylesheet" href="sync.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="../icons/icon48.png" alt="" width="36" height="36" />
+        <h1>Website sync</h1>
+      </header>
+
+      <!-- Not connected. -->
+      <section id="off" hidden>
+        <p id="removed" class="notice" role="status" hidden>This browser was disconnected on the website. Your highlights are still here.</p>
+        <p>See your highlights on any computer or phone by signing in at <strong id="siteName"></strong>.</p>
+        <p class="muted">Sync is off, and your highlights stay on this computer. Connecting takes you to the website to sign in. You'll then see what would be uploaded, and nothing is sent until you start.</p>
+        <button id="connect" type="button" class="btn">Connect an account</button>
+      </section>
+
+      <!-- Connected, waiting for the user to agree. -->
+      <section id="pending" hidden>
+        <p>Connected to <strong id="pendingEmail"></strong>.</p>
+        <h2 id="count"></h2>
+        <ul class="muted">
+          <li>Your highlights, notes, topics and questions are uploaded, with the addresses and titles of their pages. So are your daily goal and custom colors.</li>
+          <li>Later changes and deletions are sent too, until you disconnect.</li>
+          <li>They're stored on the website's server, sent over a secure connection. They aren't end-to-end encrypted, so whoever runs the website could technically read them.</li>
+          <li id="skipped" hidden></li>
+        </ul>
+        <label class="option">
+          <input id="pendingImages" type="checkbox" />
+          <span id="pendingImagesText"></span>
+        </label>
+        <div class="buttons">
+          <button id="start" type="button" class="btn">Start sync</button>
+          <button id="cancel" type="button" class="btn plain">Cancel</button>
+        </div>
+      </section>
+
+      <!-- Syncing. -->
+      <section id="on" hidden>
+        <p>Syncing to <strong id="email"></strong> as <span id="browser"></span>.</p>
+        <p id="status" class="status" role="status"></p>
+        <ul id="problems" class="problems" hidden></ul>
+        <label class="option">
+          <input id="images" type="checkbox" />
+          <span>Include images and screenshots<small class="muted">Turning this off keeps the ones already uploaded.</small></span>
+        </label>
+        <div class="buttons">
+          <a id="openSite" class="btn" target="_blank" rel="noopener">Open the website</a>
+          <button id="syncNow" type="button" class="btn plain">Sync now</button>
+          <button id="disconnect" type="button" class="btn plain danger">Disconnect</button>
+        </div>
+        <p class="muted small">Disconnecting stops sync in this browser. What was already uploaded stays on the website until you delete it in its Settings.</p>
+      </section>
+
+      <p id="error" class="error" role="alert" hidden></p>
+    </main>
+    <script src="../shared/common.js"></script>
+    <script src="state.js"></script>
+    <script src="sync.js"></script>
+  </body>
+</html>

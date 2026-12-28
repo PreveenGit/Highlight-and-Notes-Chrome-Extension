@@ -696,7 +696,7 @@
     chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       // Meant for background.js. The guide runs this script as well and gets them too, and
       // the first answer counts.
-      if (msg && [HL.MSG.PUT_PICTURE, HL.MSG.CAPTURE_TAB].includes(msg.type)) return false;
+      if (msg && HL.WORKER_MSGS.includes(msg.type)) return false;
       Promise.resolve()
         .then(() => handleMessage(msg))
         .then(sendResponse, (err) => sendResponse({ error: String(err) }));

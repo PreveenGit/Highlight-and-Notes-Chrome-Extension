@@ -2571,4 +2571,6 @@
   // Start last, once every const above is initialized.
   bindEvents();
   await reload();
+  // Website sync, if it's on: picks up anything that couldn't be sent before.
+  chrome.runtime.sendMessage({ type: HL.MSG.SYNC_NOW }).catch(() => {});
 })();

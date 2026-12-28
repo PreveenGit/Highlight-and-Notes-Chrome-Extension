@@ -136,6 +136,7 @@ python -m http.server 8000
 - `http://localhost:8000/test/test-page.html` — a manual test page (formatting, lists, tables, inputs, editable text, late-loading text, SPA navigation). Use it with the installed extension.
 - `http://localhost:8000/test/test-page.html?stub` — the same page running the content scripts directly with a fake `chrome.*` API (`test/chrome-stub.js`, storage in `localStorage`; `test/load-extension.js` loads the scripts listed in `manifest.json`), so it works without installing the extension. Don't use `?stub` while the extension is installed, or both copies will run.
 - `http://localhost:8000/test/preview.html?ui=popup|panel|tab|guide|print` — the popup, the library or another extension page next to the stubbed test page. Add `&seed` to fill storage with a few sample pages. The comment at the top of `preview.html` lists the other options (another page, panel on the right, starting view and search).
+- `node test/sync-e2e.mjs` — website sync from end to end: a temporary copy of the extension in a real headless Chrome, with the Highlight website and `quanta-service` from the `dailyLife` repo. The comment at the top lists what it needs. It uses its own database and Chrome profile, and removes both.
 
 ## Publishing
 

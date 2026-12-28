@@ -355,6 +355,7 @@
     $('settingsView').hidden = !open;
     (open ? $('closeSettings') : $('openSettings')).focus();
     if (open) renderSpace();
+    if (open) renderSync();
     if (!open) closeAddColor();
   }
 
@@ -543,6 +544,30 @@
       $('space').hidden = true;
     }
   }
+
+  // Website sync: one line here, the rest on its own page.
+  async function renderSync() {
+    const account = await HL.syncState.get().catch(() => null);
+    $('syncStatus').textContent = !account
+      ? 'Off. Your highlights stay on this computer.'
+      : account.status === 'removed'
+        ? 'Disconnected on the website. Connect again to sync.'
+        : account.status === 'pending'
+          ? `Connected to ${account.email}, not started yet`
+          : account.error
+            ? `${account.error} It will try again.`
+            : account.unsent || !account.lastSyncAt
+              ? `Syncing to ${account.email}…`
+              : `${account.email}, synced ${HL.ago(account.lastSyncAt)}`;
+  }
+
+  $('syncLink').addEventListener('click', () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL('sync/sync.html') });
+    window.close();
+  });
+
+  // Picks up anything that couldn't be sent before. Does nothing unless sync is on.
+  chrome.runtime.sendMessage({ type: HL.MSG.SYNC_NOW }).catch(() => {});
 
   async function renderShortcuts() {
     const commands = await chrome.commands.getAll();

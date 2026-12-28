@@ -99,8 +99,15 @@
     SAVE_AREA: 'save-area', // drag over a part of the page to save a picture of it; also the command and menu item
     // From the content script to the background worker:
     PUT_PICTURE: 'put-picture', // { id, data }: keep the copy of a saved image (a data: address)
-    CAPTURE_TAB: 'capture-tab' // a screenshot of the tab, for a picture that can't be read
+    CAPTURE_TAB: 'capture-tab', // a screenshot of the tab, for a picture that can't be read
+    // From the extension's own pages to the background worker (sync/engine.js):
+    SYNC_NOW: 'sync-now', // { again }: also retry pictures that had no room
+    SYNC_START: 'sync-start', // { images }
+    SYNC_IMAGES: 'sync-images', // { images }
+    SYNC_DISCONNECT: 'sync-disconnect'
   };
+  // The ones only the background worker answers.
+  HL.WORKER_MSGS = [HL.MSG.PUT_PICTURE, HL.MSG.CAPTURE_TAB, HL.MSG.SYNC_NOW, HL.MSG.SYNC_START, HL.MSG.SYNC_IMAGES, HL.MSG.SYNC_DISCONNECT];
 
   // Same page => same key: drop the #hash and utm_* tracking parameters, and
   // re-serialize the query so equivalent spellings ("?a" / "?a=") match.
