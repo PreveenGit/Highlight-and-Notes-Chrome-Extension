@@ -22,7 +22,7 @@
     const { highlights, images, skipped } = HL.syncable(await chrome.storage.local.get(null));
     $('pendingEmail').textContent = email;
     $('count').textContent = highlights.size ? `Upload ${count(highlights.size, 'highlight')} now?` : 'Start syncing the highlights you make?';
-    $('pendingImagesText').textContent = images ? `Also upload ${count(images, 'saved image')} and screenshots` : 'Also upload saved images and screenshots';
+    $('pendingImagesText').textContent = images === 1 ? 'Also upload 1 image or screenshot' : `Also upload ${images ? images.toLocaleString() : 'saved'} images and screenshots`;
     $('skipped').hidden = !skipped;
     $('skipped').textContent = `${count(skipped, 'highlight')} on files from this computer won't be uploaded.`;
   }

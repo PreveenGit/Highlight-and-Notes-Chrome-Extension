@@ -20,7 +20,8 @@ Read the web the way you read a good book. Highlight text and save images and sc
 - **One library.** Every highlight from every page, in Chrome's side panel (**Alt+Shift+L**) or a full tab. Search, filter by color, topic, website or date, choose which details to show, and jump back to any passage.
 - **Progress and streaks.** Set a daily goal and keep a streak going. The Timeline shows your last 7 days and this week compared with last week.
 - **Export and back up.** Export as a PDF, a web page (HTML) or Markdown for Obsidian and Notion, or save everything to one backup file and import it on another computer.
-- **Private.** Everything stays in Chrome's local storage on your computer. No account, no servers, no tracking, no ads.
+- **On any device, if you like.** Connect a free account to see your highlights at [highlight.preveenchandran.in](https://highlight.preveenchandran.in). Sync is off until you turn it on, and goes from Chrome to the website only.
+- **Private by default.** Your highlights stay in Chrome's local storage on your computer unless you turn on sync. No account needed, no tracking, no ads.
 
 ## Install
 
@@ -30,7 +31,7 @@ A guide opens when you first install it, with a practice area where nothing you 
 
 Reload any tabs that were already open: the extension only starts in pages loaded after it is installed. To use it on local `file://` pages, open the extension's **Details** in `chrome://extensions` and turn on **Allow access to file URLs**.
 
-When you install it, Chrome warns that it can "read and change all your data on all websites". Highlight needs that access to draw your highlights on the pages you read and bring them back when you return. It reads page text only on your computer, and never sends it anywhere.
+When you install it, Chrome warns that it can "read and change all your data on all websites". Highlight needs that access to draw your highlights on the pages you read and bring them back when you return. It reads page text only on your computer. Only what you highlight is saved, and it's uploaded only if you turn on sync.
 
 To run your own copy from this folder instead, see [Development](#development).
 
@@ -162,7 +163,7 @@ To build the upload, in PowerShell from the project folder:
 
 ## Not yet
 
-Highlights inside iframes or shadow DOM, syncing across devices, and automatic keyword highlighting.
+Highlights inside iframes or shadow DOM, syncing changes from the website or between browsers, and automatic keyword highlighting.
 
 ## Feedback
 

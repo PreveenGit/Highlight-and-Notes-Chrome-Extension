@@ -88,10 +88,18 @@ Your highlights are yours: take them anywhere, and don't lose them when you chan
 • Export only what you need: search or filter first, for example one website, one topic or the last 7 days.
 • Save everything to one JSON backup file and import it on another computer or after reinstalling. Importing skips anything you already have, so nothing is duplicated.
 
-PRIVATE BY DESIGN
-Read freely: no account needed, and nothing leaves your computer.
-• Your highlights, images and screenshots stay on your computer, in Chrome's local storage.
-• No servers, no tracking, no ads.
+SEE YOUR LIBRARY ON ANY DEVICE (OPTIONAL)
+Turn on sync to read your highlights on your phone or another computer.
+• Connect a free account in the popup's Settings, then sign in at highlight.preveenchandran.in to browse, search and export what you saved.
+• Sync goes one way for now: from Chrome to the website, where your library is read-only.
+• You see how much would be uploaded before anything is sent. Images and screenshots are a separate choice.
+• Disconnect or delete your synced data at any time.
+
+PRIVATE BY DEFAULT
+Your highlights stay on your computer unless you turn on sync.
+• No account needed to use Highlight. Everything is kept in Chrome's local storage.
+• If you turn on sync, your highlights are stored on the website's servers. They're sent over a secure connection, but they aren't end-to-end encrypted.
+• No tracking, no ads, and your data is never sold.
 
 NEW HERE?
 A built-in guide (the "?" in the toolbar popup) walks you through every feature, lists your shortcuts, and has a practice area where you can try everything without saving anything.
@@ -134,28 +142,30 @@ To make it again after changing the extension, serve the project folder (`python
 
 **Single purpose**
 
-> Highlight text and save images and screenshots on web pages, with optional notes, a bookmark per page and "learn more" marks; keep them on the user's device, and let the user browse, search and manage them in a library.
+> Highlight text and save images and screenshots on web pages, with optional notes, a bookmark per page and "learn more" marks, and let the user browse, search and manage them in a library: on their device and, if they choose to connect an account, on the extension's own website.
 
 **Permission justifications**
 
 | Permission | Justification |
 | --- | --- |
-| `storage` | Saves the user's highlights, the notes and topics they add to them, and their settings in Chrome's local storage on their device. |
-| `unlimitedStorage` | Lets large highlight libraries and imported backups exceed the default local storage quota. Data stays on the device. |
+| `storage` | Saves the user's highlights, the notes and topics they add to them, and their settings in Chrome's local storage on their device. If the user turns on website sync, also the key for it and a record of what was sent. |
+| `unlimitedStorage` | Lets large highlight libraries and imported backups exceed the default local storage quota. |
 | `sidePanel` | Shows the highlight library in Chrome's side panel next to the page the user is reading. |
 | `contextMenus` | Adds "Save image to Highlight" to the menu when the user right-clicks a picture on a web page, and "Save a screenshot to Highlight…" when they right-click elsewhere on it. |
 | `activeTab` | Used only when the user asks for it, in two cases. They choose to save a screenshot (shortcut, right-click menu or popup button) and select a part of the page. Or they choose "Save image to Highlight" and the website doesn't allow the picture file to be read. The extension takes a screenshot of the visible tab, keeps only the selected part or that picture, and discards the rest. |
 | `favicon` | Shows each page's icon next to its highlights in the library, using Chrome's local favicon cache. |
-| Host permission (content script on `<all_urls>`) | The user can highlight text on any page they read, so the content script must run on all pages to draw highlights when text is selected and to restore saved highlights when a page is revisited. It only reads page text locally to find the highlighted passages, and a picture only when the user chooses to save it; nothing is sent anywhere. |
+| Host permission (content script on `<all_urls>`) | The user can highlight text on any page they read, so the content script must run on all pages to draw highlights when text is selected and to restore saved highlights when a page is revisited. It only reads page text locally to find the highlighted passages, and a picture only when the user chooses to save it. The content script sends nothing over the network. Only if the user connects an account and clicks Start sync does the extension's service worker upload the highlights they saved to highlight.preveenchandran.in; page content they didn't highlight is never sent. |
 
 **Remote code:** No, I am not using remote code. (All scripts are packaged in the extension.)
 
-**Data usage — what user data do you collect?** The store counts data the extension stores locally as "handling" user data, even when it never leaves the device. Tick:
+**Data usage — what user data do you collect?** The store counts data the extension stores locally as "handling" user data, even when it never leaves the device. Since 1.20.0 the first two also leave it, if the user turns on website sync. Tick:
 
 - [x] **Website content** — the highlighted text (also in drafts the user is writing, if they highlight there) with its formatting and the addresses of links in it, and a few characters around it, plus any note, topics, Learn more question or "what I learned" text the user writes on a highlight, and when a learned passage is next due for review. Also a copy of each image the user chooses to save, with its address and its description or caption, and each screenshot the user takes of a part of a page, with its place on the page.
 - [x] **Web history** — the URL and title of pages where the user made a highlight, and when.
+- [x] **Personally identifiable information** (new in 1.20.0) — with website sync on, the email address of the account the user connected, to show which account it is.
+- [x] **Authentication information** (new in 1.20.0) — with website sync on, the key that lets this browser sync. The extension never sees the account's password.
 
-Leave everything else unticked (no personally identifiable, health, financial, authentication, communications, location or user activity data). Notes and topics are text the user chooses to save next to a highlight, not keystroke logging, so they don't make it "user activity"; they're disclosed under website content and in the privacy policy. The streak and daily goal are calculated on the device from the highlights' own dates; nothing about page visits or time spent is recorded.
+Leave everything else unticked (no health, financial, communications, location or user activity data). Notes and topics are text the user chooses to save next to a highlight, not keystroke logging, so they don't make it "user activity"; they're disclosed under website content and in the privacy policy. The streak and daily goal are calculated on the device from the highlights' own dates; nothing about page visits or time spent is recorded.
 
 **Certifications** — tick all three:
 
@@ -165,7 +175,7 @@ Leave everything else unticked (no personally identifiable, health, financial, a
 
 **Privacy policy URL:** `https://preveengit.github.io/Highlight-and-Notes-Chrome-Extension/privacy-policy.html`
 
-GitHub Pages publishes `docs/` from the `main` branch of `PreveenGit/Highlight-and-Notes-Chrome-Extension` (**Settings → Pages → Deploy from a branch → `main` / `docs`**), so pushing a change to `docs/privacy-policy.html` updates the page.
+GitHub Pages publishes `docs/` from the `main` branch of `PreveenGit/Highlight-and-Notes-Chrome-Extension` (**Settings → Pages → Deploy from a branch → `main` / `docs`**), so pushing a change to `docs/privacy-policy.html` updates the page. Reviewers read it, so publish a change before submitting the version that needs it, with that day as its effective date.
 
 ## Distribution tab
 
@@ -178,5 +188,5 @@ GitHub Pages publishes `docs/` from the `main` branch of `PreveenGit/Highlight-a
 The dashboard takes at most 500 characters here. Leave the username and password empty.
 
 ```text
-No account needed. On any article, select a sentence and click a color (or Alt+Shift+H). Click the highlight to recolor it or add a note, topics, a bookmark or a Learn more question. Right-click a picture > Save image to Highlight. Alt+Shift+S, then drag: saves a screenshot. Reload: all is restored. Alt+Shift+M adds a note. Alt+Shift+L opens the library: search, filters, To learn. Got it moves a passage to Learned; with a question it's a flashcard (Review > Practice now). The ⋮ menu exports.
+No account needed (website sync is optional). On any article, select a sentence and click a color (or Alt+Shift+H). Click the highlight to recolor it or add a note, topics, a bookmark or a Learn more question. Right-click a picture > Save image to Highlight. Alt+Shift+S, then drag: saves a screenshot. Reload: all is restored. Alt+Shift+L opens the library: search, filters, To learn. Got it moves a passage to Learned; with a question it's a flashcard (Review > Practice now). The ⋮ menu exports.
 ```

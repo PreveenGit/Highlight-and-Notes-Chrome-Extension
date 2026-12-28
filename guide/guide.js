@@ -9,6 +9,14 @@
 
   const CHANGES = [
     {
+      version: '1.20',
+      title: 'See your highlights on any device',
+      items: [
+        "Connect a free website account in the popup's Settings to read, search and export your highlights on your phone or another computer.",
+        "Sync is off until you turn it on, and you see what would be uploaded first. Without it, your highlights stay on your computer, as before."
+      ]
+    },
+    {
       version: '1.19',
       title: 'Save screenshots',
       items: [
