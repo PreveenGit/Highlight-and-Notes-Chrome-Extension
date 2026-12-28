@@ -90,6 +90,8 @@
     put: (id, blob) => run('readwrite', (store) => store.put(blob, id)),
     get: async (id) => (await run('readonly', (store) => store.get(id))) || null,
     ids: () => run('readonly', (store) => store.getAllKeys()),
+    // Bytes taken by all of them together. The pictures themselves aren't read for this.
+    size: async () => (await run('readonly', (store) => store.getAll())).reduce((sum, blob) => sum + blob.size, 0),
     remove: (ids) =>
       run('readwrite', (store) => {
         ids.forEach((id) => store.delete(id));

@@ -52,6 +52,9 @@
     },
     async clear() {
       return local.remove(allKeys());
+    },
+    async getBytesInUse(keys) {
+      return keysOf(keys).reduce((sum, k) => sum + k.length + (localStorage.getItem(PREFIX + k) || '').length, 0);
     }
   };
 

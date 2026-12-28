@@ -896,6 +896,11 @@ input[type='color']::-webkit-color-swatch {
   opacity: 0.5;
 }
 
+.row .value {
+  flex: none;
+  font-weight: 600;
+}
+
 /* A checkbox drawn as a switch. */
 .switch {
   position: relative;

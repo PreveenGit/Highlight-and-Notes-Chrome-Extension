@@ -354,6 +354,7 @@
     $('mainView').hidden = open;
     $('settingsView').hidden = !open;
     (open ? $('closeSettings') : $('openSettings')).focus();
+    if (open) renderSpace();
     if (!open) closeAddColor();
   }
 
@@ -526,6 +527,22 @@
     settings = HL.cleanSettings(await HL.setSettings({ dailyGoal: Number(e.target.value) }));
     await renderProgress();
   });
+
+  // How much this computer keeps for the extension: the highlights and settings, and the
+  // copies of images and screenshots.
+  async function renderSpace() {
+    try {
+      const [saved, text, pictures] = await Promise.all([chrome.storage.local.get(null), chrome.storage.local.getBytesInUse(null), HL.pictures.size()]);
+      const highlights = HL.data.toPages(saved).flatMap((p) => p.highlights);
+      const n = highlights.length;
+      const images = highlights.filter((h) => h.image).length;
+      $('spaceUsed').textContent = HL.data.sizeText(text + pictures);
+      $('spaceHint').textContent = !n ? 'Nothing saved yet' : `${n} highlight${n === 1 ? '' : 's'}${images ? `, ${images} with a picture` : ''}`;
+      $('space').hidden = false;
+    } catch {
+      $('space').hidden = true;
+    }
+  }
 
   async function renderShortcuts() {
     const commands = await chrome.commands.getAll();

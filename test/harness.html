@@ -1540,8 +1540,10 @@
         const name = 'pictures are stored, read back and deleted';
         try {
           const blob = HL.pictures.fromDataUrl(RED);
+          const before = await HL.pictures.size();
           await HL.pictures.put('harness-1', blob);
           await HL.pictures.put('harness-2', blob);
+          eq((await HL.pictures.size()) - before, 2 * blob.size, 'space used');
           eq(await HL.pictures.toDataUrl(await HL.pictures.get('harness-1')), RED, 'same picture');
           const list = [{ highlights: [{ id: 'harness-1', image: {} }, { id: 'harness-2' }, { id: 'harness-3', image: {} }] }];
           eq(Object.keys(await HL.pictures.dataUrlsOf(list)).join(), 'harness-1', 'only images with a copy');
@@ -1552,6 +1554,12 @@
           results.push({ name, ok: false, error: err.message });
         }
       }
+
+      test('sizes are shown in KB, MB or GB', () => {
+        const [KB, MB] = [1024, 1024 * 1024];
+        const all = [0, 1, 1536, 999 * KB, 1000 * KB, 1.24 * MB, 9.96 * MB, 12.4 * MB, 999 * MB, 1010 * MB, 2.5 * 1024 * MB];
+        eq(all.map(HL.data.sizeText).join(' | '), '0 KB | 1 KB | 2 KB | 999 KB | 1 MB | 1.2 MB | 10 MB | 12 MB | 999 MB | 1 GB | 2.5 GB');
+      });
 
       test('cleanSettings keeps only known details in the hidden list', () => {
         const hidden = (hiddenFields) => HL.cleanSettings({ hiddenFields }).hiddenFields.join();

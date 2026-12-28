@@ -687,5 +687,16 @@ ${sections.join('\n')}
     return list.filter((h) => !h.bookmark || h === newest);
   }
 
-  HL.data = { toPages, siteOf, sites, DATE_PRESETS, dateRange, describeFilters, filterAndSort, searchTerms, toMarkdown, toHtml, toBackup, parseBackup, mergeHighlights, topics, progress, streakNote, dayKey, SESSION_SIZE, isCard, reviewOf, daysUntilDue, gradeReview, deck, intervalLabel, comesBack };
+  // 1536 -> "2 KB", 12.4 million -> "12 MB". Below 10 MB with one decimal.
+  function sizeText(bytes) {
+    if (!bytes) return '0 KB';
+    let n = bytes / 1024;
+    if (n < 999.5) return `${Math.max(1, Math.round(n))} KB`;
+    n /= 1024;
+    const unit = n < 999.5 ? 'MB' : 'GB';
+    if (unit === 'GB') n /= 1024;
+    return `${n < 9.95 ? Number(n.toFixed(1)) : Math.round(n)} ${unit}`;
+  }
+
+  HL.data = { toPages, siteOf, sites, DATE_PRESETS, dateRange, describeFilters, filterAndSort, searchTerms, toMarkdown, toHtml, toBackup, parseBackup, mergeHighlights, topics, progress, streakNote, dayKey, SESSION_SIZE, isCard, reviewOf, daysUntilDue, gradeReview, deck, intervalLabel, comesBack, sizeText };
 })();
