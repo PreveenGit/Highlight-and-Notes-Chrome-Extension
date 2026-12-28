@@ -2,7 +2,7 @@
 
 Read the web the way you read a good book. Highlight text and save images and screenshots on any page, add notes, bookmark your place and mark what to learn later. Everything is saved on your computer and comes back when you return to the page. It's called **Highlight** for short, in the popup, the guide and below.
 
-**[Add to Chrome](https://chromewebstore.google.com/detail/hmkkngoakbmjbglnjohkjlaibagmkadl)** · [Watch the one-minute demo](https://youtu.be/G6EQ_FWqFbQ) · [Product page](https://preveenchandran.in/extensions/highlight) · [Privacy policy](https://preveengit.github.io/Highlight-and-Notes-Chrome-Extension/privacy-policy.html)
+**[Add to Chrome](https://chromewebstore.google.com/detail/hmkkngoakbmjbglnjohkjlaibagmkadl)** · [Watch the one-minute demo](https://youtu.be/_cOnm1jZRQc) · [Product page](https://preveenchandran.in/extensions/highlight) · [Privacy policy](https://preveengit.github.io/Highlight-and-Notes-Chrome-Extension/privacy-policy.html)
 
 ![An article with highlights in several colors, note badges and a bookmarked line, with the Highlight toolbar open over a selected sentence](store/screenshots/1-highlight.png)
 
@@ -149,7 +149,7 @@ Everything for the Chrome Web Store is in `store/` and `docs/`:
 | `store/package.ps1` | Builds `dist/highlight-<version>.zip` with only the extension files; checks that every file `manifest.json` references is included |
 | `store/screenshots/*.png` | Five 1280×800 store screenshots |
 | `store/screenshots/capture.ps1` | Re-captures the screenshots with headless Chrome (needs the test server running) |
-| `store/video/record.mjs` | Records the one-minute promo video, `dist/highlight-promo.mp4`. It runs the real extension in `store/video/promo.html`, which holds the storyboard in `promo.js`. Needs the test server, Node 22+ and ffmpeg. The published copy is [on YouTube](https://youtu.be/G6EQ_FWqFbQ). |
+| `store/video/record.mjs` | Records the one-minute promo video, `dist/highlight-promo.mp4`. It runs the real extension in `store/video/promo.html`, which holds the storyboard in `promo.js`. Needs the test server, Node 22+ and ffmpeg. The published copy is [on YouTube](https://youtu.be/_cOnm1jZRQc). |
 | `store/make-icons.ps1` | Redraws `icons/` (the 128 px icon has the store's 16 px padding) |
 | `docs/privacy-policy.html` | The privacy policy. GitHub Pages publishes `docs/` from `main`, so pushing a change updates [the live page](https://preveengit.github.io/Highlight-and-Notes-Chrome-Extension/privacy-policy.html). |
 
