@@ -142,7 +142,7 @@ async function step(name, run) {
 }
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-const made = (id, extra = {}) => ({ id, color: 'yellow', text: `Text of ${id}`, createdAt: Date.now(), ...extra });
+const made = (id, extra = {}) => ({ id, color: 'yellow', text: `Text of ${id}`, createdAt: Date.now(), position: { start: 0, end: 5 }, ...(extra.image ? {} : { quote: { exact: `Text of ${id}`, prefix: '', suffix: '' } }), ...extra });
 
 async function main() {
   // A temporary copy of the extension, for localhost.
@@ -273,7 +273,111 @@ async function main() {
     await ext.click('Sync now');
     await sleep(1000);
     await noError(ext);
-    assert.equal(requests.length, count, 'with nothing new, nothing is sent');
+    assert.deepEqual([...new Set(requests.slice(count).map((r) => r.replace(/\d+/, 'N')))], ['GET /api/highlights/changes?since=N&limit=500&deleted=1'], 'with nothing new, it only asks');
+  });
+
+  // What the website or another browser does, straight to the server.
+  const web = async (method, path, body, type = 'application/json') => {
+    const res = await fetch(`http://localhost:4097/api/highlights${path}`, { method, headers: { Authorization: `Bearer ${user.token}`, 'Content-Type': type }, body: type === 'application/json' ? JSON.stringify(body) : body });
+    assert.ok(res.ok, `${method} ${path}: ${res.status}`);
+    return res.status === 204 ? null : res.json();
+  };
+  const elsewhere = async (...changes) => {
+    const { results } = await web('POST', '/sync', { changes });
+    assert.ok(results.every((r) => r.status === 'ok'), JSON.stringify(results));
+  };
+  const put = (hid, path, { id: _id, ...data }, more = {}) => ({ op: 'put', hid, pageKey: `hl:${path}`, page: { url: path, title: 'From elsewhere' }, data, ...more });
+  const here = async (path) => (await ext.run('chrome.storage.local.get(null)'))[`hl:${path}`];
+  const local = async (path, id) => (await here(path))?.highlights.find((h) => h.id === id);
+  const syncNow = async () => {
+    await ext.run("chrome.runtime.sendMessage({ type: 'sync-now' })");
+    await until('settled', async () => !(await account()).unsent);
+    assert.equal((await account()).error, null);
+  };
+  const T = 'https://two.test/page';
+
+  await step('changes made on the website reach Chrome', async () => {
+    await change(T, [made('t1', { note: 'old', tags: ['x'] }), made('t2'), made('t3', { learn: true, question: 'q' })]);
+    await until('them there', () => onServer('t3'));
+    await until('settled', async () => !(await account()).unsent);
+    await elsewhere(
+      { op: 'patch', hid: 't1', set: { note: 'new', color: 'pink' }, unset: ['tags'] },
+      { op: 'delete', hid: 't2' },
+      { op: 'patch', hid: 't3', set: { question: 'q', learnedAt: 7, review: { due: 9e12, interval: 3, ease: 2.6 } }, unset: ['learn'] },
+      put('t4', T, made('t4', { future: { kept: true } })),
+      put('n1', 'https://new.test/', made('n1')),
+      put('bad', 'https://new.test/', { color: 'red;x', text: '', position: null }),
+      put('i1', 'https://new.test/', made('i1', { image: { src: 'https://new.test/i.png', width: 1, height: 1 } }))
+    );
+    await web('PUT', '/pictures/i1', Buffer.from(PNG.split(',')[1], 'base64'), 'image/png');
+    // Opening the library is what asks for them.
+    const library = await Page.open(`${EXTENSION}/library/library.html`);
+    await until('the edit', async () => (await local(T, 't1'))?.note === 'new');
+    const page = await here(T);
+    assert.deepEqual(page.highlights.map((h) => h.id), ['t1', 't3', 't4']);
+    assert.equal(page.title, 'From elsewhere');
+    const [t1, t3, t4] = page.highlights;
+    assert.equal(t1.color, 'pink');
+    assert.ok(!('tags' in t1));
+    assert.ok(!('learn' in t3) && t3.learnedAt === 7 && t3.review.interval === 3);
+    assert.deepEqual(t4.future, { kept: true }, 'a field from a newer version is kept');
+    await until('the new page', async () => (await here('https://new.test/'))?.highlights.length === 2);
+    assert.equal(await ext.run("HL.pictures.get('i1').then((b) => b.type + b.size)"), `image/png${Buffer.from(PNG.split(',')[1], 'base64').length}`);
+    await library.close();
+    await syncNow();
+    assert.ok(await onServer('bad'), 'what cannot be used here is left alone there');
+  });
+
+  await step('changed in both places: both survive, and a delete wins', async () => {
+    offline = true;
+    await change(T, [{ ...(await local(T, 't1')), color: 'green' }, { ...(await local(T, 't3')), note: 'mine' }, { ...(await local(T, 't4')), note: 'edited here' }]);
+    await until('the error', async () => (await account()).error);
+    await elsewhere({ op: 'patch', hid: 't1', set: { note: 'theirs', color: 'blue' } }, { op: 'patch', hid: 't3', set: { tags: ['theirs'] } }, { op: 'delete', hid: 't4' });
+    offline = false;
+    await syncNow();
+    const [t1, t3, t4] = [await local(T, 't1'), await local(T, 't3'), await local(T, 't4')];
+    assert.deepEqual([t1.color, t1.note], ['green', 'theirs'], 'same field: the last to sync; other field: kept');
+    assert.deepEqual([t3.note, t3.tags], ['mine', ['theirs']]);
+    assert.equal(t4, undefined);
+    for (const h of [t1, t3]) {
+      const { id, ...data } = h;
+      assert.deepEqual((await onServer(id)).data, data, 'the same on both sides');
+    }
+    assert.equal(await onServer('t4'), null);
+  });
+
+  await step('Undo elsewhere, one bookmark a page, settings', async () => {
+    const page = 'https://mark.test/';
+    await change(page, [made('m1', { bookmark: true, createdAt: 1000 })]);
+    await until('it there', () => onServer('m1'));
+    await until('settled', async () => !(await account()).unsent);
+    await elsewhere({ op: 'delete', hid: 't1' }, put('m2', page, made('m2', { bookmark: true, createdAt: 2000 })));
+    await syncNow();
+    assert.equal(await local(T, 't1'), undefined);
+    assert.deepEqual((await here(page)).highlights.map((h) => h.id), ['m2'], 'the newest bookmark');
+    await until('the older one to go there too', async () => !(await onServer('m1')));
+    await elsewhere(put('t1', T, made('t1', { note: 'back' }), { restore: true }));
+    await web('POST', '/sync', { changes: [], settings: { dailyGoal: 9, customColors: ['#123456'] } });
+    await syncNow();
+    assert.equal((await local(T, 't1')).note, 'back');
+    const settings = await ext.run('HL.getSettings()');
+    assert.deepEqual([settings.dailyGoal, settings.customColors], [9, ['#123456']]);
+    // Everything here is there and the other way round, and it stays that way.
+    await syncNow();
+    const count = requests.length;
+    await syncNow();
+    assert.equal(requests.slice(count).filter((r) => !r.startsWith('GET /api/highlights/changes')).length, 0);
+  });
+
+  await step('updated from 1.20, which never received anything', async () => {
+    await change(T, [...(await here(T)).highlights, made('u1'), made('u2')]);
+    await until('them there', () => onServer('u2'));
+    await until('settled', async () => !(await account()).unsent);
+    await ext.run('HL.syncState.patch({ rev: undefined })'); // as 1.20 left it
+    await elsewhere({ op: 'delete', hid: 'u1' }, { op: 'patch', hid: 'u2', set: { note: 'made meanwhile' } });
+    await syncNow();
+    assert.equal(await local(T, 'u1'), undefined);
+    assert.equal((await local(T, 'u2')).note, 'made meanwhile');
   });
 
   await step('offline changes arrive later, also after Chrome stopped the worker', async () => {
@@ -311,14 +415,44 @@ async function main() {
 
   await step('5,000 highlights', async () => {
     const began = Date.now();
-    await ext.run(`chrome.storage.local.set(Object.fromEntries(Array.from({ length: 250 }, (_, p) => ['hl:https://big.test/' + p, { url: 'https://big.test/' + p, title: 'Big ' + p, highlights: Array.from({ length: 20 }, (_, i) => ({ id: 'b' + p + '-' + i, color: 'blue', text: 'Lorem ipsum dolor sit amet '.repeat(6), createdAt: 1 })) }])))`);
-    await until('all of them', async () => (await items().countDocuments({ hid: /^b/, deleted: false })) === 5000, 25000);
+    await ext.run(`chrome.storage.local.set(Object.fromEntries(Array.from({ length: 250 }, (_, p) => ['hl:https://big.test/' + p, { url: 'https://big.test/' + p, title: 'Big ' + p, highlights: Array.from({ length: 20 }, (_, i) => ({ id: 'b' + p + '-' + i, color: 'blue', text: 'Lorem ipsum dolor sit amet '.repeat(6), quote: { exact: 'Lorem ipsum', prefix: '', suffix: '' }, createdAt: 1 })) }])))`);
+    await until('all of them', async () => (await items().countDocuments({ hid: /^b\d/, deleted: false })) === 5000, 25000);
     await until('settled', async () => !(await account()).unsent);
     console.log(`     uploaded in ${((Date.now() - began) / 1000).toFixed(1)}s`);
     const one = Date.now();
     await change(A, [made('quick')]);
     await until('one more', () => onServer('quick'));
     console.log(`     one more took ${((Date.now() - one) / 1000).toFixed(1)}s`);
+  });
+
+  await step('a second browser gets the whole library, and keeps its own', async () => {
+    // This one, connected as if for the first time: what it remembers of the website is gone.
+    await until('settled', async () => !(await account()).unsent);
+    const total = await items().countDocuments({ deleted: false });
+    const [first] = await web('GET', '/devices');
+    const { key } = await web('POST', '/devices', { name: 'Second' });
+    await web('DELETE', `/devices/${first.id}`);
+    await ext.run(`(async () => {
+      const mine = { ${JSON.stringify('hl:' + T)}: { url: ${JSON.stringify(T)}, title: 'Mine', highlights: [${JSON.stringify(made('t1', { note: 'an old copy', color: 'orange', tags: ['kept'] }))}, ${JSON.stringify(made('t2', { note: 'deleted there before' }))}, ${JSON.stringify(made('own'))}] } };
+      await HL.syncState.connect({ key: ${JSON.stringify(key)}, email: 'x', browser: 'Second', status: 'pending', images: false });
+      await chrome.storage.local.clear();
+      await chrome.storage.local.set(mine);
+    })()`);
+    await sleep(2500);
+    assert.equal(await items().countDocuments({ deleted: false }), total, 'nothing before Start sync');
+    const began = Date.now();
+    await ext.run("chrome.runtime.sendMessage({ type: 'sync-start', images: false })");
+    await until('settled', async () => (await account()).lastSyncAt && !(await account()).unsent, 40000);
+    console.log(`     ${total} received in ${((Date.now() - began) / 1000).toFixed(1)}s`);
+    const page = await here(T);
+    const t1 = page.highlights.find((h) => h.id === 't1');
+    assert.deepEqual([t1.note, t1.color, t1.tags], ['back', 'yellow', ['kept']], 'the website first, plus what only this browser had');
+    assert.ok(page.highlights.some((h) => h.id === 't2'), 'connecting deletes nothing here');
+    assert.equal(await onServer('t2'), null, 'and brings nothing deleted back there');
+    assert.ok(await onServer('own'));
+    const ids = Object.values(await ext.run('chrome.storage.local.get(null)')).flatMap((p) => (p.highlights ?? []).map((h) => h.id));
+    const there = (await items().distinct('hid', { deleted: false })).filter((id) => !['bad'].includes(id));
+    assert.deepEqual(there.filter((id) => !ids.includes(id)), []);
   });
 
   await step('disconnected on the website', async () => {

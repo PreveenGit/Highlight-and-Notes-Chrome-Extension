@@ -9,6 +9,15 @@
 
   const CHANGES = [
     {
+      version: '1.21',
+      title: 'Sync goes both ways',
+      items: [
+        'Edit, delete, import and review your highlights on the website, also on your phone. The changes show up in Chrome.',
+        'Connect Chrome on another computer to the same account to have one library on both.',
+        'Only if you use sync, which is still off until you turn it on.'
+      ]
+    },
+    {
       version: '1.20',
       title: 'See your highlights on any device',
       items: [

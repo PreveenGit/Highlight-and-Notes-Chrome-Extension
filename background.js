@@ -1,7 +1,7 @@
 // Service worker: handles the keyboard commands, the right-click menu for saving pictures
 // and the icon's "OFF" badge, and keeps the copies of saved images (shared/pictures.js).
 // Website sync, off until the user connects, is in sync/engine.js.
-importScripts('shared/common.js', 'shared/pictures.js', 'sync/state.js', 'sync/engine.js');
+importScripts('shared/common.js', 'shared/rich.js', 'shared/pictures.js', 'library/data.js', 'sync/state.js', 'sync/diff.js', 'sync/engine.js');
 
 const OPEN_SIDE_PANEL = 'open-side-panel'; // command name in manifest.json
 

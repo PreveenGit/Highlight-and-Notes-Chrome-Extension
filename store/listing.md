@@ -89,9 +89,9 @@ Your highlights are yours: take them anywhere, and don't lose them when you chan
 • Save everything to one JSON backup file and import it on another computer or after reinstalling. Importing skips anything you already have, so nothing is duplicated.
 
 SEE YOUR LIBRARY ON ANY DEVICE (OPTIONAL)
-Turn on sync to read your highlights on your phone or another computer.
-• Connect a free account in the popup's Settings, then sign in at highlight.preveenchandran.in to browse, search and export what you saved.
-• Sync goes one way for now: from Chrome to the website, where your library is read-only.
+Turn on sync to have the same highlights in every Chrome you use, and on your phone.
+• Connect a free account in the popup's Settings, then sign in at highlight.preveenchandran.in to browse, search, edit and export what you saved, and review your flashcards.
+• Sync goes both ways: changes you make on the website or in another synced browser show up in this one.
 • You see how much would be uploaded before anything is sent. Images and screenshots are a separate choice.
 • Disconnect or delete your synced data at any time.
 

@@ -20,7 +20,7 @@ Read the web the way you read a good book. Highlight text and save images and sc
 - **One library.** Every highlight from every page, in Chrome's side panel (**Alt+Shift+L**) or a full tab. Search, filter by color, topic, website or date, choose which details to show, and jump back to any passage.
 - **Progress and streaks.** Set a daily goal and keep a streak going. The Timeline shows your last 7 days and this week compared with last week.
 - **Export and back up.** Export as a PDF, a web page (HTML) or Markdown for Obsidian and Notion, or save everything to one backup file and import it on another computer.
-- **On any device, if you like.** Connect a free account to see your highlights at [highlight.preveenchandran.in](https://highlight.preveenchandran.in). Sync is off until you turn it on, and goes from Chrome to the website only.
+- **On any device, if you like.** Connect a free account to see your highlights at [highlight.preveenchandran.in](https://highlight.preveenchandran.in). Edit them and review flashcards there too, or connect Chrome on another computer: every change shows up everywhere. Sync is off until you turn it on.
 - **Private by default.** Your highlights stay in Chrome's local storage on your computer unless you turn on sync. No account needed, no tracking, no ads.
 
 ## Install
@@ -163,7 +163,7 @@ To build the upload, in PowerShell from the project folder:
 
 ## Not yet
 
-Highlights inside iframes or shadow DOM, syncing changes from the website or between browsers, and automatic keyword highlighting.
+Highlights inside iframes or shadow DOM, and automatic keyword highlighting.
 
 ## Feedback
 

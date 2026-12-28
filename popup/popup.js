@@ -566,7 +566,8 @@
     window.close();
   });
 
-  // Picks up anything that couldn't be sent before. Does nothing unless sync is on.
+  // Brings in what changed on the website, and sends anything that couldn't be sent before.
+  // Does nothing unless sync is on.
   chrome.runtime.sendMessage({ type: HL.MSG.SYNC_NOW }).catch(() => {});
 
   async function renderShortcuts() {

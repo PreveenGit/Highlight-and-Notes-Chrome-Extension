@@ -12,10 +12,12 @@
 //            lastSyncAt, error      for the sync page
 //            rejected, full         highlights the website couldn't take; `full`: it's at its limit
 //            picturesFull           no room for more pictures
-//            settings               the settings as last sent
+//            settings               the settings as last sent or received
+//            rev                    the website's change counter: everything up to it is here
 //   sent   highlight id -> what the website has: { pageKey, data, picture }, or
-//          { deleted: true } for one that was deleted here
-//   pages  page key -> { url, title } as last sent
+//          { deleted: true } for one that was deleted, here or there. `gone`: deleted there
+//          before this browser connected, so it stays here and isn't sent
+//   pages  page key -> { url, title } as last sent or received
 (() => {
   const HL = (globalThis.HL = globalThis.HL || {});
 
@@ -90,7 +92,7 @@
     clear: () => run('readwrite', (stores) => STORES.forEach((name) => stores[name].clear())),
     // What the website has: { sent, pages }, both Maps.
     sent: () => run('readonly', ({ sent, pages }) => ({ sent: readMap(sent), pages: readMap(pages) })),
-    // Records what was just sent: lists of [key, value].
+    // Records what was just sent or received: lists of [key, value].
     record: ({ sent = [], pages = [] }) =>
       run('readwrite', (stores) => {
         sent.forEach(([id, value]) => (value ? stores.sent.put(value, id) : stores.sent.delete(id)));

@@ -657,6 +657,22 @@ ${sections.join('\n')}
     return clean;
   }
 
+  const KNOWN_FIELDS = ['color', 'text', 'rich', 'image', 'quote', 'position', 'createdAt', 'bookmark', 'learn', 'learnedAt', 'review', 'note', 'question', 'answer', 'tags'];
+
+  // A highlight that came from the website, safe to keep: the fields known here are checked
+  // like a backup's, and ones a newer version added stay as they are. Null when it can't be used.
+  function fromSync(id, data) {
+    const h = { ...data, id };
+    if (!isValidHighlight(h)) return null;
+    const clean = cleanHighlight(h);
+    const out = { id };
+    for (const name of Object.keys(data)) {
+      const value = KNOWN_FIELDS.includes(name) ? clean[name] : data[name];
+      if (name !== 'id' && value !== undefined) out[name] = value;
+    }
+    return { ...out, color: clean.color, text: clean.text, createdAt: clean.createdAt };
+  }
+
   // Adds `incoming` highlights to `list`, skipping ids already there (existing ones win).
   // A page has one bookmark, so if the merge leaves more than one, only the newest
   // (by createdAt) stays, whether it was already there or came in.
@@ -698,5 +714,5 @@ ${sections.join('\n')}
     return `${n < 9.95 ? Number(n.toFixed(1)) : Math.round(n)} ${unit}`;
   }
 
-  HL.data = { toPages, siteOf, sites, DATE_PRESETS, dateRange, describeFilters, filterAndSort, searchTerms, toMarkdown, toHtml, toBackup, parseBackup, mergeHighlights, topics, progress, streakNote, dayKey, SESSION_SIZE, isCard, reviewOf, daysUntilDue, gradeReview, deck, intervalLabel, comesBack, sizeText };
+  HL.data = { toPages, siteOf, sites, DATE_PRESETS, dateRange, describeFilters, filterAndSort, searchTerms, toMarkdown, toHtml, toBackup, parseBackup, mergeHighlights, keepNewestBookmark, fromSync, topics, progress, streakNote, dayKey, SESSION_SIZE, isCard, reviewOf, daysUntilDue, gradeReview, deck, intervalLabel, comesBack, sizeText };
 })();

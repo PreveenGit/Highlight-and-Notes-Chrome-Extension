@@ -2571,6 +2571,9 @@
   // Start last, once every const above is initialized.
   bindEvents();
   await reload();
-  // Website sync, if it's on: picks up anything that couldn't be sent before.
-  chrome.runtime.sendMessage({ type: HL.MSG.SYNC_NOW }).catch(() => {});
+  // Website sync, if it's on: brings in what changed there, now and when coming back to this
+  // tab, and sends anything that couldn't be sent before.
+  const syncNow = () => document.hidden || chrome.runtime.sendMessage({ type: HL.MSG.SYNC_NOW }).catch(() => {});
+  syncNow();
+  document.addEventListener('visibilitychange', syncNow);
 })();

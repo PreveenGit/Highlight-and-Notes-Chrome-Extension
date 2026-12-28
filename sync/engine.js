@@ -1,14 +1,17 @@
 // Website sync, in the service worker. Does nothing, and contacts nobody, until the user
 // connects on the website and then clicks Start sync on the sync page.
 //
-// It compares the library with a copy of what the website already has (HL.syncState) and
-// sends the differences. Nothing depends on having seen every change, so work done
-// offline, or while Chrome had stopped this worker, is simply found the next time.
+// Each sync first brings in what changed on the website, then sends what changed here. Both
+// are found by comparing with a copy of what the two last agreed on (HL.syncState). Nothing
+// depends on having seen every change, so work done offline, or while Chrome had stopped
+// this worker, is simply found the next time.
 //
-// One way for now: changes made elsewhere aren't brought back here.
+// Different fields of a highlight changed in two places both survive. The same field: the
+// last to be synced wins. Deleted in one place and edited in another: it's deleted.
 (() => {
   const HL = globalThis.HL;
   const { MSG, syncState } = HL;
+  const { same, difference } = HL.diff;
 
   const WAIT_MS = 2000; // after a change, so that a burst of them is sent together
   const RETRY_MS = 20000; // less than the 30 seconds Chrome keeps an idle worker
@@ -16,8 +19,7 @@
   const MAX_CHANGES = 200; // in one request; the server's limit
   const MAX_BYTES = 900_000; // the server takes 1 MB
   const TIMEOUT_MS = 60000;
-  // Always sent together: the server replaces them as one (see withLearnState).
-  const LEARN_FIELDS = ['learn', 'question', 'learnedAt', 'answer', 'review'];
+  const PAGE_SIZE = 500; // highlights to receive at once
 
   let connection = 0; // goes up when the account changes, which stops a sync that's under way
   let running = null;
@@ -52,27 +54,6 @@
 
   // ---- What to send --------------------------------------------------------------
 
-  function same(a, b) {
-    if (a === b) return true;
-    if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
-    const keys = Object.keys(a);
-    return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && same(a[k], b[k]));
-  }
-
-  // Only the fields that changed, so edits in two browsers both survive.
-  function difference(before, after) {
-    const names = new Set([...Object.keys(before), ...Object.keys(after)]);
-    const changed = new Set([...names].filter((name) => !same(before[name], after[name])));
-    if (LEARN_FIELDS.some((name) => changed.has(name))) LEARN_FIELDS.forEach((name) => names.has(name) && changed.add(name));
-    const set = {};
-    const unset = [];
-    for (const name of changed) {
-      if (Object.hasOwn(after, name)) set[name] = after[name];
-      else unset.push(name);
-    }
-    return changed.size ? { set, unset } : null;
-  }
-
   // The changes that bring the website up to date, each with what to remember once it's in.
   function plan(now, before) {
     const jobs = [];
@@ -94,7 +75,7 @@
         newPages.delete(pageKey);
         continue;
       }
-      if (old.gone) continue; // deleted from another browser
+      if (old.gone) continue;
       const diff = difference(old.data, data);
       const carries = newPages.has(pageKey) && old.pageKey === pageKey;
       if (!diff && !carries) continue;
@@ -127,17 +108,167 @@
     if (batch.length) yield batch;
   }
 
+  // ---- Receiving -----------------------------------------------------------------
+
+  // Brings in what changed on the website since the last time.
+  async function receive(key, account, still) {
+    let rev = account.rev || 0;
+    // Set when the website starts over, for example from its own backup: what it doesn't
+    // list any more has to be sent again.
+    let listed = null;
+    for (;;) {
+      const answer = await request(key, 'GET', `/changes?since=${rev}&limit=${PAGE_SIZE}&deleted=1`);
+      still();
+      if (answer.reset) listed = new Set();
+      if (listed) answer.items.forEach(({ hid }) => listed.add(hid));
+      await apply(key, answer, still);
+      rev = answer.rev;
+      if (!answer.more) {
+        await receiveSettings(answer.settings, account.settings);
+        break;
+      }
+      if (!listed) await syncState.patch({ rev });
+    }
+    if (listed) {
+      const { sent } = await syncState.sent();
+      await syncState.record({ sent: [...sent.keys()].filter((hid) => !listed.has(hid)).map((hid) => [hid, null]) });
+    }
+    still();
+    await syncState.patch({ rev });
+  }
+
+  // Puts changes from the website into the library, a page at a time.
+  async function apply(key, { items, pages }, still) {
+    if (!items.length) return;
+    const before = await syncState.sent();
+    const info = new Map(pages.map(({ pageKey, url, title }) => [pageKey, { url, title }]));
+    const byPage = new Map();
+    for (const item of items) {
+      const old = before.sent.get(item.hid);
+      // Only what the two once agreed on is deleted here.
+      if (item.deleted && (!old || old.deleted || old.gone || old.rejected)) continue;
+      const pageKey = item.deleted ? old.pageKey : item.pageKey;
+      if (!item.deleted && !usable(pageKey, info.get(pageKey))) continue;
+      if (!byPage.has(pageKey)) byPage.set(pageKey, []);
+      byPage.get(pageKey).push(item);
+    }
+    for (const [pageKey, list] of byPage) {
+      // The pictures first, so they're there when their highlights show up.
+      for (const { hid, deleted, picture, data } of list) {
+        if (deleted || !picture || !data.image || (await HL.pictures.get(hid))) continue;
+        const blob = await fetchPicture(key, hid);
+        if (blob) await HL.pictures.put(hid, blob);
+      }
+      still();
+      const stored = (await chrome.storage.local.get(pageKey))[pageKey];
+      const { page, record } = mergePage(stored, list, before, pageKey, info.get(pageKey));
+      if (!page.highlights.length) {
+        if (stored) await chrome.storage.local.remove(pageKey);
+      } else if (!same(page, stored)) {
+        await chrome.storage.local.set({ [pageKey]: page });
+      }
+      // After the library: if Chrome stops this worker in between, it's done again.
+      await syncState.record(record);
+    }
+  }
+
+  // A web page whose address goes with its key, as every page saved here.
+  function usable(pageKey, page) {
+    try {
+      return !!page && /^https?:/i.test(page.url) && HL.pageKey(page.url) === pageKey;
+    } catch {
+      return false;
+    }
+  }
+
+  // One page with the website's changes in it, and what to remember.
+  function mergePage(stored, items, before, pageKey, remotePage) {
+    let highlights = stored ? stored.highlights : [];
+    const record = { sent: [], pages: [] };
+    for (const { hid, deleted, picture, data } of items) {
+      if (deleted) {
+        highlights = highlights.filter((h) => h.id !== hid);
+        record.sent.push([hid, { deleted: true }]);
+        continue;
+      }
+      const incoming = HL.data.fromSync(hid, data);
+      if (!incoming) continue;
+      const old = before.sent.get(hid);
+      const agreed = old && !old.deleted && !old.gone && !old.rejected;
+      const mine = highlights.find((h) => h.id === hid);
+      if (mine) {
+        const merged = HL.diff.merge(agreed ? { ...old.data, id: hid } : null, mine, incoming);
+        highlights = highlights.map((h) => (h === mine ? merged : h));
+      } else if (!agreed) {
+        highlights = [...highlights, incoming];
+      } // else it was deleted here just now, which is sent next
+      const kept = old && old.picture === 'refused' ? 'refused' : false;
+      record.sent.push([hid, { pageKey, data, ...(data.image ? { picture: picture || kept } : {}) }]);
+    }
+    let page = { ...stored, highlights: HL.data.keepNewestBookmark(highlights) };
+    if (remotePage) {
+      const old = before.pages.get(pageKey);
+      const now = stored && { url: stored.url, title: String(stored.title || '').slice(0, 1000) };
+      // A title or address that changed there and not here.
+      if (!stored || (old && same(now, old))) page = { ...page, ...(same(now, remotePage) ? {} : remotePage) };
+      record.pages.push([pageKey, remotePage]);
+    }
+    return { page, record };
+  }
+
+  async function fetchPicture(key, hid) {
+    let res;
+    try {
+      res = await fetch(`${HL.API}/pictures/${encodeURIComponent(hid)}`, {
+        headers: { Authorization: `Bearer ${key}` },
+        credentials: 'omit',
+        signal: AbortSignal.timeout(TIMEOUT_MS)
+      });
+    } catch {
+      throw new SyncError("Can't reach the website.");
+    }
+    if (res.status === 404) return null; // deleted meanwhile
+    if (!res.ok) throw new SyncError(`The website answered with an error (${res.status}).`, res.status);
+    const blob = await res.blob();
+    return HL.pictures.TYPES.includes(blob.type) ? blob : null;
+  }
+
+  // The daily goal and custom colors, each taken when only the website's changed. The first
+  // time, when this browser still has the default.
+  async function receiveSettings(theirs, base) {
+    const settings = await HL.getSettings();
+    const patch = {};
+    const agreed = {};
+    for (const name of ['dailyGoal', 'customColors']) {
+      if (theirs[name] === undefined) continue;
+      agreed[name] = theirs[name];
+      const from = base ? base[name] : HL.DEFAULT_SETTINGS[name];
+      if (same(settings[name], from) && !same(theirs[name], from)) patch[name] = theirs[name];
+    }
+    if (Object.keys(patch).length) await HL.setSettings(patch);
+    if (Object.keys(agreed).length) await syncState.patch({ settings: agreed });
+  }
+
+  // The website's counter after this browser's own change, when nothing else came between:
+  // then there's nothing to fetch back.
+  async function caughtUp({ from, rev }) {
+    const account = await syncState.get();
+    if (account && account.rev === from && rev > from) await syncState.patch({ rev });
+  }
+
   // ---- Sending -------------------------------------------------------------------
 
   // Sends one batch and records the answers. Returns the ones to send again as a whole.
   async function sendBatch(key, jobs, still) {
     const tooBig = (job) => bytesOf(job.change) > MAX_BYTES;
     const sending = jobs.filter((job) => !tooBig(job));
-    const results = sending.length
-      ? (await request(key, 'POST', '/sync', { body: JSON.stringify({ changes: sending.map((job) => job.change) }) })).results
-      : [];
+    const answer = sending.length
+      ? await request(key, 'POST', '/sync', { body: JSON.stringify({ changes: sending.map((job) => job.change) }) })
+      : { results: [] };
+    const { results } = answer;
     still();
     const record = { sent: [], pages: [] };
+    const deleted = []; // on the website, while it was being changed here
     const resend = [];
     const out = { resend, full: 0, freedPicture: false };
     const reject = ({ change, keep }) => record.sent.push([change.hid, { ...keep, rejected: true }]);
@@ -151,6 +282,8 @@
         record.sent.push([hid, { ...job.keep, ...picture }]);
         if (job.page) record.pages.push(job.page);
         if (op === 'delete' && job.image) out.freedPicture = true;
+      } else if (status === 'deleted' && op === 'patch') {
+        deleted.push({ hid, deleted: true });
       } else if (status === 'deleted') {
         record.sent.push([hid, { ...job.keep, gone: true }]);
       } else if (status === 'unknown' && job.whole) {
@@ -162,6 +295,8 @@
       }
     });
     await syncState.record(record);
+    await apply(key, { items: deleted, pages: [] }, still);
+    await caughtUp(answer);
     return out;
   }
 
@@ -174,7 +309,7 @@
       still();
       let picture = true;
       try {
-        await request(key, 'PUT', `/pictures/${encodeURIComponent(hid)}`, { body: blob, type: blob.type });
+        await caughtUp(await request(key, 'PUT', `/pictures/${encodeURIComponent(hid)}`, { body: blob, type: blob.type }));
       } catch (err) {
         if (err.status === 413) return true; // no room: the rest won't fit either
         if (err.status === 404) continue;
@@ -190,7 +325,7 @@
   class Stopped extends Error {}
 
   async function syncOnce() {
-    const account = await syncState.get();
+    let account = await syncState.get();
     if (!account || account.status !== 'on') return;
     const mine = connection;
     const still = () => {
@@ -199,6 +334,9 @@
     const { key } = account;
     const seen = changesSeen;
     await syncState.patch({ unsent: true });
+    await receive(key, account, still);
+    account = await syncState.get();
+    still();
     const stored = await chrome.storage.local.get(null);
     const now = HL.syncable(stored);
     let full = 0;
@@ -225,7 +363,7 @@
     const settings = { dailyGoal, customColors };
     if (!same(settings, account.settings)) {
       still();
-      await request(key, 'POST', '/sync', { body: JSON.stringify({ changes: [], settings }) });
+      await caughtUp(await request(key, 'POST', '/sync', { body: JSON.stringify({ changes: [], settings }) }));
     }
     still();
     // Asked again here: the switch may have been turned off since.
