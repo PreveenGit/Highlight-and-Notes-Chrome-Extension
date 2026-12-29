@@ -9,21 +9,19 @@
 
   const CHANGES = [
     {
-      version: '1.21',
-      title: 'Sync goes both ways',
+      version: '2.0',
+      title: 'Your library, on every device',
       items: [
-        'Edit, delete, import and review your highlights on the website, also on your phone. The changes show up in Chrome.',
-        'Connect Chrome on another computer to the same account to have one library on both.',
-        'Only if you use sync, which is still off until you turn it on.'
+        "Connect a free website account in the popup's Settings to open your library on your phone or another computer.",
+        'New: edit, delete, import and review your highlights on the website too. The changes show up in Chrome.',
+        'New: connect Chrome on another computer to the same account to have one library on both.',
+        'Sync is off until you turn it on, and you see what would be uploaded first. Without it, your highlights stay on your computer, as before.'
       ]
     },
     {
       version: '1.20',
-      title: 'See your highlights on any device',
-      items: [
-        "Connect a free website account in the popup's Settings to read, search and export your highlights on your phone or another computer.",
-        "Sync is off until you turn it on, and you see what would be uploaded first. Without it, your highlights stay on your computer, as before."
-      ]
+      title: 'Read your highlights on the website',
+      items: ['The first version of sync: read, search and export your highlights on any device.']
     },
     {
       version: '1.19',
