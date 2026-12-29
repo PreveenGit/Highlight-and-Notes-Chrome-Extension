@@ -25,9 +25,12 @@
     toolbarInEditors: true, // ...also in text the user is writing (an email draft, a document)
     customColors: [], // the user's own colors ("#rrggbb"), shown after the built-in ones
     hiddenFields: [], // details left out of the library (see HL.FIELDS)
+    reader: { size: 19, font: 'serif', theme: 'auto' }, // reader mode's look (see HL.READER)
     dailyGoal: 3 // highlights made + passages learned a day; 0 = no goal
   };
   HL.MAX_DAILY_GOAL = 50;
+  // What reader mode offers: text size in px, fonts and colors ('auto' follows the device).
+  HL.READER = { min: 15, max: 31, step: 2, fonts: ['serif', 'sans'], themes: ['auto', 'light', 'sepia', 'dark'] };
   // The details of a highlight that the library can hide.
   HL.FIELDS = ['icon', 'site', 'date', 'note', 'tags', 'learn', 'buttons'];
 
@@ -97,6 +100,7 @@
     SET_LEARN: 'set-learn', // { id, state: 'learn' | 'learned' | 'none' }
     SAVE_IMAGE: 'save-image', // { src }: the right-click menu; also the menu item's id
     SAVE_AREA: 'save-area', // drag over a part of the page to save a picture of it; also the command and menu item
+    READER: 'reader-mode', // opens or closes it; also the command
     // From the content script to the background worker:
     PUT_PICTURE: 'put-picture', // { id, data }: keep the copy of a saved image (a data: address)
     CAPTURE_TAB: 'capture-tab', // a screenshot of the tab, for a picture that can't be read
@@ -307,12 +311,24 @@
     return 'just now';
   };
 
+  // Reader mode's settings, with bad values replaced.
+  HL.cleanReader = function cleanReader(stored) {
+    const { size, font, theme } = { ...HL.DEFAULT_SETTINGS.reader, ...stored };
+    const { min, max, fonts, themes } = HL.READER;
+    return {
+      size: Number.isFinite(size) ? Math.min(max, Math.max(min, Math.round(size))) : HL.DEFAULT_SETTINGS.reader.size,
+      font: fonts.includes(font) ? font : fonts[0],
+      theme: themes.includes(theme) ? theme : themes[0]
+    };
+  };
+
   // Stored settings with defaults filled in and bad values replaced.
   HL.cleanSettings = function cleanSettings(stored) {
     const settings = { ...HL.DEFAULT_SETTINGS, ...stored };
     settings.enabled = settings.enabled !== false;
     settings.toolbarInEditors = settings.toolbarInEditors !== false;
     settings.customColors = HL.customColors(settings);
+    settings.reader = HL.cleanReader(settings.reader);
     const hidden = Array.isArray(settings.hiddenFields) ? settings.hiddenFields : [];
     settings.hiddenFields = HL.FIELDS.filter((field) => hidden.includes(field));
     if (!HL.isColor(settings.defaultColor)) settings.defaultColor = HL.DEFAULT_SETTINGS.defaultColor;

@@ -27,7 +27,7 @@ chrome.commands.onCommand.addListener((command, tab) => {
   if (command === OPEN_SIDE_PANEL) {
     // Must be called right away: opening the panel needs the command's user gesture.
     if (tab) chrome.sidePanel.open({ windowId: tab.windowId });
-  } else if ([HL.MSG.HIGHLIGHT_SELECTION, HL.MSG.ADD_NOTE, HL.MSG.SAVE_AREA].includes(command)) {
+  } else if ([HL.MSG.HIGHLIGHT_SELECTION, HL.MSG.ADD_NOTE, HL.MSG.SAVE_AREA, HL.MSG.READER].includes(command)) {
     sendToPage(tab, command);
   }
 });

@@ -9,6 +9,15 @@
 
   const CHANGES = [
     {
+      version: '2.1',
+      title: 'Reader mode',
+      items: [
+        'Read an article without ads, menus and pop-ups. Click the Highlight icon, then “Reader mode”. Esc brings the page back.',
+        'Highlight, add notes and bookmark your place as usual. It all belongs to the page, in both views.',
+        'Pick a text size, a font and light, sepia or dark colors. Highlight remembers them.'
+      ]
+    },
+    {
       version: '2.0',
       title: 'Your library, on every device',
       items: [
@@ -115,6 +124,7 @@
     'highlight-selection': 'Highlight the selected text',
     'add-note': 'Highlight the selected text and add a note',
     'save-area': 'Save a screenshot',
+    'reader-mode': 'Open or close reader mode',
     'open-side-panel': 'Open the library in the side panel'
   };
 

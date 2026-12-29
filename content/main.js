@@ -42,6 +42,7 @@
   function applySettings(next) {
     const wasOn = isOn();
     settings = next;
+    if (HL.reader) HL.reader.applySettings(settings.reader); // not in the guide
     document.documentElement.toggleAttribute('data-hl-off', !isOn()); // highlight.css: marks don't look clickable
     if (wasOn && !isOn()) {
       HL.toolbar.commitNote(); // keep what was being typed
@@ -113,6 +114,7 @@
       onUrlChange();
       return;
     }
+    if (HL.reader) HL.reader.refresh();
     for (const h of HL.store.all()) {
       if (!unresolved.has(h.id) && !HL.marker.exists(h.id)) {
         HL.marker.unwrap(h.id); // whatever is left of it, before it is put back whole
@@ -129,6 +131,7 @@
     currentHref = location.href;
     if (HL.pageKey(location.href) === HL.store.key()) return; // only the #hash changed
     HL.toolbar.hide();
+    if (HL.reader) HL.reader.close({ stay: true });
     HL.marker.unwrapAll();
     await loadPage();
   }
@@ -721,9 +724,14 @@
         saveArea(); // answers right away: choosing can take a while
         return { ok: isOn() };
       case HL.MSG.LIST:
-        return { title: document.title, url: location.href, highlights: listHighlights() };
+        return { title: document.title, url: location.href, highlights: listHighlights(), reader: !!HL.reader && HL.reader.isOpen() };
       case HL.MSG.SCROLL_TO:
+        if (HL.reader && !HL.reader.shows(msg.id)) HL.reader.close(); // it's on a part the reader leaves out
         return { ok: HL.marker.flash(msg.id) };
+      case HL.MSG.READER:
+        HL.toolbar.commitNote();
+        HL.toolbar.hide();
+        return { ok: !!HL.reader && HL.reader.toggle() };
       case HL.MSG.DELETE:
         removeHighlight(msg.id);
         return { ok: true };

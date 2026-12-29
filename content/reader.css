@@ -1,0 +1,320 @@
+/* Reader mode (reader.js). The page's own styles are switched off while it's open, so
+   these only have to beat what the page wrote on its elements: hence the !important. */
+html[data-hl-reader] {
+  --hl-r-width: 44rem;
+  --hl-r-bg: #ffffff;
+  --hl-r-fg: #202124;
+  --hl-r-muted: #5f6368;
+  --hl-r-line: #dadce0;
+  --hl-r-soft: #f1f3f4;
+  --hl-r-link: #1a5fc4;
+  display: block !important;
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  background: var(--hl-r-bg) !important;
+  color: var(--hl-r-fg) !important;
+  color-scheme: light !important;
+  font-size: 16px !important;
+}
+
+html[data-hl-reader='sepia'] {
+  --hl-r-bg: #f8f0df;
+  --hl-r-fg: #3b2f20;
+  --hl-r-muted: #6f5f49;
+  --hl-r-line: #dfd0b3;
+  --hl-r-soft: #efe3ca;
+  --hl-r-link: #8a4b12;
+}
+
+html[data-hl-reader='dark'] {
+  --hl-r-bg: #1b1c1f;
+  --hl-r-fg: #dcdee2;
+  --hl-r-muted: #9aa0a6;
+  --hl-r-line: #3c4043;
+  --hl-r-soft: #2a2b2f;
+  --hl-r-link: #8ab4f8;
+  color-scheme: dark !important;
+}
+
+html[data-hl-reader-switch],
+html[data-hl-reader-switch] * {
+  transition: none !important;
+}
+
+html[data-hl-reader] body {
+  max-width: var(--hl-r-width) !important;
+  margin: 0 auto !important;
+  padding: 20px 24px 120px !important;
+  box-sizing: border-box !important;
+  font: var(--hl-r-size) / 1.65 var(--hl-r-font) !important;
+  overflow-wrap: break-word !important;
+}
+
+/* ---- What shows ---- */
+
+html[data-hl-reader] [data-hl-r='path'],
+html[data-hl-reader] [data-hl-r='keep'] {
+  display: block !important;
+  position: static !important;
+  float: none !important;
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+  filter: none !important;
+  background: none !important;
+  color: inherit !important;
+  columns: auto !important;
+  text-align: start !important;
+}
+
+html[data-hl-reader] :not(body)[data-hl-r='path'],
+html[data-hl-reader] :not(body)[data-hl-r='keep'] {
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
+  line-height: inherit !important;
+}
+
+html[data-hl-reader] [data-hl-r='path'] > :not([data-hl-r]) {
+  display: none !important;
+}
+
+html[data-hl-reader] [data-hl-r][data-hl-r='hide'] {
+  display: none !important;
+}
+
+html[data-hl-reader] [data-hl-r='math'] {
+  position: static !important;
+  display: inline !important;
+  width: auto !important;
+  height: auto !important;
+  clip: auto !important;
+  clip-path: none !important;
+}
+
+/* ---- The article ---- */
+
+html[data-hl-reader] [data-hl-r='keep'] :where(:not(mark.hl-mark, svg, svg *, math, math *)) {
+  position: static !important;
+  float: none !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+  animation: none !important;
+  box-shadow: none !important;
+  background: none !important;
+  color: inherit !important;
+  columns: auto !important;
+  line-height: inherit !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] :is(div, section, article, header, figure, picture, p, span, li, ul, ol, font) {
+  width: auto !important;
+  height: auto !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] :is(div, section, article, header, picture) {
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] p {
+  margin: 0 0 1.1em !important;
+}
+
+html[data-hl-reader] h1[data-hl-r='keep'],
+html[data-hl-reader] [data-hl-r='keep'] :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.6em 0 0.5em !important;
+  font-family: inherit !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  text-wrap: balance;
+}
+
+html[data-hl-reader] h1[data-hl-r='keep'][data-hl-r],
+html[data-hl-reader] [data-hl-r='keep'] h1 {
+  margin: 0 0 0.6em !important;
+  font-size: 1.9em !important;
+  line-height: 1.2 !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] h2 {
+  font-size: 1.4em !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] h3 {
+  font-size: 1.18em !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] :is(h4, h5, h6) {
+  font-size: 1em !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] a[href] {
+  color: var(--hl-r-link) !important;
+  text-decoration: underline !important;
+  text-decoration-thickness: 1px !important;
+  text-underline-offset: 0.18em !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] :is(h1, h2, h3, h4, h5, h6) a[href] {
+  color: inherit !important;
+  text-decoration: none !important;
+}
+
+/* A highlight has its own text color. */
+html[data-hl-reader] [data-hl-r='keep'] mark.hl-mark :is(a[href], *) {
+  color: inherit !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] :is(ul, ol) {
+  margin: 0 0 1.1em !important;
+  padding: 0 0 0 1.5em !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] li {
+  margin: 0 0 0.35em !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] blockquote {
+  margin: 1.3em 0 !important;
+  padding: 0 0 0 1.1em !important;
+  border: 0 !important;
+  border-inline-start: 3px solid var(--hl-r-line) !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] :is(pre, code, kbd, samp, tt) {
+  font-family: ui-monospace, Consolas, Menlo, monospace !important;
+  font-size: 0.88em !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] :not(pre) > code {
+  padding: 0.1em 0.3em !important;
+  border-radius: 4px !important;
+  background: var(--hl-r-soft) !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] pre {
+  margin: 1.3em 0 !important;
+  padding: 0.9em 1.1em !important;
+  border-radius: 8px !important;
+  background: var(--hl-r-soft) !important;
+  line-height: 1.5 !important;
+  overflow: auto !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] pre :is(code, span, div) {
+  font-family: inherit !important;
+  font-size: 1em !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] :is(img, video, canvas, picture, iframe) {
+  max-width: min(100%, var(--hl-r-w, 100%)) !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] :is(img, video) {
+  height: auto !important;
+  border-radius: 4px !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] iframe {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 16 / 9 !important;
+  border: 0 !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] svg {
+  width: var(--hl-r-w, auto) !important;
+  max-width: 100% !important;
+  height: auto !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] figure {
+  margin: 1.5em 0 !important;
+  padding: 0 !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] :is(figcaption, caption, small) {
+  color: var(--hl-r-muted) !important;
+  font-size: 0.85em !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] table {
+  display: block !important;
+  width: max-content !important;
+  max-width: 100% !important;
+  height: auto !important;
+  margin: 1.3em 0 !important;
+  border-collapse: collapse !important;
+  font-size: 0.92em !important;
+  overflow: auto !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] :is(td, th) {
+  padding: 0.45em 0.7em !important;
+  border: 1px solid var(--hl-r-line) !important;
+  text-align: start !important;
+  vertical-align: top !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] [data-hl-r='flat'][data-hl-r] {
+  display: block !important;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  font-size: inherit !important;
+  overflow: visible !important;
+}
+
+html[data-hl-reader] [data-hl-r='keep'] hr {
+  height: 0 !important;
+  margin: 2em 0 !important;
+  border: 0 !important;
+  border-top: 1px solid var(--hl-r-line) !important;
+}
+
+/* Pictures with a transparent background are nearly always drawn for a white page. Formulas
+   are black lines, so those turn white instead. */
+html[data-hl-reader='dark'] [data-hl-r='keep'] img {
+  background: #fff !important;
+}
+
+html[data-hl-reader='dark'] [data-hl-r='keep'] img:is([class*='math'], [class*='latex'], [src*='/math/'], [src*='latex']) {
+  background: none !important;
+  filter: invert(1) !important;
+}
+
+/* Room for the buttons beside the text. */
+@media (max-width: 830px) {
+  html[data-hl-reader] body {
+    padding-right: 68px !important;
+  }
+}
+
+@media print {
+  html[data-hl-reader] body {
+    max-width: none !important;
+  }
+}

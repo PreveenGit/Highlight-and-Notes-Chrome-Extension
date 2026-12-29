@@ -1568,6 +1568,13 @@
         eq(HL.DEFAULT_SETTINGS.hiddenFields.length, 0, 'the defaults stay as they are');
       });
 
+      test("cleanSettings keeps reader mode's size, font and colors to what it offers", () => {
+        const reader = (stored) => Object.values(HL.cleanSettings({ reader: stored }).reader).join();
+        eq([reader(undefined), reader(null), reader('big')].join('|'), '19,serif,auto|19,serif,auto|19,serif,auto', 'the defaults');
+        eq(reader({ size: 23, font: 'sans', theme: 'sepia' }), '23,sans,sepia', 'the saved choice');
+        eq([reader({ size: 500 }), reader({ size: 2, font: 'comic', theme: 'pink' }), reader({ size: NaN })].join('|'), '31,serif,auto|15,serif,auto|19,serif,auto', 'bad values');
+      });
+
       // Runs after the synchronous tests: migrateLearnQuestions against a fake
       // chrome.storage.local, twice, to show it runs only once.
       async function migrationTest() {

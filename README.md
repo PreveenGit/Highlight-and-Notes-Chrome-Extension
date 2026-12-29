@@ -39,6 +39,7 @@ To run your own copy from this folder instead, see [Development](#development).
 
 - **Highlight:** select text and click a color in the toolbar that pops up. Or press **Alt+Shift+H** to use your last color. Add up to five colors of your own from the popup (the **+** after the colors) or the library, by color code (like `#C4B5FD`) or with the color picker.
 - **Change or remove:** click a highlight to recolor it, copy it (with its formatting), or delete it.
+- **Reader mode:** click the toolbar icon, then **Reader mode**, to see only the article. The buttons on the right set the text size, the font and light, sepia or dark colors (the first setting follows your device). Highlighting, notes, bookmarks and images work as usual. **Esc** or ✕ brings the page back, at the place you were reading. There's no shortcut until you set one at `chrome://extensions/shortcuts`, because Chrome lets an extension suggest only four.
 - **Images:** right-click a picture and choose **Save image to Highlight**. The toolbar opens for its color, note, topics or question, and the picture gets an outline in its color. To open the toolbar again, move the mouse over the picture and click the round button in its top left corner; a click on the picture itself still does what the page meant it to do. Some websites don't let extensions read their picture files. Then the picture is saved as it looks on your screen, so only the visible part.
 - **Screenshots:** press **Alt+Shift+S**, right-click an empty part of the page and choose **Save a screenshot to Highlight…**, or click **Save a screenshot** in the popup. Then drag over what you want to keep, press **Enter** for everything you can see, or **Esc** to cancel. You can scroll before you start dragging, and menus on the page stay open. The toolbar opens for its color, note, topics or question. The page itself stays unmarked: move the mouse over that part (for a large screenshot, near its top left corner) and a round button opens the toolbar again. In the library, clicking a screenshot scrolls the page to that place and outlines it.
 - **Notes:** click a highlight, then the speech-bubble button, and type your note. Or select text and press **Alt+Shift+M** to highlight it (in your last color) and write the note in one go; after clicking a highlight, the shortcut opens its note. A small badge marks highlights with notes; hover over one to read it. You can also add or edit notes in the library.
@@ -82,6 +83,8 @@ Text you can edit (email drafts, documents, ChatGPT's writing blocks and prompts
 | `content/store.js` | Per-page storage, and syncing with changes made elsewhere |
 | `content/toolbar.js` | Floating toolbar and note box (closed Shadow DOM, so page CSS can't touch it) |
 | `content/main.js` | Wiring: selection events, restore on load, messages |
+| `content/article.js` | Finds the article on a page, for reader mode |
+| `content/reader.js`, `content/reader.css` | Reader mode |
 | `content/highlight.css` | Highlight styles |
 | `background.js` | Keyboard commands (highlight the selection, with or without a note, save a screenshot, and open the side panel); the right-click menu, screenshots and storage for saved images; opens the guide on first install |
 | `popup/` | The toolbar popup |
@@ -99,6 +102,8 @@ Text you can edit (email drafts, documents, ChatGPT's writing blocks and prompts
 **Restoring.** On load the extension searches the page text for each quote and picks the occurrence whose surrounding context matches best, using the old offset only to break ties. This still works when text is added or removed elsewhere on the page. A short quote (under 10 characters) whose context is gone is not restored, since it would likely land on the wrong word. Highlights that can't be found are kept and shown greyed out in the popup.
 
 **Dynamic pages.** A `MutationObserver` retries unfound highlights while content loads (quickly for 10 seconds, then at most every 3 seconds), puts highlights back if the page re-renders and drops them, and notices single-page-app URL changes.
+
+**Reader mode.** Nothing is copied: the page's own style sheets are switched off, `content/reader.css` lays out the article, and everything around it is hidden with attributes (`data-hl-r`). The page text stays the same, so anchors and marks work in both views and highlights belong to the page. The article is the smallest element that holds nearly all of the page's running text, not counting menus, ads, comments and lists of links. Something in it that you highlighted is never hidden. Closing removes the attributes and switches the style sheets back on. It follows pages that add styles, ads or a whole new article while it's open, and closes when a single-page app moves on.
 
 **Editable text.** A `<mark>` inside an editor could end up in what the user is writing, and many editors remove it. There, highlights are painted with the CSS Custom Highlight API instead: live `Range`s plus a `::highlight()` rule each, so the text itself is never touched. When editing moves a range off its words, the highlight is found again by its quote and repainted. `marker.js` picks the method for each piece of text.
 
@@ -137,6 +142,7 @@ python -m http.server 8000
 - `http://localhost:8000/test/test-page.html` — a manual test page (formatting, lists, tables, inputs, editable text, late-loading text, SPA navigation). Use it with the installed extension.
 - `http://localhost:8000/test/test-page.html?stub` — the same page running the content scripts directly with a fake `chrome.*` API (`test/chrome-stub.js`, storage in `localStorage`; `test/load-extension.js` loads the scripts listed in `manifest.json`), so it works without installing the extension. Don't use `?stub` while the extension is installed, or both copies will run.
 - `http://localhost:8000/test/preview.html?ui=popup|panel|tab|guide|print` — the popup, the library or another extension page next to the stubbed test page. Add `&seed` to fill storage with a few sample pages. The comment at the top of `preview.html` lists the other options (another page, panel on the right, starting view and search).
+- `node test/reader-e2e.mjs` — reader mode in a real headless Chrome, on pages made for its difficult cases. Needs only Chrome and Node 22+.
 - `node test/sync-e2e.mjs` — website sync from end to end: a temporary copy of the extension in a real headless Chrome, with the Highlight website and `quanta-service` from the `dailyLife` repo. The comment at the top lists what it needs. It uses its own database and Chrome profile, and removes both.
 
 ## Publishing

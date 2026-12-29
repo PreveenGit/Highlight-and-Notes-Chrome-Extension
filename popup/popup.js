@@ -80,6 +80,7 @@
     $('page').hidden = !page;
     $('site').textContent = page ? HL.data.siteOf(page.url) : '';
     if (page) renderPage();
+    if (page) $('reader').querySelector('span').textContent = page.reader ? 'Close reader mode' : 'Reader mode';
     await renderProgress();
   }
 
@@ -274,6 +275,13 @@
     return img;
   }
 
+  // Opens or closes reader mode on the page.
+  $('reader').addEventListener('click', async () => {
+    const res = await send({ type: HL.MSG.READER }).catch(() => null);
+    if (res && res.ok) window.close();
+    else flashLabel($('reader'), 'No article found on this page', 2500);
+  });
+
   // The choosing happens on the page, so the popup makes way.
   $('screenshot').addEventListener('click', async () => {
     await send({ type: HL.MSG.SAVE_AREA }).catch(() => null);
@@ -326,11 +334,11 @@
     await refresh();
   });
 
-  function flashLabel(button, text) {
+  function flashLabel(button, text, ms = 1200) {
     const label = button.querySelector('span');
     const original = label.textContent;
     label.textContent = text;
-    setTimeout(() => (label.textContent = original), 1200);
+    setTimeout(() => (label.textContent = original), ms);
   }
 
   // ---- The guide -------------------------------------------------------------
@@ -572,7 +580,7 @@
 
   async function renderShortcuts() {
     const commands = await chrome.commands.getAll();
-    for (const [id, name] of [['shortcutHighlight', HL.MSG.HIGHLIGHT_SELECTION], ['shortcutNote', HL.MSG.ADD_NOTE], ['shortcutArea', HL.MSG.SAVE_AREA]]) {
+    for (const [id, name] of [['shortcutHighlight', HL.MSG.HIGHLIGHT_SELECTION], ['shortcutNote', HL.MSG.ADD_NOTE], ['shortcutArea', HL.MSG.SAVE_AREA], ['shortcutReader', HL.MSG.READER]]) {
       const command = commands.find((c) => c.name === name);
       if (command && command.shortcut) $(id).textContent = command.shortcut;
     }

@@ -38,6 +38,12 @@ Find the important parts again in seconds, instead of rereading the whole page.
 • Works in what you're writing too: email drafts, documents and ChatGPT, without changing your text. Prefer no toolbar while you write? There's a setting for that.
 • Just reading? Switch highlighting off from the toolbar icon, and back on when you want it. Your saved highlights stay put.
 
+READ WITHOUT DISTRACTIONS
+Reader mode shows only the article: no ads, menus or pop-ups.
+• Click the toolbar icon, then Reader mode. Press Esc to go back to the page.
+• Highlight, write notes and bookmark your place while you read. Everything is there on the normal page too.
+• Choose the text size, a book or plain font, and light, sepia or dark colors.
+
 ADD NOTES
 Remember why a passage mattered: your own thoughts stay right next to the text.
 • Select text and press Alt+Shift+M to highlight it and write your note in one go.
