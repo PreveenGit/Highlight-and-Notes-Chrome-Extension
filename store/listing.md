@@ -148,13 +148,13 @@ To make it again after changing the extension, serve the project folder (`python
 
 | Permission | Justification |
 | --- | --- |
-| `storage` | Saves the user's highlights, the notes and topics they add to them, and their settings in Chrome's local storage on their device. If the user turns on website sync, also the key for it and a record of what was sent. |
+| `storage` | Saves the user's highlights, the notes and topics they add to them, and their settings in Chrome's local storage on their device. If the user turns on website sync, also the key for it and a record of what was synced. |
 | `unlimitedStorage` | Lets large highlight libraries and imported backups exceed the default local storage quota. |
 | `sidePanel` | Shows the highlight library in Chrome's side panel next to the page the user is reading. |
 | `contextMenus` | Adds "Save image to Highlight" to the menu when the user right-clicks a picture on a web page, and "Save a screenshot to Highlight…" when they right-click elsewhere on it. |
 | `activeTab` | Used only when the user asks for it, in two cases. They choose to save a screenshot (shortcut, right-click menu or popup button) and select a part of the page. Or they choose "Save image to Highlight" and the website doesn't allow the picture file to be read. The extension takes a screenshot of the visible tab, keeps only the selected part or that picture, and discards the rest. |
 | `favicon` | Shows each page's icon next to its highlights in the library, using Chrome's local favicon cache. |
-| Host permission (content script on `<all_urls>`) | The user can highlight text on any page they read, so the content script must run on all pages to draw highlights when text is selected and to restore saved highlights when a page is revisited. It only reads page text locally to find the highlighted passages, and a picture only when the user chooses to save it. The content script sends nothing over the network. Only if the user connects an account and clicks Start sync does the extension's service worker upload the highlights they saved to highlight.preveenchandran.in; page content they didn't highlight is never sent. |
+| Host permission (content script on `<all_urls>`) | The user can highlight text on any page they read, so the content script must run on all pages to draw highlights when text is selected and to restore saved highlights when a page is revisited. It only reads page text locally to find the highlighted passages, and a picture only when the user chooses to save it. The content script sends nothing over the network. Only if the user connects an account and clicks Start sync does the extension's service worker sync the highlights they saved with highlight.preveenchandran.in, in both directions; page content they didn't highlight is never sent. |
 
 **Remote code:** No, I am not using remote code. (All scripts are packaged in the extension.)
 
