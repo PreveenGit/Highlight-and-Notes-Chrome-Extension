@@ -66,6 +66,7 @@
   let host = null;
   let buttons = {};
   let settings = HL.DEFAULT_SETTINGS.reader;
+  let saving = 0; // this page's own changes still being saved
   let styles = new Set(); // the page's style sheets that were switched off
   let watcher = null;
   let seen = new WeakSet(); // elements in the article already looked at
@@ -366,7 +367,10 @@
     const place = placeOf();
     applySettings(HL.cleanReader({ ...settings, ...patch }));
     if (!place.top) goTo(place);
-    HL.setSettings({ reader: settings }).catch(() => {}); // the extension was updated: still changes this page
+    saving++;
+    HL.setSettings({ reader: settings })
+      .catch(() => {}) // the extension was updated: still changes this page
+      .then(() => setTimeout(() => saving--, 500));
   }
 
   function applySettings(value) {
@@ -399,5 +403,11 @@
     true
   );
 
-  HL.reader = { open, close, toggle, isOpen, refresh, shows, applySettings };
+  // Settings from storage. While this page saves its own, what comes back can be older
+  // than the last click, and would undo it.
+  function storedSettings(value) {
+    if (!saving) applySettings(value);
+  }
+
+  HL.reader = { open, close, toggle, isOpen, refresh, shows, applySettings: storedSettings };
 })();

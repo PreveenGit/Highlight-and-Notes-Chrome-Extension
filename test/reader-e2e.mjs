@@ -191,6 +191,15 @@ try {
     }
     const saved = await chrome.ext.run('chrome.storage.local.get("settings").then((s) => s.settings.reader)');
     assert.deepEqual(saved, { size: 17, font: 'sans', theme: 'dark' });
+    // Clicks faster than they're saved: none is undone by an older value coming back.
+    await chrome.ext.run('void (window.slow = setInterval(() => chrome.storage.local.set({ x: "x".repeat(2e6) }), 5))');
+    for (let i = 0; i < 3; i++) await tab.click(x, 83);
+    for (let i = 0; i < 6; i++) { assert.equal(await tab.css('#p1', 'fontSize'), '23px', 'fast clicks'); await sleep(60); }
+    await chrome.ext.run('clearInterval(window.slow), chrome.storage.local.remove("x")');
+    await sleep(900);
+    assert.equal(await tab.css('#p1', 'fontSize'), '23px', 'and it stays');
+    for (let i = 0; i < 3; i++) await tab.click(x, 121);
+    await sleep(900);
     // Escape closes the toolbar first, then the reader.
     await tab.run('scrollTo(0, 0)');
     const top = await tab.top('#p3');

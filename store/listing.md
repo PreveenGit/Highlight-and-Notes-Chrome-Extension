@@ -148,7 +148,7 @@ To make it again after changing the extension, serve the project folder (`python
 
 **Single purpose**
 
-> Highlight text and save images and screenshots on web pages, with optional notes, a bookmark per page and "learn more" marks, and let the user browse, search and manage them in a library: on their device and, if they choose to connect an account, on the extension's own website.
+> Highlight text and save images and screenshots on web pages, with optional notes, a bookmark per page and "learn more" marks, and let the user browse, search and manage them in a library: on their device and, if they choose to connect an account, on the extension's own website. An optional reader mode shows only the article, so it's easier to read and highlight.
 
 **Permission justifications**
 
@@ -160,7 +160,7 @@ To make it again after changing the extension, serve the project folder (`python
 | `contextMenus` | Adds "Save image to Highlight" to the menu when the user right-clicks a picture on a web page, and "Save a screenshot to Highlight…" when they right-click elsewhere on it. |
 | `activeTab` | Used only when the user asks for it, in two cases. They choose to save a screenshot (shortcut, right-click menu or popup button) and select a part of the page. Or they choose "Save image to Highlight" and the website doesn't allow the picture file to be read. The extension takes a screenshot of the visible tab, keeps only the selected part or that picture, and discards the rest. |
 | `favicon` | Shows each page's icon next to its highlights in the library, using Chrome's local favicon cache. |
-| Host permission (content script on `<all_urls>`) | The user can highlight text on any page they read, so the content script must run on all pages to draw highlights when text is selected and to restore saved highlights when a page is revisited. It only reads page text locally to find the highlighted passages, and a picture only when the user chooses to save it. The content script sends nothing over the network. Only if the user connects an account and clicks Start sync does the extension's service worker sync the highlights they saved with highlight.preveenchandran.in, in both directions; page content they didn't highlight is never sent. |
+| Host permission (content script on `<all_urls>`) | The user can highlight text on any page they read, so the content script must run on all pages to draw highlights when text is selected and to restore saved highlights when a page is revisited. It only reads page text locally to find the highlighted passages and, when the user opens reader mode, the article to show on its own, and a picture only when the user chooses to save it. The content script sends nothing over the network. Only if the user connects an account and clicks Start sync does the extension's service worker sync the highlights they saved with highlight.preveenchandran.in, in both directions; page content they didn't highlight is never sent. |
 
 **Remote code:** No, I am not using remote code. (All scripts are packaged in the extension.)
 
@@ -194,5 +194,5 @@ GitHub Pages publishes `docs/` from the `main` branch of `PreveenGit/Highlight-a
 The dashboard takes at most 500 characters here. Leave the username and password empty.
 
 ```text
-No account needed (website sync is optional). On any article, select a sentence and click a color (or Alt+Shift+H). Click the highlight to recolor it or add a note, topics, a bookmark or a Learn more question. Right-click a picture > Save image to Highlight. Alt+Shift+S, then drag: saves a screenshot. Reload: all is restored. Alt+Shift+L opens the library: search, filters, To learn. Got it moves a passage to Learned; with a question it's a flashcard (Review > Practice now). The ⋮ menu exports.
+No account needed (sync is optional). On an article, select a sentence and click a color (or Alt+Shift+H). Click the highlight to recolor it or add a note, topics, a bookmark or a question. Popup > Reader mode shows only the article; Esc closes it. Right-click a picture > Save image to Highlight. Alt+Shift+S, then drag: a screenshot. Reload restores all. Alt+Shift+L opens the library: search, filters, To learn. Got it on a question makes a flashcard (Review > Practice now). The ⋮ menu exports.
 ```
