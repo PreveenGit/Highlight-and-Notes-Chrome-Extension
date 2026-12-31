@@ -5,6 +5,7 @@
   const HL = globalThis.HL;
   const $ = (id) => document.getElementById(id);
   const TIMELINE_PAGE = 200;
+  const VIEWS = { page: 'This page', pages: 'All pages', timeline: 'Timeline', learn: 'To learn' };
   // The text box for each field: placeholder and label.
   const EDITORS = {
     note: { placeholder: 'Add a note…', label: 'Note' },
@@ -42,8 +43,8 @@
       'M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z',
     view: 'M15 3l2.3 2.3-2.89 2.87 1.42 1.42L18.7 6.7 21 9V3h-6zM3 9l2.3-2.3 2.87 2.89 1.42-1.42L6.7 5.3 9 3H3v6zm6 12l-2.3-2.3 2.89-2.87-1.42-1.42L5.3 17.3 3 15v6h6zm12-6l-2.3 2.3-2.87-2.89-1.42 1.42 2.89 2.87L15 21h6v-6z',
     close: 'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
-    highlighter:
-      'M22 24H2v-4h20v4zM13.06 5.19l3.75 3.75L7.75 18H4v-3.75l9.06-9.06zm4.82 2.68-3.75-3.75 1.83-1.83a.996.996 0 0 1 1.41 0l2.34 2.34c.39.39.39 1.02 0 1.41l-1.83 1.83z'
+    search:
+      'M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z'
   };
 
   // getCurrent() returns nothing in the side panel.
@@ -51,6 +52,8 @@
   document.body.classList.toggle('in-tab', inTab);
   $('viewPage').hidden = inTab;
   $('openTab').hidden = inTab;
+  const WIDE = 900; // px: from here on a tab has the views and filters beside the page
+  let filtersOpen = localStorage.getItem('filtersOpen') === '1'; // under the filter button
 
   const state = {
     view: inTab ? 'pages' : 'page',
@@ -192,15 +195,11 @@
     }
     // Reading order in This page, due order in Review.
     $('sort').hidden = state.view === 'page' || (state.view === 'learn' && state.learnView === 'review');
+    $('viewTitle').textContent = VIEWS[state.view];
     const toLearn = learnCount();
-    const learnTab = document.querySelector('.views [data-view="learn"]');
-    learnTab.replaceChildren('To learn');
-    if (toLearn) {
-      const count = el('span', 'view-count');
-      count.textContent = String(toLearn);
-      learnTab.append(count);
-    }
-    learnTab.setAttribute('aria-label', toLearn ? `To learn, ${toLearn}` : 'To learn');
+    $('learnCount').textContent = String(toLearn);
+    $('learnCount').hidden = !toLearn;
+    document.querySelector('.views [data-view="learn"]').setAttribute('aria-label', toLearn ? `To learn, ${toLearn}` : 'To learn');
     const view =
       state.view === 'page' ? renderCurrent()
       : state.view === 'pages' ? renderPages()
@@ -210,12 +209,63 @@
     const focused = document.activeElement && document.activeElement.dataset.focus;
     $('content').replaceChildren(...view);
     addShowMore();
+    packGrids();
     restoreEditor(editor);
     // Like the editor, the review keeps its focus; a new step gets it.
     const focus = focusNext ? 'next' : focused;
     focusNext = false;
     const target = focus && $('content').querySelector(`[data-focus="${focus}"]`);
     if (target) target.focus({ preventScroll: true });
+  }
+
+  // ---- Layout --------------------------------------------------------------
+
+  function isWide() {
+    return inTab && innerWidth >= WIDE;
+  }
+
+  // A wide tab has the brand, the views and the filters in a column beside the page. The
+  // side panel, and a narrow tab, have them on top, with the filters under their button.
+  function arrange() {
+    const wide = isWide();
+    document.body.classList.toggle('wide', wide);
+    $('side').hidden = !wide;
+    if (wide) {
+      $('side').append($('brand'), $('views'), $('filters'));
+      $('bar').insertBefore($('sort'), $('menuBox'));
+    } else {
+      $('bar').prepend($('brand'));
+      $('top').append($('views'), $('filters'), $('active'));
+      $('colors').after($('sort'));
+    }
+    showFilters();
+  }
+
+  function showFilters() {
+    $('filters').hidden = !isWide() && !filtersOpen;
+    updateFilterButton();
+  }
+
+  // Cards of different heights without holes between them, in reading order: every card
+  // in a .grid takes as many of its short rows as it needs (see .grid.packed).
+  const GRID_ROW = 4;
+  const GRID_GAP = 16;
+  const rowsOf = (card) => `span ${Math.ceil((card.offsetHeight + GRID_GAP) / GRID_ROW)}`;
+  const resized = new ResizeObserver((entries) => {
+    for (const { target } of entries) if (target.isConnected) target.style.gridRowEnd = rowsOf(target);
+  });
+
+  function packGrids() {
+    resized.disconnect();
+    const grids = [...$('content').querySelectorAll('.grid')];
+    const cards = grids.flatMap((grid) => [...grid.children]);
+    // Measured before anything changes, so the page is laid out once and keeps its place.
+    const rows = cards.map(rowsOf);
+    cards.forEach((card, i) => {
+      card.style.gridRowEnd = rows[i];
+      resized.observe(card);
+    });
+    for (const grid of grids) grid.classList.add('packed');
   }
 
   // Re-renders happen often (storage changes, tab switches, window focus), so the
@@ -263,78 +313,63 @@
     if (!current || current.unavailable) {
       return [
         empty(
-          "Highlighting isn't available on this page. Chrome doesn't let extensions run on chrome:// pages, the Web Store or the PDF viewer. If you just installed the extension, reload the page."
+          "Chrome doesn't let extensions run on chrome:// pages, the Web Store or the PDF viewer. If you just installed the extension, reload the page.",
+          'highlighter',
+          "Highlighting isn't available here"
         )
       ];
     }
     const page = currentPage();
-    if (!page.highlights.length) return [empty('No highlights on this page yet. Select some text to start.')];
+    if (!page.highlights.length) return [empty('Select some text on the page and pick a color.', 'highlighter', 'No highlights on this page yet')];
     const shown = HL.data.filterAndSort([page], filters()).pages[0];
     const out = [pageHero(page, shown ? shown.highlights.length : 0)];
     const bookmark = page.highlights.find((h) => h.bookmark);
     if (bookmark) out.push(jumpCard(bookmark, page));
     if (!shown) return [...out, noMatch()];
 
-    // The page's highlights in reading order, on a rail like the timeline.
-    const head = el('div', 'list-bar');
-    const label = el('span', 'muted');
-    label.textContent = 'In reading order';
-    head.append(label);
-    const list = el('ol', 'rail');
-    for (const h of shown.highlights) {
-      const entry = item(h, page, false);
-      entry.classList.add('rail-item');
-      entry.style.setProperty('--dot', h.bookmark ? 'var(--accent)' : HL.colorValue(h.color));
-      list.append(entry);
-    }
-    return [...out, head, list];
+    // The page's highlights in reading order.
+    const list = el('ol', 'singles');
+    list.append(...shown.highlights.map((h) => item(h, page, false)));
+    return [...out, list];
   }
 
-  // The current page at a glance: its title and site, counts, and page actions.
+  // The current page at a glance: its title, its site and counts, and its highlights as a
+  // strip of their colors.
   function pageHero(page, shownCount) {
     const all = page.highlights;
     const hero = el('section', 'page-hero');
     hero.dataset.key = page.key;
 
     const top = el('div', 'hero-top');
-    const tile = el('span', 'site-tile big');
+    const tile = el('span', 'site-tile');
     tile.append(favicon(page));
     const title = el('div', 'hero-title');
-    const name = el('p');
-    name.textContent = page.title;
+    const name = el('h2');
+    writeTitle(name, page.title);
     name.title = page.url;
-    const site = el('span', 'muted');
-    site.textContent = page.site;
-    title.append(name, ...(shows('site', page.site) ? [site] : []));
-    top.append(...(shows('icon') ? [tile] : []), title);
-
-    const stats = el('div', 'hero-stats');
-    const stat = (n, label, cls = '') => {
-      const box = el('div', `stat ${cls}`.trim());
-      const value = el('strong');
-      value.textContent = String(n);
-      const text = el('span');
-      text.textContent = label;
-      box.append(value, text);
-      return box;
-    };
+    const about = el('p', 'muted');
     const notes = all.filter((h) => HL.noteOf(h)).length;
     const toLearn = all.filter((h) => h.learn).length;
-    stats.append(
-      stat(all.length, all.length === 1 ? 'Highlight' : 'Highlights'),
-      stat(notes, notes === 1 ? 'Note' : 'Notes'),
-      stat(toLearn, 'To learn', toLearn ? 'learn' : '')
-    );
+    about.textContent = [
+      shows('site', page.site) ? page.site : '',
+      `${all.length} highlight${plural(all.length)}`,
+      notes ? `${notes} note${plural(notes)}` : '',
+      toLearn ? `${toLearn} to learn` : ''
+    ]
+      .filter(Boolean)
+      .map((part) => part.replaceAll(' ', '\u00a0')) // wraps between the counts, not inside them
+      .join(' · ');
+    title.append(name, about);
 
     const actions = el('div', 'hero-actions');
     const filtered = shownCount < all.length;
-    const copy = pillButton('copy', filtered ? `Copy ${shownCount} shown` : 'Copy as Markdown', 'copy-page');
-    const del = pillButton('delete', filtered ? `Delete ${shownCount} shown` : 'Delete all', 'delete-page');
-    del.classList.add('danger');
+    const copy = iconButton('copy', filtered ? `Copy ${shownCount} shown` : 'Copy as Markdown', 'copy-page');
+    const del = iconButton('delete', filtered ? `Delete ${shownCount} shown` : 'Delete all', 'delete-page');
     copy.disabled = del.disabled = !shownCount;
     actions.append(copy, del);
+    top.append(...(shows('icon') ? [tile] : []), title, actions);
 
-    hero.append(top, stats, actions);
+    hero.append(top, colorStrip(all, true));
     return hero;
   }
 
@@ -358,10 +393,12 @@
   }
 
   function renderPages() {
-    if (!pages.length) return [empty('No highlights yet. Select text on any page and pick a color.')];
+    if (!pages.length) return [empty('Select text on any page and pick a color. Everything you mark is kept here.', 'highlighter', 'Your library starts here')];
     const shown = HL.data.filterAndSort(pages, filters()).pages;
     if (!shown.length) return [noMatch()];
-    return [pagesBar(shown), ...shown.map((page) => pageCard(page))];
+    const grid = el('div', 'grid');
+    grid.append(...shown.map((page) => pageCard(page)));
+    return [pagesBar(shown), grid];
   }
 
   // Above the page cards: how many are shown, and Collapse all / Expand all.
@@ -387,7 +424,7 @@
   // Your reading over time: the progress card (unless filtered), then every
   // highlight by day.
   function renderTimeline() {
-    if (!pages.length) return [empty('No highlights yet. Select text on any page and pick a color.')];
+    if (!pages.length) return [empty('Select text on any page and pick a color. Everything you mark is kept here.', 'highlighter', 'Your library starts here')];
     const { timeline } = HL.data.filterAndSort(pages, filters());
     if (!timeline.length) return [noMatch()];
     return [...(filtering() ? [] : [progressCard()]), ...timelineList(timeline)];
@@ -568,8 +605,9 @@
     if (!open && !done) {
       return [
         empty(
-          'Nothing marked to learn yet. Click Learn more on a highlight here, or select text on a page and click the graduation-cap button in the toolbar.',
-          'learn'
+          'Click Learn more under a highlight here, or select text on a page and click the graduation-cap button in the toolbar.',
+          'learn',
+          'Nothing marked to learn yet'
         )
       ];
     }
@@ -587,7 +625,7 @@
         : 'All caught up: nothing left to learn.';
       return [head, empty(message, icon)];
     }
-    const list = el('ul', 'learn-list');
+    const list = el('ul', 'learn-list grid');
     list.append(...timeline.slice(0, state.timelineLimit).map(({ highlight, page }) => learnCard(highlight, page)));
     const out = [head, list];
     const left = timeline.length - state.timelineLimit;
@@ -621,6 +659,7 @@
   // and the To learn / Learned / Review switch. `action` is a button beside the title.
   function learnHead({ icon: iconName, title: heading, sub: detail, progress: bar, action }) {
     const head = el('div', 'learn-head');
+    const field = el('div', 'learn-field');
     const top = el('div', 'learn-head-top');
     const icon = el('span', 'learn-head-icon');
     icon.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[iconName]}"/></svg>`;
@@ -631,7 +670,8 @@
     sub.textContent = detail;
     text.append(title, sub);
     top.append(icon, text, ...(action ? [action] : []));
-    head.append(top);
+    field.append(top);
+    head.append(field);
 
     if (bar) {
       const progress = el('div', 'learn-progress');
@@ -643,7 +683,7 @@
       const fill = el('span');
       fill.style.width = `${bar.max ? Math.round((bar.value / bar.max) * 100) : 0}%`;
       progress.append(fill);
-      head.append(progress);
+      field.append(progress);
     }
 
     const tabs = el('div', 'learn-switch');
@@ -744,17 +784,13 @@
   // The card on screen: its question and where it's from; then the answer and the
   // buttons to say how well it was remembered.
   function reviewCard(h, page) {
-    const card = el('section', 'learn-card review-card');
+    const card = el('section', 'review-card');
+    paint(card, h);
     card.dataset.key = page.key;
     card.dataset.id = h.id;
 
-    const row = el('div', 'learn-q');
-    const mark = el('span', 'q-mark');
-    mark.textContent = '?';
-    mark.setAttribute('aria-hidden', 'true');
     const question = el('h3', 'review-question');
     question.textContent = HL.questionOf(h);
-    row.append(mark, question);
 
     const source = el('span', 'learn-src');
     const where = el('span');
@@ -769,11 +805,13 @@
       show.dataset.focus = 'next';
       show.title = 'Show the answer (Space)';
       show.textContent = 'Show answer';
-      card.append(row, source, show);
+      card.append(question, source, show);
       return card;
     }
 
-    card.append(row);
+    card.classList.add('shown');
+    card.append(question);
+    const back = el('div', 'review-answer');
     const answer = HL.answerOf(h);
     if (answer) {
       const box = el('div', 'learned-answer');
@@ -782,23 +820,22 @@
       const body = el('span');
       body.textContent = answer;
       box.append(label, body);
-      card.append(box);
+      back.append(box);
     }
     const passage = el('div', 'learn-passage');
     passage.dataset.action = 'open';
     passage.tabIndex = 0;
     passage.setAttribute('role', 'button');
     passage.title = isCurrent(page.key) ? 'Show on page' : 'Open the page and show';
-    passage.style.setProperty('--hl', h.bookmark ? 'var(--accent)' : HL.colorValue(h.color));
     addPassage(passage, h);
-    card.append(passage);
+    back.append(passage);
     const note = HL.noteOf(h);
     if (note && shows('note')) {
       const noteEl = el('div', 'user-note');
       noteEl.textContent = note;
-      card.append(noteEl);
+      back.append(noteEl);
     }
-    card.append(source, gradeButtons(h));
+    card.append(back, source, gradeButtons(h));
     return card;
   }
 
@@ -941,6 +978,7 @@
     const learned = HL.learnStateOf(h) === 'learned';
     const card = el('li', 'learn-card');
     card.classList.toggle('learned', learned);
+    paint(card, h);
     card.dataset.key = page.key;
     card.dataset.id = h.id;
     const terms = HL.data.searchTerms(state.query);
@@ -973,7 +1011,6 @@
     passage.tabIndex = 0;
     passage.setAttribute('role', 'button');
     passage.title = isCurrent(page.key) ? 'Show on page' : 'Open the page and show';
-    passage.style.setProperty('--hl', h.bookmark ? 'var(--accent)' : HL.colorValue(h.color));
     addPassage(passage, h, terms);
     card.append(passage);
 
@@ -1051,8 +1088,7 @@
     return pages.reduce((n, p) => n + p.highlights.filter((h) => HL.learnStateOf(h) === 'learned').length, 0);
   }
 
-  // The timeline: highlights grouped by day ("Today", "Yesterday", ...) on a rail,
-  // each with a dot in its color.
+  // The timeline: highlights grouped by day ("Today", "Yesterday", ...).
   function timelineList(timeline) {
     const out = [];
     let list = null;
@@ -1067,14 +1103,11 @@
         name.textContent = label;
         const count = el('span', 'day-count');
         heading.append(name, count);
-        list = el('ol', 'rail');
+        list = el('ol', 'singles grid');
         section.append(heading, list);
         out.push(section);
       }
-      const entry = item(highlight, page, true);
-      entry.classList.add('rail-item');
-      entry.style.setProperty('--dot', highlight.bookmark ? 'var(--accent)' : HL.colorValue(highlight.color));
-      list.append(entry);
+      list.append(item(highlight, page, true));
       const count = list.parentNode.querySelector('.day-count');
       count.textContent = String(list.children.length);
     }
@@ -1089,25 +1122,20 @@
     return out;
   }
 
-  // A page with its highlights: the site icon in a tile, the title and site, the
-  // colors used, a count, the page actions and (in All pages) a collapse toggle.
-  // Clicking the header's empty space collapses it too; a collapsed card shows its
-  // first highlight as a preview. In "This page" it can't collapse, and the
-  // "Current tab" badge would only repeat the view's name.
-  function pageCard(page, { collapsible = true } = {}) {
-    const collapsed = collapsible && state.collapsed.has(page.key);
+  // A page with its highlights: the site icon in a tile, the title and site, a count, the
+  // page actions and a collapse toggle. Clicking the header's empty space collapses it
+  // too; a collapsed card shows its first highlight and a strip of all their colors.
+  function pageCard(page) {
+    const collapsed = state.collapsed.has(page.key);
     const n = page.highlights.length;
     const card = el('section', 'card');
     card.dataset.key = page.key;
-    card.classList.toggle('current', collapsible && isCurrent(page.key));
+    card.classList.toggle('current', isCurrent(page.key));
     card.classList.toggle('collapsed', collapsed);
 
     const head = el('div', 'card-head');
-    head.classList.toggle('fixed', !collapsible);
-    if (collapsible) {
-      head.dataset.action = 'toggle';
-      head.title = collapsed ? 'Expand' : 'Collapse';
-    }
+    head.dataset.action = 'toggle';
+    head.title = collapsed ? 'Expand' : 'Collapse';
 
     const tile = el('span', 'site-tile');
     tile.append(favicon(page));
@@ -1117,9 +1145,9 @@
     link.href = page.url;
     link.title = isCurrent(page.key) ? page.url : `Open ${page.url}`;
     link.dataset.action = 'open-page';
-    appendWithHits(link, page.title, HL.data.searchTerms(state.query));
+    writeTitle(link, page.title, HL.data.searchTerms(state.query));
     const meta = el('span', 'meta muted');
-    if (collapsible && isCurrent(page.key)) {
+    if (isCurrent(page.key)) {
       const badge = el('span', 'badge');
       badge.textContent = 'Current tab';
       meta.append(badge);
@@ -1137,48 +1165,54 @@
       iconButton('delete', `Delete ${n} highlight${plural(n)}`, 'delete-page')
     );
 
-    head.append(...(shows('icon') ? [tile] : []), title, colorDots(page.highlights), count, actions);
-    if (collapsible) {
-      const toggle = iconButton('chevron', collapsed ? 'Expand' : 'Collapse', 'toggle');
-      toggle.classList.add('toggle');
-      toggle.setAttribute('aria-expanded', String(!collapsed));
-      head.append(toggle);
-    }
+    const toggle = iconButton('chevron', collapsed ? 'Expand' : 'Collapse', 'toggle');
+    toggle.classList.add('toggle');
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+    head.append(...(shows('icon') ? [tile] : []), title, count, actions, toggle);
     card.append(head);
 
     if (collapsed) {
       const preview = el('p', 'card-preview');
       preview.dataset.action = 'toggle';
-      const first = el('span');
-      first.textContent = HL.labelOf(page.highlights[0]);
+      const first = el('span', 'preview-text');
+      const ink = el('span', 'ink');
+      paint(first, page.highlights[0]);
+      ink.textContent = page.highlights[0].image ? HL.labelOf(page.highlights[0]) : page.highlights[0].text; // the marker does for the quotes
+      first.append(ink);
       preview.append(first);
       if (n > 1) {
         const more = el('span', 'more-count');
         more.textContent = `+${n - 1} more`;
         preview.append(more);
       }
-      card.append(preview);
+      card.append(preview, colorStrip(page.highlights));
     } else {
       card.append(itemList(page.highlights, page, false));
     }
     return card;
   }
 
-  // The colors a page's highlights use, most used first (at most five).
-  function colorDots(highlights) {
-    const counts = new Map();
-    for (const h of highlights) {
-      if (h.bookmark) continue;
-      counts.set(h.color, (counts.get(h.color) || 0) + 1);
+  // A page's highlights as a strip: a piece for each, in its color, longer for longer
+  // passages. With `jump`, clicking a piece goes to its highlight.
+  const STRIP_MOST = 80;
+  function colorStrip(highlights, jump = false) {
+    const strip = el('div', 'strip');
+    strip.setAttribute('aria-hidden', 'true'); // the list below says the same
+    for (const h of highlights.filter((h) => !h.bookmark).slice(0, STRIP_MOST)) {
+      const piece = el(jump ? 'button' : 'span');
+      piece.style.background = HL.colorValue(h.color);
+      piece.style.flexGrow = String(Math.round(Math.sqrt(HL.labelOf(h).length + 20)));
+      if (jump) {
+        piece.type = 'button';
+        piece.tabIndex = -1;
+        piece.dataset.action = 'open';
+        piece.dataset.id = h.id;
+        piece.title = HL.labelOf(h).slice(0, 120);
+        piece.classList.toggle('orphan', h.found === false);
+      }
+      strip.append(piece);
     }
-    const box = el('span', 'color-dots');
-    box.setAttribute('aria-hidden', 'true');
-    for (const [color] of [...counts].sort((a, b) => b[1] - a[1]).slice(0, 5)) {
-      const dot = el('span');
-      dot.style.background = HL.colorValue(color);
-      box.append(dot);
-    }
-    return box;
+    return strip;
   }
 
   function itemList(highlights, page, showPage) {
@@ -1194,9 +1228,7 @@
     li.dataset.id = h.id;
     li.classList.toggle('orphan', orphan);
     li.classList.toggle('bookmark', !!h.bookmark);
-
-    const bar = el('span', 'bar');
-    bar.style.background = h.bookmark ? 'var(--accent)' : HL.colorValue(h.color);
+    paint(li, h);
 
     const terms = HL.data.searchTerms(state.query);
     const note = HL.noteOf(h);
@@ -1243,18 +1275,24 @@
     }
     if (learnState !== 'none' && shows('learn', question)) {
       const tag = el('span', learnState === 'learn' ? 'learn-tag' : 'learned-tag');
-      tag.textContent = learnState === 'learn' ? 'Learn more' : 'Learned';
+      tag.textContent = learnState === 'learn' ? 'To learn' : 'Learned';
       meta.append(tag);
     }
-    // On the timeline (showPage) the day is the heading, so the time of day is
-    // enough, and the page gets its icon.
-    if (showPage && shows('icon')) meta.append(favicon(page));
+    // On the timeline (showPage) the page is named first. The day is the heading there, so
+    // the time of day is enough.
+    let source = null;
+    if (showPage) {
+      source = el('div', 'item-source');
+      const name = el('span');
+      name.textContent = page.title;
+      name.title = page.url;
+      source.append(...(shows('icon') ? [favicon(page)] : []), name);
+    }
     const when = showPage ? timeOfDay(h.createdAt) : ago(h.createdAt);
     meta.append(
       [
-        showPage ? page.title : '',
-        showPage && shows('site', page.site) ? page.site : '',
-        orphan ? 'Not found on the page right now' : shows('date') ? when : ''
+        orphan ? 'Not found on the page right now' : shows('date') ? when : '',
+        showPage && shows('site', page.site) ? page.site : ''
       ]
         .filter(Boolean)
         .join(' · ')
@@ -1262,17 +1300,19 @@
     // The note, the editor and the quick actions sit outside .item-main, which is
     // itself a button.
     const body = el('div', 'item-body');
+    if (source) body.append(source);
     body.append(main);
     if (noteEl) body.append(noteEl);
     if (questionEl) body.append(questionEl);
     const topics = editingField === 'tags' ? null : topicChips(h, terms);
     if (topics) body.append(topics);
-    // The meta line and the tools share a row when there's room. The tools are the
-    // quick actions (always visible, so notes and Learn more are easy to find) and
-    // the color/copy/delete icons, which show on hover but keep their place so
-    // nothing ever covers the quick actions.
+    // The meta line and the tools share a row. The tools are the color/copy/delete icons,
+    // which show on hover, and to their right the quick actions, always visible and always
+    // in the same place, so notes and Learn more are easy to find.
     const foot = el('div', 'item-foot');
     const tools = el('div', 'tools');
+    const actions = el('div', 'item-actions');
+    tools.append(actions);
     if (!editing && shows('buttons')) {
       if (!note && shows('note')) tools.append(pillButton('note', 'Add note', 'note'));
       if (!HL.tagsOf(h).length && shows('tags')) tools.append(pillButton('tag', 'Add topic', 'tags', 'Add topics, like biology or memory'));
@@ -1286,7 +1326,6 @@
         tools.lastChild.classList.add('learn', ...(learnState === 'learn' ? ['on'] : []));
       }
     }
-    const actions = el('div', 'item-actions');
     actions.append(
       ...(h.image ? [iconButton('view', 'View larger', 'view')] : []),
       ...(h.bookmark ? [] : [iconButton('palette', 'Change color', 'pick')]), // bookmarks have no color
@@ -1294,8 +1333,7 @@
       iconButton('delete', h.bookmark ? 'Delete bookmark' : h.image ? `Delete ${HL.imageName(h).toLowerCase()}` : 'Delete highlight', 'delete')
     );
     // With the details and buttons hidden, the icons get no line of their own.
-    li.classList.toggle('bare', !meta.textContent && !meta.children.length && !tools.children.length);
-    tools.append(actions);
+    li.classList.toggle('bare', !meta.textContent && !meta.children.length && tools.children.length === 1);
     foot.append(meta, tools);
     body.append(foot);
     if (editing) body.append(noteEditor());
@@ -1317,7 +1355,7 @@
     swatches.append(addColorButton('Add your own color', 'add-color-item'));
     actions.append(swatches); // opens under the color button
 
-    li.append(bar, body);
+    li.append(body);
     return li;
   }
 
@@ -1444,10 +1482,59 @@
     const rich = HL.rich.of(h);
     const text = el(rich ? 'div' : 'p', rich ? 'text rich' : 'text');
     text.classList.toggle('open', state.expanded.has(h.id));
-    if (rich) text.append(HL.rich.render(rich, { addText: (node, words) => appendWithHits(node, words, terms) }));
-    else appendWithHits(text, String(h.text || ''), terms);
+    text.classList.toggle('system', !hasLetters(h.text));
+    text.dir = 'auto';
+    if (rich) {
+      text.append(HL.rich.render(rich, { addText: (node, words) => appendWithHits(node, words, terms) }));
+      inkInside(text);
+    } else {
+      const ink = el('span', 'ink');
+      appendWithHits(ink, String(h.text || ''), terms);
+      text.append(ink);
+    }
     parent.append(text);
     if (text.querySelector('a')) parent.setAttribute('role', 'group');
+  }
+
+  // The library's typefaces have no Vietnamese and only some rarer Latin letters. A text
+  // that needs those is better off in the system's font than in a mix of two.
+  function hasLetters(text) {
+    return !/[\u0180-\u0191\u0193-\u0217\u021c-\u02af\u1e00-\u1eff]/.test(text || '');
+  }
+
+  function writeTitle(node, title, terms = []) {
+    node.classList.toggle('system', !hasLetters(title));
+    appendWithHits(node, title, terms);
+  }
+
+  // The highlight's color, and the ink that reads on it, for .ink and the flashcard.
+  function paint(node, h) {
+    if (h.bookmark) return; // a bookmark has no color
+    const color = HL.colorValue(h.color);
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    const light = 0.2126 * r + 0.7152 * g + 0.0722 * b; // a color of the user's own can be dark
+    node.style.setProperty('--hl', color);
+    node.style.setProperty('--on', light > 0.24 ? '#1e1b4b' : light > 0.179 ? '#000' : '#fff');
+  }
+
+  // Puts the marker behind formatted text: around each run of words inside a paragraph, a
+  // list entry or a quote. Code has a box of its own, which is colored as a whole.
+  const BLOCKS = 'p, ul, ol, li, pre, blockquote';
+  function inkInside(node) {
+    let ink = null;
+    for (const child of [...node.childNodes]) {
+      if (child.nodeType === Node.ELEMENT_NODE && child.matches(BLOCKS)) {
+        ink = null;
+        if (child.matches('pre')) child.classList.add('ink-box');
+        else inkInside(child);
+        continue;
+      }
+      if (!ink) {
+        ink = el('span', 'ink');
+        child.before(ink);
+      }
+      ink.append(child);
+    }
   }
 
   // ---- Saved images ----------------------------------------------------------
@@ -1639,8 +1726,7 @@
     if (chip) chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
-  // The website, date and image filters, opened with the button beside the search. The
-  // button stays lit while one of them is on, also when the row is closed.
+  // The website, date and image filters.
   function updateMoreFilters() {
     const list = HL.data.sites(pages);
     if (state.site && !list.some((s) => s.site === state.site)) state.site = '';
@@ -1663,27 +1749,68 @@
     $('filterDate').classList.toggle('on', dateFiltering());
     $('dates').hidden = state.date.preset !== 'custom';
 
-    const on = [siteFilter(), dateFiltering(), state.type].filter(Boolean).length;
-    $('clearFilters').hidden = !on;
-    const button = $('filterButton');
-    button.classList.toggle('on', on > 0);
-    const kinds = [state.view === 'page' ? '' : 'website', 'date', images ? 'images' : ''].filter(Boolean);
-    button.title = `Filter by ${kinds.join(', ').replace(/, (?=[^,]*$)/, ' or ')}`;
-    button.setAttribute('aria-label', on ? `${button.title} (${on} on)` : button.title);
-    button.setAttribute('aria-expanded', String(!$('moreFilters').hidden));
+    updateFilterButton();
   }
 
-  function clearMoreFilters() {
-    state.site = state.type = '';
+  // The filters that are on, except the search: { name, label, color?, clear() }.
+  function activeFilters() {
+    const list = [...state.colors].map((color) => ({ name: `color ${HL.colorLabel(color)}`, label: '', color, clear: () => state.colors.delete(color) }));
+    if (state.tag) list.push({ name: `topic ${state.tag}`, label: `#${state.tag}`, clear: () => (state.tag = '') });
+    if (siteFilter()) list.push({ name: `website ${state.site}`, label: state.site, clear: () => (state.site = '') });
+    if (dateFiltering()) {
+      const { preset, start, end } = state.date;
+      const label = preset === 'custom' ? [start && `from ${start}`, end && `to ${end}`].filter(Boolean).join(' ') : HL.data.DATE_PRESETS.find(([value]) => value === preset)[1];
+      list.push({ name: `date ${label}`, label, clear: clearDates });
+    }
+    if (state.type) list.push({ name: state.type, label: state.type === 'image' ? 'Images only' : 'Text only', clear: () => (state.type = '') });
+    return list;
+  }
+
+  // The filter button says how many are on. While the filters are closed they're listed
+  // under the views, each with a click to take it off.
+  function updateFilterButton() {
+    const on = activeFilters();
+    const button = $('filterButton');
+    button.classList.toggle('on', on.length > 0);
+    button.dataset.count = on.length || '';
+    button.setAttribute('aria-label', on.length ? `Filter (${on.length} on)` : 'Filter');
+    button.setAttribute('aria-expanded', String(!$('filters').hidden));
+    $('clearFilters').hidden = !on.length;
+    $('active').hidden = !on.length || !$('filters').hidden;
+    $('active').replaceChildren(
+      ...on.map(({ name, label, color, clear }) => {
+        const b = el('button', 'active-filter');
+        b.type = 'button';
+        b.title = `Take off the filter: ${name}`;
+        b.setAttribute('aria-label', b.title);
+        if (color) {
+          const dot = el('span', 'dot');
+          dot.style.background = HL.colorValue(color);
+          b.append(dot);
+        }
+        b.append(label);
+        b.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.close}"/></svg>`);
+        b.addEventListener('click', () => {
+          clear();
+          state.timelineLimit = TIMELINE_PAGE;
+          buildColorChips();
+          render();
+        });
+        return b;
+      })
+    );
+  }
+
+  function clearDates() {
     state.date = { preset: '', start: '', end: '' };
     $('dateStart').value = $('dateEnd').value = '';
   }
 
-  function clearAllFilters() {
-    state.query = $('search').value = '';
+  // Everything but the search.
+  function clearFilters() {
     state.colors.clear();
-    state.tag = '';
-    clearMoreFilters();
+    state.tag = state.site = state.type = '';
+    clearDates();
     state.timelineLimit = TIMELINE_PAGE;
     buildColorChips();
     render();
@@ -1935,19 +2062,35 @@
     return b;
   }
 
-  function empty(message, icon = 'highlighter') {
+  // A page with a marked line and the pen that marked it, for the first empty library.
+  const MARKED_PAGE =
+    '<svg class="empty-art" viewBox="0 0 160 116" aria-hidden="true">' +
+    '<rect class="sheet" x="18" y="6" width="104" height="104" rx="12"/>' +
+    '<path class="words" d="M34 28h52M34 44h72M34 76h72M34 92h40"/>' +
+    '<path class="stroke" d="M32 60h70"/><path class="marked" d="M34 60h64"/>' +
+    '<g transform="translate(101 60) rotate(38)"><path class="nib" d="M-5 0 -2-13h9L8-5z"/><path class="pen" d="M-5-13h15l3-9v-34a4 4 0 0 0-4-4H-4a4 4 0 0 0-4 4v34z"/><path class="band" d="M-8-30h21v7H-8z"/></g></svg>';
+
+  function empty(message, icon = 'highlighter', heading = '') {
     const box = el('div', 'empty');
-    box.classList.toggle('learn', icon === 'learn');
-    const tile = el('span', 'empty-icon');
-    tile.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[icon]}"/></svg>`;
+    if (icon === 'highlighter') box.innerHTML = MARKED_PAGE;
+    else {
+      const tile = el('span', 'empty-icon');
+      tile.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[icon]}"/></svg>`;
+      box.append(tile);
+    }
+    if (heading) {
+      const title = el('h2');
+      title.textContent = heading;
+      box.append(title);
+    }
     const p = el('p');
     p.textContent = message;
-    box.append(tile, p);
+    box.append(p);
     return box;
   }
 
   // Like empty(), when it's the search or a filter that hides everything.
-  function noMatch(message = 'No highlights match your search or filters.', icon = undefined) {
+  function noMatch(message = 'No highlights match your search or filters.', icon = 'search') {
     const box = empty(message, icon);
     box.append(textButton('Clear search and filters', 'clear-filters'));
     return box;
@@ -2143,7 +2286,8 @@
         break;
       }
       case 'clear-filters':
-        clearAllFilters();
+        state.query = $('search').value = '';
+        clearFilters();
         break;
       case 'copy-page':
         await copy({ text: HL.data.toMarkdown([visiblePage(key)]) });
@@ -2466,8 +2610,12 @@
 
     $('filterDate').replaceChildren(...HL.data.DATE_PRESETS.map(([value, label]) => new Option(label, value)));
     $('filterButton').addEventListener('click', () => {
-      $('moreFilters').hidden = !$('moreFilters').hidden;
-      updateMoreFilters();
+      filtersOpen = !filtersOpen;
+      localStorage.setItem('filtersOpen', filtersOpen ? '1' : '');
+      showFilters();
+    });
+    addEventListener('resize', () => {
+      if (isWide() !== document.body.classList.contains('wide')) arrange();
     });
     const refilter = () => {
       state.timelineLimit = TIMELINE_PAGE;
@@ -2491,9 +2639,8 @@
       refilter();
     });
     $('clearFilters').addEventListener('click', () => {
-      clearMoreFilters();
-      refilter();
-      $('filterButton').focus(); // the Clear button is gone now
+      clearFilters();
+      (isWide() ? $('search') : $('filterButton')).focus(); // the Clear button is gone now
     });
 
     $('openTab').addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('library/library.html') }));
@@ -2569,6 +2716,7 @@
   }
 
   // Start last, once every const above is initialized.
+  arrange();
   bindEvents();
   await reload();
   // Website sync, if it's on: brings in what changed there, now and when coming back to this

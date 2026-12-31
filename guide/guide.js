@@ -9,6 +9,15 @@
 
   const CHANGES = [
     {
+      version: '2.2',
+      title: 'A new look for your library',
+      items: [
+        'Passages now show in their highlight color, the way they look on the page.',
+        'In a full tab, the views, filters and topics stay beside your highlights, and cards sit side by side when there is room.',
+        'In the side panel, colors, sorting and topics are under the filter button next to the search. Filters you turn on stay in sight, and one click takes them off.'
+      ]
+    },
+    {
       version: '2.1',
       title: 'Reader mode',
       items: [

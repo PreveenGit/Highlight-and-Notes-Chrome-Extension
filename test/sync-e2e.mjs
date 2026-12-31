@@ -147,7 +147,7 @@ const made = (id, extra = {}) => ({ id, color: 'yellow', text: `Text of ${id}`, 
 async function main() {
   // A temporary copy of the extension, for localhost.
   const copy = join(temp, 'extension');
-  for (const item of ['manifest.json', 'background.js', 'shared', 'content', 'popup', 'library', 'guide', 'sync', 'icons']) cpSync(join(ROOT, item), join(copy, item), { recursive: true });
+  for (const item of ['manifest.json', 'background.js', 'shared', 'content', 'popup', 'library', 'guide', 'sync', 'fonts', 'icons']) cpSync(join(ROOT, item), join(copy, item), { recursive: true });
   const edit = (file, from, to) => {
     const text = readFileSync(join(copy, file), 'utf8');
     assert.ok(text.includes(from), `${file}: ${from}`);

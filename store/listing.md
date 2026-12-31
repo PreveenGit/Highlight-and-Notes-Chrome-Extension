@@ -124,10 +124,10 @@ Works on most web pages. Chrome doesn't allow extensions on chrome:// pages, the
 | File | Shows |
 | --- | --- |
 | `store/screenshots/1-highlight.png` | An article with highlights, note badges, a "?" (learn more) and a bookmarked line with its "Resume" tag; the toolbar over a selection shows the note, topics, bookmark and learn-more buttons |
-| `store/screenshots/2-side-panel.png` | The side panel listing the page's highlights with notes, topics, a Learn more item and the bookmark, under the search, the filter button and the topics |
+| `store/screenshots/2-side-panel.png` | The side panel listing the page's highlights in their colors, with notes, topics, a passage to learn and the bookmark, under the search, the views and the page's title and color strip |
 | `store/screenshots/3-bookmark.png` | The toolbar popup with the on/off switch, the streak and today's goal, the flashcards waiting for review, the Continue reading card and the page's highlights with their topics, next to the bookmarked line and its "Resume" tag |
-| `store/screenshots/4-to-learn.png` | The library's To learn tab: progress, the To learn / Learned / Review switch with the flashcards due, and passages to learn with their questions and topics, from several sites |
-| `store/screenshots/5-progress.png` | The full-tab library's Timeline: the progress card (streak, daily goal, last 7 days, this week against last) above the topics filter and highlights with topics |
+| `store/screenshots/4-to-learn.png` | The full-tab library's To learn view, with the views, filters and topics beside it: progress, the To learn / Learned / Review switch with the flashcards due, and passages to learn with their questions and topics, from several sites |
+| `store/screenshots/5-progress.png` | The full-tab library's Timeline: the progress card (streak, daily goal, last 7 days, this week against last) above the highlights, with the views, filters and topics beside them |
 
 **Promo tiles** (24-bit PNG, no transparency)
 

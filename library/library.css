@@ -1,5 +1,54 @@
-/* Color tokens come from shared/theme.css. One column in the side panel;
-   centered and wider in a tab (body.in-tab). */
+/* The library: indigo ink, marker yellow and the highlight colors, like the website.
+   One column in the side panel; in a wide tab (body.wide) the views and filters move to
+   a column of their own and the cards go side by side. */
+:root {
+  --bg: #ffffff;
+  --soft: #efedff; /* the side column, and buttons that sit on --bg */
+  --card: #f7f6ff;
+  --chip: #ebe8ff; /* small things on a card */
+  --tile: #ffffff; /* behind a site's icon, which may be dark in both themes */
+  --panel: #ffffff; /* menus and text boxes */
+  --fg: #1e1b4b;
+  --muted: #5a5675;
+  --line: #dcd8f5;
+  --hover: color-mix(in srgb, var(--fg) 8%, transparent);
+  --accent: #3f35c4;
+  --danger: #b3261e;
+  --success: #14693a;
+  --done: #b9f6ca; /* learned */
+  --btn: #1e1b4b;
+  --on-btn: #ffffff;
+  /* The same in both themes: marker yellow with the ink that goes on it, and indigo. */
+  --mark: #ffd92e;
+  --on-mark: #1e1b4b;
+  --band: #2b2482;
+  --shadow: 0 12px 32px rgb(30 27 75 / 0.18), 0 2px 6px rgb(30 27 75 / 0.08);
+  --display: 'Lexend', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --body: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --system: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #13121c;
+    --soft: #1d1b2b;
+    --card: #1e1c2c;
+    --chip: #322f4a;
+    --tile: #d5d1ee;
+    --panel: #282540;
+    --fg: #efeefa;
+    --muted: #b3afca;
+    --line: #37334f;
+    --accent: #b7b1ff;
+    --danger: #f5a29b;
+    --success: #8be0a8;
+    --done: #8be0a8;
+    --btn: #ffd92e;
+    --on-btn: #1e1b4b;
+    --shadow: 0 12px 32px rgb(0 0 0 / 0.5), 0 0 0 1px #433f60;
+  }
+}
+
 * {
   box-sizing: border-box;
 }
@@ -10,99 +59,236 @@
 }
 
 body {
-  --page: var(--bg); /* the page background, for rings that cut into it */
   margin: 0;
   min-width: 280px;
   background: var(--bg);
   color: var(--fg);
-  font: 13px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font: 14px/1.5 var(--body);
 }
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+.brand strong {
+  font-family: var(--display);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+svg {
+  flex: none;
+  fill: currentColor;
+}
+
+svg.line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .muted {
   color: var(--muted);
 }
 
-/* ---- Header ---- */
+/* Letters the typefaces don't have (see hasLetters in library.js). */
+.system {
+  font-family: var(--system) !important;
+}
+
+/* ---- The marker: a highlight's color behind its words, as on the page ---- */
+
+.ink {
+  padding: 0.16em 0.18em;
+  border-radius: 3px;
+  background: var(--hl);
+  color: var(--on);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.ink a {
+  color: inherit;
+}
+
+.ink code {
+  background: rgb(0 0 0 / 0.09);
+}
+
+.rich pre.ink-box {
+  background: var(--hl);
+  color: var(--on);
+}
+
+.bookmark .ink,
+.bookmark .ink-box {
+  padding-inline: 0;
+  background: none;
+  color: inherit;
+}
+
+.hit {
+  border-radius: 3px;
+  background: var(--mark);
+  color: var(--on-mark);
+}
+
+.ink .hit,
+.ink-box .hit {
+  background: #1e1b4b;
+  color: #ffffff;
+}
+
+/* ---- Top ---- */
 
 .top {
   position: sticky;
   top: 0;
-  z-index: 2;
-  padding: 12px 12px 10px;
+  z-index: 3;
+  padding: 10px 12px 0;
   border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background: var(--bg);
 }
 
-.title-row {
+.bar {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.logo {
-  flex: none;
-  border-radius: 7px;
-}
-
-h1 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  gap: 4px;
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 6px;
+}
+
+.logo {
+  display: block;
+  border-radius: 8px;
+}
+
+/* The views below say where you are, and the lists say how much there is. */
+.brand-text,
+#viewTitle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.search {
+  position: relative;
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
 }
 
-#summary {
-  overflow: hidden;
-  font-size: 11.5px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.search svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
-#summary:empty {
-  display: none;
+#search {
+  display: block;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px 0 38px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--soft);
+}
+
+#search::placeholder {
+  color: var(--muted);
+}
+
+#search:hover {
+  border-color: var(--line);
+}
+
+#search:focus {
+  border-color: var(--accent);
+  outline: none;
+  background: var(--bg);
 }
 
 .icon-btn {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: 50%;
   background: none;
-  color: var(--muted);
-  cursor: pointer;
-  transition: background-color 0.12s, color 0.12s;
+  color: var(--fg);
 }
 
 .icon-btn:hover {
   background: var(--hover);
-  color: var(--fg);
+}
+
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  background: none;
 }
 
 .icon-btn svg {
-  width: 18px;
-  height: 18px;
-  fill: currentColor;
+  width: 20px;
+  height: 20px;
 }
+
+/* How many filters are on. */
+#filterButton.on::after {
+  content: attr(data-count);
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--mark);
+  color: var(--on-mark);
+  font: 700 11px/17px var(--body);
+  text-align: center;
+}
+
+#filterButton[aria-expanded='true'] {
+  background: var(--soft);
+}
+
+/* ---- Menu ---- */
 
 .menu {
   position: relative;
@@ -110,26 +296,25 @@ h1 {
 
 .menu-list {
   position: absolute;
+  top: calc(100% + 6px);
   right: 0;
-  top: 38px;
   z-index: 3;
-  min-width: 210px;
-  padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--bg);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.08);
+  width: max-content;
+  min-width: 220px;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
 }
 
 .menu-list button {
   display: block;
   width: 100%;
-  padding: 8px 12px;
+  padding: 9px 12px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 10px;
   background: none;
   text-align: left;
-  cursor: pointer;
 }
 
 .menu-list button:hover {
@@ -142,163 +327,80 @@ h1 {
 }
 
 .menu-note {
-  margin: 4px 12px 6px;
+  margin: 6px 12px 8px;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 13px;
 }
 
 .menu-sep {
   height: 1px;
-  margin: 6px 4px;
+  margin: 8px 12px;
   border: 0;
   background: var(--line);
 }
 
-/* Segmented view switcher. */
+/* ---- Views ---- */
+
 .views {
   display: flex;
-  gap: 2px;
-  margin-top: 12px;
-  padding: 3px;
-  border-radius: 12px;
-  background: var(--hover);
+  justify-content: space-between;
+  margin-top: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .views button {
-  flex: 1;
-  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 3px 11px;
   border: 0;
-  border-radius: 9px;
   background: none;
   color: var(--muted);
-  font-weight: 500;
+  font: 500 13px/1.4 var(--display);
   white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 0.15s, color 0.15s;
+}
+
+.views svg {
+  display: none;
+}
+
+.view-name {
+  padding: 2px 6px;
+  border-radius: 5px;
 }
 
 .views button:hover {
   color: var(--fg);
 }
 
-.views button[aria-selected='true'] {
-  background: var(--bg);
+/* The view you're in, marked with the highlighter. */
+.views [aria-selected='true'],
+.views [aria-selected='true']:hover {
   color: var(--fg);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 1px color-mix(in srgb, var(--fg) 6%, transparent);
 }
+
+.views [aria-selected='true'] .view-name {
+  background: var(--mark);
+  color: var(--on-mark);
+}
+
+.view-count {
+  min-width: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--fg);
+  font: 700 12px/19px var(--body);
+  text-align: center;
+}
+
+/* ---- Filters ---- */
 
 .filters {
-  margin-top: 10px;
-}
-
-.search-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.search {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-}
-
-/* Opens the website and date filters; lit while one of them is on. */
-#filterButton {
-  position: relative;
-  width: 36px;
-  height: 36px;
-}
-
-#filterButton[aria-expanded='true'] {
-  background: var(--hover);
-  color: var(--fg);
-}
-
-#filterButton.on {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--accent);
-}
-
-.more-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.more-filters select {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 260px;
-  text-overflow: ellipsis;
-}
-
-.more-filters select.on {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 10%, var(--bg));
-}
-
-/* From and to, on a line of their own. */
-.dates {
-  flex: 1 0 100%;
-  display: flex;
-  gap: 8px;
-}
-
-.dates label {
-  flex: 1 1 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  max-width: 256px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.dates input {
-  flex: 1;
-  min-width: 0;
-  height: 30px;
-  padding: 0 8px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg);
-  color: var(--fg);
-}
-
-.search svg {
-  position: absolute;
-  left: 11px;
-  top: 50%;
-  width: 17px;
-  height: 17px;
-  fill: var(--muted);
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-#search {
-  width: 100%;
-  height: 36px;
-  padding: 0 12px 0 34px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg);
-  transition: border-color 0.12s, box-shadow 0.12s;
-}
-
-#search::placeholder {
-  color: var(--muted);
-}
-
-#search:focus {
-  border-color: var(--accent);
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  display: grid;
+  gap: 12px;
+  padding: 6px 0 14px;
 }
 
 .filter-row {
@@ -306,7 +408,12 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 10px;
+}
+
+.filter-row #sort {
+  flex: 0 1 auto;
+  min-width: 100px;
+  width: 112px;
 }
 
 .chips {
@@ -315,209 +422,323 @@ h1 {
   gap: 7px;
 }
 
-.chips button {
-  width: 22px;
-  height: 22px;
+.chips button,
+.swatches button,
+.cp-suggestions button {
+  width: 24px;
+  height: 24px;
   padding: 0;
-  border: 0;
+  border: 1px solid rgb(30 27 75 / 0.3);
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
-  cursor: pointer;
-  opacity: 0.4;
-  transition: opacity 0.12s, transform 0.12s, box-shadow 0.12s;
 }
 
-.chips button:hover {
-  opacity: 1;
-  transform: scale(1.1);
+.chips button:hover,
+.swatches button:hover,
+.cp-suggestions button:hover {
+  transform: scale(1.12);
+}
+
+.chips.filtering button[aria-pressed='false'] {
+  opacity: 0.4;
 }
 
 .chips button[aria-pressed='true'],
-.chips:not(.filtering) button {
-  opacity: 1;
+.swatches button[aria-current='true'],
+.cp-suggestions button[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--around, var(--bg)), 0 0 0 4px var(--fg);
 }
 
-.chips button[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15), 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+.chips .add,
+.swatches .add {
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed var(--muted);
+  background: none;
+  color: var(--fg);
 }
 
-#sort,
-.more-filters select {
-  height: 30px;
+.chips .add svg,
+.swatches .add svg {
+  width: 14px;
+  height: 14px;
+}
+
+select,
+.dates input {
+  height: 34px;
   padding: 0 10px;
-  border: 1px solid var(--line);
+  border: 2px solid transparent;
   border-radius: 999px;
-  background: var(--bg);
+  background: var(--soft);
+  font-size: 13px;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 
-/* ---- Content ---- */
-
-main {
-  padding: 12px 12px 64px;
+select:hover,
+.dates input:hover {
+  border-color: var(--line);
 }
 
-.empty {
-  margin: 36px 12px;
-  color: var(--muted);
-  text-align: center;
+select option {
+  background: var(--panel);
 }
 
-.empty .text-btn {
-  margin-top: 12px;
+.more-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.empty p {
-  max-width: 340px;
-  margin: 0 auto;
+.more-filters select {
+  flex: 1 1 130px;
+  min-width: 0;
 }
 
-.empty-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  margin-bottom: 10px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--accent) 12%, var(--bg));
-  color: var(--accent);
+.more-filters select.on {
+  background: var(--mark);
+  color: var(--on-mark);
 }
 
-.empty-icon svg {
-  width: 24px;
-  height: 24px;
-  fill: currentColor;
+/* From and to, on a line of their own. */
+.dates {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-/* A page in "All pages" and "This page". */
-.card,
-.timeline {
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--bg);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-}
-
-/* No overflow clipping, so the color picker can open past the card's edge. */
-.card {
-  --card-bg: var(--bg);
-  margin-bottom: 12px;
-  background: var(--card-bg);
-  container-type: inline-size; /* compact header in the side panel */
-  transition: box-shadow 0.15s, border-color 0.15s;
-}
-
-.card:hover {
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.07);
-}
-
-.card.current {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
-}
-
-/* Pages count and Collapse all, above the cards. */
-.list-bar {
+.dates label {
+  flex: 1 1 130px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0 2px 10px 4px;
-  font-size: 12px;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.dates input {
+  flex: 1;
+  min-width: 0;
+  color: var(--fg);
+}
+
+.topic-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 100px; /* three lines, then it scrolls */
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.topic,
+.active-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--fg);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.topic:hover,
+.active-filter:hover {
+  background: color-mix(in srgb, var(--fg) 14%, var(--bg));
+}
+
+.topic.on,
+.active-filter {
+  background: var(--mark);
+  color: var(--on-mark);
+}
+
+.topic.on:hover,
+.active-filter:hover {
+  background: color-mix(in srgb, var(--mark) 82%, #1e1b4b);
+}
+
+.topic svg,
+.active-filter svg {
+  width: 14px;
+  height: 14px;
+  margin-right: -3px;
+}
+
+.topic-count {
+  color: var(--muted);
+}
+
+.topic.on .topic-count {
+  color: inherit;
+}
+
+.topic-filter [data-tag=''].on {
+  background: color-mix(in srgb, var(--accent) 24%, var(--bg));
+  color: var(--fg);
+}
+
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 0 10px;
+}
+
+.active-filter .dot {
+  width: 14px;
+  height: 14px;
+  border: 1px solid rgb(30 27 75 / 0.5);
+  border-radius: 50%;
 }
 
 .link-btn {
   display: inline-flex;
   align-items: center;
+  justify-self: start;
   gap: 4px;
-  height: 28px;
-  padding: 0 10px 0 6px;
+  padding: 4px 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: 4px;
   background: none;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.12s, color 0.12s;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .link-btn:hover {
-  background: var(--hover);
-  color: var(--fg);
+  text-decoration: underline;
+}
+
+.link-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  text-decoration: none;
 }
 
 .link-btn svg {
   width: 18px;
   height: 18px;
-  fill: currentColor;
 }
 
 .link-btn.up svg {
   transform: rotate(180deg);
 }
 
+/* ---- Lists ---- */
+
+main {
+  padding: 14px 12px 72px;
+}
+
+.list-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 4px 10px;
+  font-size: 13px;
+}
+
+.singles,
+.items,
+.learn-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cards side by side when there's room. Once measured (packGrids in library.js), each
+   takes as many short rows as it's high, so no card waits for a taller neighbor. */
+.grid,
+.singles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.grid > *,
+.singles > * {
+  min-width: 0;
+}
+
+.grid.packed {
+  grid-auto-rows: 4px;
+  row-gap: 0;
+}
+
+.card,
+.singles > .item,
+.learn-card,
+.page-hero {
+  border-radius: 18px;
+  background: var(--card);
+}
+
+.singles:not(.grid) {
+  gap: 10px;
+}
+
+/* ---- A page and its highlights ---- */
+
+.card {
+  container-type: inline-size; /* compact header in the side panel */
+}
+
+.card.current {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
 .card-head {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 10px 12px 12px;
-  border-bottom: 1px solid var(--line);
-  border-radius: 15px 15px 0 0;
-  background: color-mix(in srgb, var(--fg) 2.5%, transparent);
-}
-
-.card-head[data-action='toggle'] {
+  padding: 14px 10px 12px 16px;
   cursor: pointer;
 }
 
-.card.collapsed .card-head {
-  border-bottom: 0;
-}
-
-.card-head.fixed {
-  padding-right: 8px;
-}
-
-/* The site's icon in a soft tile; a letter when the site has no icon. */
+/* The site's icon in a tile; a letter when the site has no icon. */
 .site-tile {
   flex: none;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   overflow: hidden;
-  border-radius: 10px;
-  background: var(--card-bg, var(--bg));
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.site-tile .favicon {
-  width: 18px;
-  height: 18px;
-}
-
-.site-tile .avatar {
-  width: 100%;
-  height: 100%;
-  border-radius: 0;
-  font-size: 14px;
+  border-radius: 12px;
+  background: var(--tile);
 }
 
 .favicon {
   flex: none;
-  width: 18px;
-  height: 18px;
+  display: block;
+  width: 20px;
+  height: 20px;
   border-radius: 5px;
 }
 
 .avatar {
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, var(--accent) 15%, var(--bg));
-  color: var(--accent);
-  font-size: 10px;
-  font-weight: 700;
+  background: var(--soft);
+  color: var(--fg);
+  font: 700 11px/1 var(--display);
   text-transform: uppercase;
+}
+
+.site-tile .avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--accent) 20%, var(--bg));
+  font-size: 16px;
 }
 
 .card-title {
@@ -526,195 +747,209 @@ main {
 }
 
 .card-title a {
-  display: block;
+  display: -webkit-box;
   overflow: hidden;
   color: var(--fg);
-  font-size: 14px;
-  font-weight: 650;
+  font: 600 15px/1.3 var(--display);
+  overflow-wrap: anywhere;
   text-decoration: none;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .card-title a:hover {
-  color: var(--accent);
+  text-decoration: underline;
 }
 
 .card-title .meta {
   display: block;
-  margin-top: 1px;
+  margin-top: 2px;
   overflow: hidden;
-  font-size: 12px;
-  white-space: nowrap;
+  font-size: 13px;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.badge {
-  margin-right: 6px;
-  padding: 0 7px;
+.badge,
+.bookmark-tag,
+.learn-tag,
+.learned-tag {
+  display: inline-block;
+  margin-right: 7px;
+  padding: 0 8px;
   border-radius: 999px;
   background: var(--accent);
   color: var(--bg);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 19px;
 }
 
-/* The colors a page uses, as overlapping dots. */
-.color-dots {
-  flex: none;
-  display: flex;
-  padding-left: 4px;
+.learn-tag {
+  background: var(--mark);
+  color: var(--on-mark);
 }
 
-.color-dots span {
-  width: 14px;
-  height: 14px;
-  margin-left: -4px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--fg) 2.5%, var(--card-bg)), inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+.learned-tag {
+  background: var(--done);
+  color: #1e1b4b;
 }
 
 .count-pill {
-  flex: none;
   min-width: 26px;
-  padding: 0 8px;
+  padding: 0 7px;
   border-radius: 999px;
-  background: var(--hover);
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 650;
-  line-height: 22px;
+  background: var(--chip);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 24px;
   text-align: center;
 }
 
-/* Copy and delete the page: on hover, keeping their space. */
 .card-actions {
-  flex: none;
   display: flex;
-  gap: 1px;
   opacity: 0;
-  transition: opacity 0.12s;
 }
 
 .card-head:hover .card-actions,
-.card-head:focus-within .card-actions,
-.card-head.fixed .card-actions {
+.card-head:focus-within .card-actions {
   opacity: 1;
 }
 
+.card-head .icon-btn {
+  width: 32px;
+  height: 32px;
+}
+
+.card-head .icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
 .card-head .toggle svg {
+  width: 22px;
+  height: 22px;
+}
+
+.card:not(.collapsed) .toggle svg {
   transform: rotate(180deg);
-  transition: transform 0.15s;
 }
 
-.card.collapsed .toggle svg {
-  transform: none;
+/* Narrow: copy and delete take the count's place while the header is hovered. */
+@container (max-width: 520px) {
+  .card-actions {
+    display: none;
+  }
+
+  .card-head:hover .card-actions,
+  .card-head:focus-within .card-actions {
+    display: flex;
+  }
+
+  .card-head:hover .count-pill,
+  .card-head:focus-within .count-pill {
+    display: none;
+  }
 }
 
-/* A collapsed page: its first highlight and how many more. */
+/* A collapsed page: its first highlight, how many more, and all their colors. */
 .card-preview {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: -4px 0 0;
-  padding: 0 14px 12px 60px;
-  color: var(--muted);
-  font-size: 12.5px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px 14px;
   cursor: pointer;
 }
 
-.card-preview > span:first-child {
+.preview-text {
   min-width: 0;
+  color: var(--on, inherit);
   overflow: hidden;
-  white-space: nowrap;
+  line-height: 1.7;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .more-count {
   flex: none;
-  padding: 0 7px;
-  border-radius: 999px;
-  background: var(--hover);
-  font-size: 11px;
-  font-weight: 600;
+  color: var(--muted);
+  font-size: 13px;
 }
 
-/* Narrow (side panel): fewer extras in the header, so the title has room. Copy
-   and delete take the count's place while the header is hovered. */
-@container (max-width: 440px) {
-  .color-dots {
-    display: none;
-  }
+.strip {
+  display: flex;
+  gap: 3px;
+}
 
-  .card-head:not(.fixed) .card-actions {
-    display: none;
-  }
+.strip > * {
+  flex: 1 1 0;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+}
 
-  .card-head:not(.fixed):hover .card-actions,
-  .card-head:not(.fixed):focus-within .card-actions {
-    display: flex;
-  }
-
-  .card-head:not(.fixed):hover .count-pill,
-  .card-head:not(.fixed):focus-within .count-pill {
-    display: none;
-  }
-
-  .site-tile {
-    width: 32px;
-    height: 32px;
-  }
-
-  .card-preview {
-    padding-left: 56px;
-  }
+.card .strip {
+  padding: 0 16px 16px;
 }
 
 .items {
-  margin: 0;
-  padding: 6px;
-  list-style: none;
+  padding: 0 16px 8px;
+}
+
+.items > .item {
+  padding: 14px 0 10px;
+  border-top: 1px solid var(--line);
 }
 
 /* ---- One highlight ---- */
 
 .item {
   position: relative;
-  display: flex;
-  gap: 10px;
-  padding: 10px;
-  border-radius: 12px;
-  transition: background-color 0.12s;
 }
 
-.item + .item {
-  margin-top: 2px;
+.singles > .item {
+  padding: 16px 16px 10px;
 }
 
-.item:hover,
-.item:focus-within {
-  background: var(--hover);
-}
-
-.item.orphan > .bar,
 .item.orphan .item-main,
 .item.orphan .meta {
-  opacity: 0.55;
-}
-
-.bar {
-  flex: none;
-  width: 4px;
-  border-radius: 2px;
+  opacity: 0.5;
 }
 
 .item-body {
-  flex: 1;
   min-width: 0;
-  container-type: inline-size; /* narrow layout for the tools row below */
 }
 
-.item-main {
+.item-source,
+.learn-src {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.item-source {
+  margin-bottom: 8px;
+}
+
+.item-source span:last-child,
+.learn-src > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-source .favicon,
+.learn-src .favicon {
+  width: 16px;
+  height: 16px;
+}
+
+.item-main,
+.learn-passage {
   border-radius: 6px;
   cursor: pointer;
 }
@@ -723,24 +958,55 @@ main {
   cursor: default;
 }
 
-.item-main:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .text {
   display: -webkit-box;
-  margin: 0;
   overflow: hidden;
-  font-size: 13.5px;
-  line-height: 1.5;
-  word-break: break-word;
-  -webkit-line-clamp: 4;
+  font-size: 15.5px;
+  line-height: 1.72;
+  overflow-wrap: anywhere;
+  color: var(--on, inherit); /* for the "…", which sits on the marker too */
+  -webkit-line-clamp: 5;
   -webkit-box-orient: vertical;
 }
 
 .text.rich {
   -webkit-line-clamp: 8;
+}
+
+.rich li::marker {
+  color: var(--fg);
+}
+
+.text.open {
+  display: block;
+}
+
+.rich pre {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.item-main:hover .ink,
+.learn-passage:hover .ink {
+  background: color-mix(in srgb, var(--hl) 88%, #1e1b4b);
+}
+
+.item.bookmark .item-main:hover .ink {
+  background: none;
+}
+
+.show-more {
+  display: block;
+  padding: 4px 0 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.show-more:hover {
+  text-decoration: underline;
 }
 
 /* A saved image, and its description under it. */
@@ -749,408 +1015,277 @@ main {
   width: auto;
   max-width: 100%;
   height: auto;
-  max-height: 260px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--fg) 4%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fg) 8%, transparent);
+  max-height: 300px;
+  border-radius: 10px;
+  background: var(--soft);
+}
+
+.item:not(.bookmark) .picture,
+.learn-passage .picture {
+  box-shadow: 0 0 0 4px var(--hl);
+}
+
+.item-main:has(.picture),
+.learn-passage:has(.picture) {
+  padding: 4px;
 }
 
 .picture.missing {
-  margin: 0;
-  padding: 18px 14px;
+  padding: 20px 16px;
   color: var(--muted);
-  font-size: 12.5px;
 }
 
 .caption {
   display: -webkit-box;
-  margin: 6px 0 0;
+  margin-top: 10px;
   overflow: hidden;
   color: var(--muted);
-  font-size: 12.5px;
-  line-height: 1.45;
-  word-break: break-word;
+  font-size: 13px;
+  overflow-wrap: anywhere;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
 
-/* View larger. */
-.viewer {
-  max-width: 100vw;
-  max-height: 100vh;
-  padding: 0;
-  overflow: visible;
-  border: 0;
-  background: none;
-  cursor: zoom-out;
-}
-
-.viewer::backdrop {
-  background: rgba(0, 0, 0, 0.8);
-}
-
-.viewer img {
+/* The note, the question and the answer. Clicking one edits it. */
+.user-note,
+.item-question,
+.learned-answer {
   display: block;
-  max-width: calc(100vw - 32px);
-  max-height: calc(100vh - 32px);
-  border-radius: 8px;
-  background: #fff;
-}
-
-.viewer .icon-btn {
-  position: fixed;
-  top: 12px;
-  right: 12px;
-  background: rgba(32, 33, 36, 0.85);
-  color: #fff;
-}
-
-.text.open {
-  display: block;
-}
-
-.show-more {
-  align-self: flex-start;
-  margin: 2px 0 0;
-  padding: 2px 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.show-more:hover {
-  text-decoration: underline;
-}
-
-.hit {
-  border-radius: 3px;
-  background: var(--hit);
-  color: inherit;
-}
-
-/* The user's note: a soft box; clicking it edits it. */
-.user-note {
-  display: -webkit-box;
   width: 100%;
-  margin: 6px 0 0;
-  padding: 6px 10px;
-  overflow: hidden;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--fg) 5%, transparent);
-  color: var(--muted);
-  font-size: 12.5px;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--bg);
   text-align: left;
   white-space: pre-wrap;
-  word-break: break-word;
+  overflow-wrap: anywhere;
   cursor: text;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  transition: border-color 0.12s, background-color 0.12s;
 }
 
-.user-note:hover {
-  border-color: var(--line);
-  background: var(--bg);
+button.user-note:hover,
+.item-question:hover,
+button.learned-answer:hover {
+  box-shadow: inset 0 0 0 2px var(--line);
 }
 
-.item-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  margin-top: 6px;
-}
-
-.item .meta {
-  display: block;
-  flex: 1 1 160px;
-  min-width: 0;
+.item .user-note {
+  display: -webkit-box;
   overflow: hidden;
-  color: var(--muted);
-  font-size: 12px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  padding-bottom: 0;
+  border-bottom: 9px solid transparent; /* the cut-off text must not show in the padding */
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
 }
 
-/* Tags at the start of the meta line. */
-.bookmark-tag,
-.learn-tag {
-  display: inline-block;
-  margin-right: 6px;
-  padding: 0 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 17px;
-  vertical-align: 1px;
-}
-
-.bookmark-tag {
-  background: var(--accent);
-  color: var(--bg);
-}
-
-.learn-tag {
-  background: color-mix(in srgb, var(--learn) 14%, transparent);
-  color: var(--learn);
-}
-
-/* Tools under a highlight: the quick actions (Add note, Learn more / Got it),
-   then the color/copy/delete icons. */
-.tools {
-  display: flex;
-  flex: 0 1 auto;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  min-width: 0;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-}
-
-/* Narrow (side panel): the tools get their own line, quick actions on the left
-   and the hover icons at the far right. */
-@container (max-width: 480px) {
-  .tools {
-    flex-basis: 100%;
-    justify-content: flex-start;
-    margin-left: 0;
-  }
-
-  .item-actions {
-    margin-left: auto;
-  }
-}
-
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 26px;
-  padding: 0 10px 0 8px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--bg);
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.12s, border-color 0.12s, color 0.12s, transform 0.12s;
-}
-
-.pill svg {
-  width: 15px;
-  height: 15px;
-  fill: currentColor;
-}
-
-.pill:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
-  color: var(--accent);
-}
-
-.pill:active {
-  transform: scale(0.96);
-}
-
-.pill.learn:hover {
-  border-color: color-mix(in srgb, var(--learn) 45%, var(--line));
-  background: color-mix(in srgb, var(--learn) 9%, var(--bg));
-  color: var(--learn);
-}
-
-/* "Got it" on a passage marked to learn more. */
-.pill.learn.on {
-  border-color: color-mix(in srgb, var(--learn) 40%, var(--line));
-  background: color-mix(in srgb, var(--learn) 12%, var(--bg));
-  color: var(--learn);
-}
-
-.pill.learn.on:hover {
-  background: color-mix(in srgb, var(--learn) 18%, var(--bg));
-}
-
-/* ---- Note editor ---- */
-
-.note-editor {
-  margin-top: 8px;
-}
-
-.editor-label {
-  display: block;
-  margin-bottom: 4px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.note-editor.question .editor-label {
-  color: var(--learn);
-}
-
-.note-editor.answer .editor-label {
-  color: var(--success, #188038);
-}
-
-.note-editor.question textarea:focus {
-  border-color: var(--learn);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--learn) 22%, transparent);
-}
-
-.note-editor.answer textarea:focus {
-  border-color: var(--success, #188038);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success, #188038) 22%, transparent);
-}
-
-/* The Learn more question under a highlight: a purple "?" and the question. */
 .item-question {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  width: 100%;
-  margin: 6px 0 0;
-  padding: 6px 10px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--learn) 8%, transparent);
-  color: var(--fg);
-  font-size: 12.5px;
-  font-weight: 600;
-  text-align: left;
-  cursor: text;
-  transition: border-color 0.12s;
+  gap: 9px;
+  font-weight: 700;
 }
 
-.item-question:hover {
-  border-color: color-mix(in srgb, var(--learn) 35%, var(--line));
+.q-mark {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--mark);
+  color: var(--on-mark);
+  font: 700 14px/26px var(--display);
+  text-align: center;
 }
 
 .q-mark.small {
-  width: 18px;
-  height: 18px;
-  font-size: 11px;
-  line-height: 18px;
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
+  line-height: 20px;
 }
 
-.learned-tag {
-  display: inline-block;
-  margin-right: 6px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--success, #188038) 14%, transparent);
-  color: var(--success, #188038);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 17px;
-  vertical-align: 1px;
+/* Topics under a highlight. */
+.topics,
+.topic-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
 }
 
-.note-editor textarea {
-  display: block;
-  width: 100%;
-  min-height: 72px;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg);
+.topics .topic,
+.topic-suggest .topic {
+  min-height: 25px;
+  padding: 0 10px;
+}
+
+.topics .topic:not(.on),
+.topic-suggest .topic:not(.on),
+.item .text-btn:not(.primary),
+.learn-card .text-btn:not(.primary),
+.review-done .text-btn:not(.primary) {
+  background: var(--chip);
+}
+
+.topics .topic:not(.on):hover,
+.topic-suggest .topic:not(.on):hover,
+.item .text-btn:not(.primary):hover,
+.learn-card .text-btn:not(.primary):hover,
+.review-done .text-btn:not(.primary):hover {
+  background: color-mix(in srgb, var(--fg) 18%, var(--card));
+}
+
+.topics .topic.edit:not(.on) {
+  justify-content: center;
+  width: 25px;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.topics .topic.edit:not(.on):hover {
+  background: var(--hover);
   color: var(--fg);
-  font: inherit;
-  resize: vertical;
-  transition: border-color 0.12s, box-shadow 0.12s;
 }
 
-.note-editor textarea:focus {
-  border-color: var(--accent);
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+.topics .topic.edit svg {
+  margin: 0;
 }
 
-.note-row {
+/* The last line: when it was made, then the tools. */
+.item-foot {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  min-height: 32px;
   margin-top: 8px;
 }
 
-.note-row .hint {
+.item .meta {
   flex: 1;
-  font-size: 11px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.text-btn {
-  height: 30px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--bg);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.12s;
-}
-
-.text-btn:hover {
-  background: var(--hover);
-}
-
-.text-btn.primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--bg);
-}
-
-.text-btn.primary:hover {
-  background: color-mix(in srgb, var(--accent) 88%, var(--fg));
-}
-
-/* ---- Hover actions (color, copy, delete) ---- */
-
-/* In the tools row, after the quick actions. They fade in on hover (or keyboard
-   focus) but always keep their space, so they never cover anything. */
-.item-actions {
-  position: relative;
+.tools,
+.learn-tools {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 1px;
-  opacity: 0;
-  transition: opacity 0.12s;
+  gap: 2px;
+}
+
+.tools {
+  margin-right: -7px; /* the last icon lines up with the text above it */
+}
+
+/* Color, copy and delete: on hover, in the place of the end of a long meta line. */
+.item-actions {
+  position: relative;
+  display: none;
+  gap: 2px;
 }
 
 .item:hover .item-actions,
 .item:focus-within .item-actions,
-.item.picking .item-actions {
-  opacity: 1;
+.item.picking .item-actions,
+.learn-card:hover .item-actions,
+.learn-card:focus-within .item-actions {
+  display: flex;
 }
 
-.item-actions .icon-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
+.tools .icon-btn,
+.learn-tools .icon-btn {
+  width: 30px;
+  height: 30px;
+  color: var(--muted);
 }
 
-.item-actions .icon-btn svg {
-  width: 16px;
-  height: 16px;
+.tools .icon-btn svg,
+.learn-tools .icon-btn svg {
+  width: 17px;
+  height: 17px;
 }
 
-.item-actions .icon-btn[data-action='delete']:hover {
-  background: color-mix(in srgb, var(--danger) 12%, transparent);
+.tools .icon-btn:hover,
+.learn-tools .icon-btn:hover {
+  color: var(--fg);
+}
+
+.icon-btn[data-action='delete']:hover,
+.icon-btn[data-action='delete-page']:not(:disabled):hover {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
   color: var(--danger);
 }
 
-/* Nothing else under the highlight: the icons float over its corner instead. */
-.item.bare .item-body {
-  position: relative;
+/* The quick actions: icons, named in full in the tooltip. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--soft);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
+.pill:hover {
+  background: color-mix(in srgb, var(--fg) 14%, var(--bg));
+}
+
+.pill svg {
+  width: 17px;
+  height: 17px;
+}
+
+.tools .pill:not(.on) {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: none;
+}
+
+.tools .pill:not(.on):hover {
+  background: var(--mark);
+  color: var(--on-mark);
+}
+
+.tools .pill:not(.on) span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Got it. */
+.pill.on,
+.pill.got {
+  height: 30px;
+  margin-inline: 6px 7px;
+  background: var(--btn);
+  color: var(--on-btn);
+}
+
+.pill.on:hover,
+.pill.got:hover {
+  background: color-mix(in srgb, var(--btn) 86%, var(--on-btn));
+}
+
+/* Nothing else under the highlight: the icons float over its corner instead. */
 .item.bare .item-foot {
   position: absolute;
-  top: -5px;
-  right: 0;
+  top: 4px;
+  right: 8px;
   margin: 0;
   pointer-events: none;
 }
@@ -1160,9 +1295,10 @@ main {
 }
 
 .item.bare .item-actions {
-  border-radius: 10px;
-  background: var(--bg);
-  box-shadow: 0 0 0 1px var(--line), 0 2px 8px rgba(0, 0, 0, 0.12);
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
 }
 
 .item.bare:hover .item-foot,
@@ -1171,1289 +1307,72 @@ main {
   pointer-events: auto;
 }
 
+.items > .item.bare,
+.singles > .item.bare {
+  padding-bottom: 14px;
+}
+
 /* The color picker, under the color button. */
 .swatches {
+  --around: var(--panel);
   position: absolute;
-  right: 0;
   top: calc(100% + 6px);
+  right: 0;
   z-index: 5;
   display: none;
   flex-wrap: wrap;
-  gap: 7px;
-  max-width: 220px;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--bg);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+  gap: 8px;
+  width: max-content;
+  max-width: 212px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
 }
 
 .item.picking .swatches {
   display: flex;
 }
 
-/* Keep the open picker above the items after this one. */
-.item.picking {
-  z-index: 6;
+.item.picking,
+.card:has(.picking) {
+  z-index: 2;
 }
 
-.swatches button {
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
-  cursor: pointer;
-  transition: transform 0.12s;
-}
-
-.swatches button:hover {
-  transform: scale(1.12);
-}
-
-.swatches button[aria-current='true'] {
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15), 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
-}
-
-.timeline {
-  padding: 0;
-}
-
-.more {
-  display: block;
-  height: 34px;
-  margin: 12px auto 0;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--bg);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.more:hover {
-  background: var(--hover);
-}
-
-/* ---- Timeline ---- */
-
-.day + .day {
-  margin-top: 18px;
-}
-
-/* "Today 3 ───────" */
-.day-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 10px;
-  font-size: 13px;
-  font-weight: 650;
-}
-
-.day-label::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--line);
-}
-
-.day-count {
-  min-width: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--hover);
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 18px;
-  text-align: center;
-}
-
-/* The rail: a line down the left with a dot per highlight in its color. */
-.rail {
+.card {
   position: relative;
-  margin: 0;
-  padding: 0 0 0 24px;
-  list-style: none;
 }
 
-.rail::before {
-  content: '';
-  position: absolute;
-  left: 8px;
-  top: 14px;
-  bottom: 14px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--line);
-}
-
-.rail-item {
-  border: 1px solid var(--line);
-  background: var(--bg);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  transition: box-shadow 0.15s, border-color 0.15s;
-}
-
-.rail-item + .rail-item {
-  margin-top: 8px;
-}
-
-.rail-item:hover,
-.rail-item:focus-within {
-  border-color: color-mix(in srgb, var(--fg) 14%, var(--line));
-  background: var(--bg);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.07);
-}
-
-.rail-item::before {
-  content: '';
-  position: absolute;
-  left: -21px;
-  top: 15px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--dot);
-  box-shadow: 0 0 0 3px var(--page), 0 0 0 4px color-mix(in srgb, var(--fg) 14%, transparent);
-}
-
-/* The dot shows the color, so the bar isn't needed here. */
-.rail-item > .bar {
-  display: none;
-}
-
-/* The page icon at the start of the meta line. */
-.item .meta .favicon {
-  display: inline-grid;
-  width: 14px;
-  height: 14px;
-  margin-right: 6px;
-  border-radius: 4px;
-  font-size: 8px;
-  vertical-align: -2px;
-}
-
-/* ---- To learn ---- */
-
-/* The count on the To learn tab. */
-.view-count {
-  display: inline-block;
-  min-width: 18px;
-  margin-left: 6px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--learn);
-  color: var(--bg);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 17px;
-  text-align: center;
-  vertical-align: 1px;
-}
-
-.learn-head {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 12px;
-  padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, var(--learn) 22%, var(--line));
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--learn) 8%, var(--bg));
-}
-
-.learn-head-top {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-/* How much has been learned. */
-.learn-progress {
-  height: 6px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--learn) 16%, var(--bg));
-}
-
-.learn-progress span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--success, #188038);
-  transition: width 0.3s ease-out;
-}
-
-/* To learn / Learned / Review. */
-.learn-switch {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--fg) 6%, transparent);
-}
-
-.learn-switch button {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 6px;
-  border: 0;
-  border-radius: 9px;
-  background: none;
-  color: var(--muted);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.learn-switch button[aria-selected='true'] {
-  background: var(--bg);
-  color: var(--fg);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
-
-.switch-count {
-  min-width: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
-  font-size: 11px;
-  line-height: 17px;
-}
-
-.learn-switch [data-view='open'][aria-selected='true'] .switch-count {
-  background: var(--learn);
-  color: var(--bg);
-}
-
-.learn-switch [data-view='done'][aria-selected='true'] .switch-count {
-  background: var(--success, #188038);
-  color: var(--bg);
-}
-
-.learn-head-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: var(--learn);
-  color: var(--bg);
-}
-
-.learn-head-icon svg {
-  width: 22px;
-  height: 22px;
-  fill: currentColor;
-}
-
-.learn-head-text {
-  min-width: 0;
-}
-
-.learn-head h2 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 650;
-}
-
-.learn-head p {
-  margin: 2px 0 0;
-  color: var(--muted);
-  font-size: 12.5px;
-}
-
-.learn-list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr); /* a wide picture must not widen the list */
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* A passage to learn. */
-.learn-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--bg);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  transition: box-shadow 0.15s, border-color 0.15s;
-}
-
-.learn-card:hover,
-.learn-card:focus-within {
-  border-color: color-mix(in srgb, var(--learn) 35%, var(--line));
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.08);
-}
-
-.learn-q {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.q-mark {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--learn);
-  color: var(--bg);
-  font: 700 13px/24px system-ui, sans-serif;
-  text-align: center;
-}
-
-.q-text,
-.q-label {
-  flex: 1;
-  min-width: 0;
-  padding: 2px 0 0;
-  border: 0;
-  background: none;
-  color: var(--fg);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.45;
-  text-align: left;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.q-text {
-  cursor: text;
-  transition: color 0.12s;
-}
-
-.q-text:hover {
-  color: var(--learn);
-}
-
-.q-text.blank {
-  color: var(--muted);
-  font-weight: 500;
-}
-
-.q-text.blank:hover {
-  color: var(--learn);
-}
-
-.learn-card .note-editor {
-  margin-top: -2px;
-}
-
-/* The passage, tinted in its highlight color. */
-.learn-passage {
-  padding: 9px 12px 9px 14px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--hl) 24%, transparent);
-  box-shadow: inset 3px 0 0 var(--hl);
-  cursor: pointer;
-  transition: background-color 0.12s;
-}
-
-.learn-passage:hover {
-  background: color-mix(in srgb, var(--hl) 36%, transparent);
-}
-
-.learn-passage:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.learn-passage .text {
-  -webkit-line-clamp: 5;
-}
-
-.learn-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.learn-src {
-  flex: 1 1 160px;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.learn-src > span:last-child {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.learn-src .favicon {
-  width: 16px;
-  height: 16px;
-}
-
-.learn-tools {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-}
-
-.learn-card:hover .item-actions,
-.learn-card:focus-within .item-actions {
-  opacity: 1;
-}
-
-/* Got it: the card's main action. */
-.pill.got {
-  height: 30px;
-  padding: 0 14px 0 11px;
-  border-color: var(--learn);
-  background: var(--learn);
-  color: var(--bg);
-}
-
-.pill.got:hover {
-  border-color: var(--learn);
-  background: color-mix(in srgb, var(--learn) 85%, var(--fg));
-  color: var(--bg);
-}
-
-/* A learned passage: a green check instead of the "?", and what was learned. */
-.learn-card.learned .q-mark {
-  background: var(--success);
-}
-
-.learn-card.learned:hover,
-.learn-card.learned:focus-within {
-  border-color: color-mix(in srgb, var(--success) 35%, var(--line));
-}
-
-.learned-answer {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--success) 9%, transparent);
-  color: var(--fg);
-  font-size: 13px;
-  text-align: left;
-  white-space: pre-wrap;
-  word-break: break-word;
-  cursor: text;
-}
-
-.learned-answer:hover {
-  border-color: color-mix(in srgb, var(--success) 35%, var(--line));
-}
-
-.answer-label {
-  color: var(--success);
-  font-size: 11px;
-  font-weight: 650;
-}
-
-.learn-card .user-note {
-  margin: 0;
-}
-
-.empty.learn .empty-icon {
-  background: color-mix(in srgb, var(--learn) 14%, var(--bg));
-  color: var(--learn);
-}
-
-/* ---- Review: flashcards ---- */
-
-/* Cards due today stand out on the switch. */
-.learn-switch .due .switch-count {
-  background: var(--accent);
-  color: var(--bg);
-}
-
-/* Undo, beside the title. */
-.learn-head-top .text-btn {
-  flex: none;
-  margin-left: auto;
-}
-
-.review-card {
-  gap: 14px;
-  padding: 18px 16px 16px;
-}
-
-.review-question {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: 17px;
-  font-weight: 650;
-  line-height: 1.4;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.review-card .learn-src {
-  flex: none;
-}
-
-/* The answer: the whole passage, and nothing to edit. */
-.review-card .learn-passage .text {
-  display: block;
-}
-
-.review-card .learned-answer,
-.review-card .user-note {
-  cursor: auto;
-}
-
-.review-card .learned-answer:hover {
-  border-color: transparent;
-}
-
-.review-show {
-  height: 42px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--learn);
-  color: var(--bg);
-  font-size: 14px;
-  font-weight: 650;
-  cursor: pointer;
-  transition: background-color 0.12s;
-}
-
-.review-show:hover {
-  background: color-mix(in srgb, var(--learn) 85%, var(--fg));
-}
-
-.grades {
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-  outline: none;
-}
-
-.grades p {
-  margin: 0 0 8px;
-  color: var(--muted);
-  font-size: 12.5px;
-  text-align: center;
-}
-
-.grade-row {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  gap: 8px;
-}
-
-/* Forgot, Hard and Knew it: the label, and when the card comes back. */
-.grade {
-  --tone: var(--success);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  padding: 8px 6px;
-  border: 1px solid color-mix(in srgb, var(--tone) 35%, var(--line));
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--tone) 8%, var(--bg));
-  color: var(--fg);
-  cursor: pointer;
-  transition: background-color 0.12s, border-color 0.12s;
-}
-
-.grade:hover {
-  border-color: var(--tone);
-  background: color-mix(in srgb, var(--tone) 16%, var(--bg));
-}
-
-.grade.forgot {
-  --tone: var(--danger);
-}
-
-.grade.hard {
-  --tone: #b06000;
-}
-
-.grade strong {
-  color: var(--tone);
-  font-size: 13.5px;
-  font-weight: 650;
-}
-
-.grade span {
-  color: var(--muted);
-  font-size: 11.5px;
-}
-
-/* No card to answer: how the round went, and what's next. */
-.review-done {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 28px 20px 24px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--bg);
-  outline: none;
-  text-align: center;
-}
-
-.review-done .empty-icon {
-  background: color-mix(in srgb, var(--learn) 14%, var(--bg));
-  color: var(--learn);
-}
-
-.review-done h3 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 650;
-}
-
-.review-done p {
-  max-width: 44ch;
-  margin: 6px 0 0;
-  color: var(--muted);
-}
-
-.review-done .review-hint {
-  margin-top: 14px;
-  font-size: 12.5px;
-}
-
-.review-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.review-actions:empty {
-  display: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  .grade.hard {
-    --tone: #fdd663;
-  }
-}
-
-/* ---- This page ---- */
-
-.page-hero {
-  margin-bottom: 12px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--bg);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-}
-
-.hero-top {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.site-tile.big {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-}
-
-.site-tile.big .favicon {
-  width: 22px;
-  height: 22px;
-}
-
-.site-tile.big .avatar {
-  font-size: 17px;
-}
-
-.hero-title {
-  min-width: 0;
-}
-
-.hero-title p {
-  display: -webkit-box;
-  margin: 0;
-  overflow: hidden;
-  font-size: 15px;
-  font-weight: 650;
-  line-height: 1.3;
-  word-break: break-word;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-
-.hero-title span {
-  display: block;
-  margin-top: 2px;
-  overflow: hidden;
-  font-size: 12px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-/* Three small number tiles. */
-.hero-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.stat {
-  padding: 8px 10px;
-  border-radius: 12px;
-  background: var(--hover);
-}
-
-.stat strong {
-  display: block;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.stat span {
-  color: var(--muted);
-  font-size: 11.5px;
-}
-
-.stat.learn {
-  background: color-mix(in srgb, var(--learn) 12%, var(--bg));
-}
-
-.stat.learn strong {
-  color: var(--learn);
-}
-
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.hero-actions .pill {
-  height: 30px;
-}
-
-.pill:disabled {
-  opacity: 0.45;
-  cursor: default;
-  pointer-events: none;
-}
-
-.pill.danger:hover {
-  border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
-  background: color-mix(in srgb, var(--danger) 9%, var(--bg));
-  color: var(--danger);
-}
-
-/* "Continue reading": the page's bookmark, as in the toolbar popup. */
-.jump-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  margin: 0 0 12px;
-  padding: 10px 12px 10px 10px;
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--accent) 7%, var(--bg));
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.15s, background-color 0.15s;
-}
-
-.jump-card:hover {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 11%, var(--bg));
-}
-
-.jump-card.orphan {
-  opacity: 0.55;
-}
-
-.jump-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--accent) 16%, var(--bg));
-  color: var(--accent);
-}
-
-.jump-icon svg {
-  width: 18px;
-  height: 18px;
-  fill: currentColor;
-}
-
-.jump-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.jump-title {
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.jump-text {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: 12px;
-  word-break: break-word;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-
-.jump-when {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.jump-when:empty {
-  display: none;
-}
-
-.jump-arrow {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  fill: var(--accent);
-  transition: transform 0.15s;
-}
-
-.jump-card:hover .jump-arrow {
-  transform: translateX(2px);
-}
-
-/* ---- Your own colors ---- */
-
-/* "+" after the color filters and in a highlight's color picker. */
-.chips .add,
-.swatches .add {
-  display: grid;
-  place-items: center;
-  border: 1.5px dashed color-mix(in srgb, var(--muted) 70%, transparent);
-  background: none;
-  box-shadow: none;
-  color: var(--muted);
-  opacity: 1;
-}
-
-.chips .add:hover,
-.swatches .add:hover,
-.chips .add[aria-expanded='true'],
-.swatches .add[aria-expanded='true'] {
-  border-color: var(--accent);
-  color: var(--accent);
-  transform: none;
-}
-
-.chips .add svg,
-.swatches .add svg {
-  width: 14px;
-  height: 14px;
-  fill: currentColor;
-}
-
-.color-panel {
-  position: fixed;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 268px;
-  max-width: calc(100vw - 16px);
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--bg);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.08);
-  animation: panel-in 0.14s ease-out;
-}
-
-@keyframes panel-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-
-/* "Choose what to show": the same panel with a list of checkboxes. */
-.fields-panel {
-  max-height: calc(100vh - 16px);
-  overflow-y: auto;
-}
-
-.fields {
-  display: grid;
-  gap: 2px;
-  margin: 0 -6px;
-}
-
-.field {
-  display: flex;
-  gap: 10px;
-  padding: 6px;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.field:hover {
-  background: var(--hover);
-}
-
-.field input {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin: 2px 0 0;
-  accent-color: var(--accent);
-}
-
-.field small {
-  display: block;
-  color: var(--muted);
-  font-size: 11.5px;
-}
-
-.fields-foot {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.fields-foot .cp-note {
-  flex: 1;
-  margin: 0;
-}
+/* ---- Text box for a note, a question, an answer or topics ---- */
 
-.cp-title {
-  margin: 0;
-  font-weight: 650;
+.note-editor {
+  margin-top: 10px;
 }
 
+.editor-label,
+.answer-label,
 .cp-label {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
 }
 
-.cp-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.note-editor textarea {
+  display: block;
+  width: 100%;
+  min-height: 78px;
+  padding: 10px 12px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  resize: vertical;
 }
 
-.cp-chip {
-  position: relative;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
-}
-
-.cp-remove {
-  position: absolute;
-  top: -5px;
-  right: -5px;
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  border: 2px solid var(--bg);
-  border-radius: 50%;
-  background: var(--fg);
-  color: var(--bg);
-  cursor: pointer;
-}
-
-.cp-remove svg {
-  width: 10px;
-  height: 10px;
-  fill: currentColor;
-}
-
-.cp-remove:hover {
-  background: var(--danger);
-}
-
-.cp-suggestions button {
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
-  cursor: pointer;
-  transition: transform 0.12s;
-}
-
-.cp-suggestions button:hover {
-  transform: scale(1.12);
-}
-
-.cp-suggestions button[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15), 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent);
-}
-
-.cp-form {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-}
-
-.cp-form input[type='color'] {
-  flex: none;
-  width: 32px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-
-.cp-form input[type='color']::-webkit-color-swatch-wrapper {
-  padding: 0;
-}
-
-.cp-form input[type='color']::-webkit-color-swatch {
-  border: 1px solid rgba(0, 0, 0, 0.15);
-  border-radius: 8px;
-}
-
-.cp-form input[type='text'] {
-  flex: 1;
-  min-width: 0;
-  height: 30px;
-  padding: 0 9px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--bg);
-  font: 12.5px ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  text-transform: uppercase;
-}
-
-.cp-form input[type='text']:focus {
+.note-editor textarea:focus {
   border-color: var(--accent);
   outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
-}
-
-.cp-form input[aria-invalid='true'] {
-  border-color: var(--danger);
-}
-
-.cp-error,
-.cp-note {
-  margin: -2px 0 0;
-  font-size: 12px;
-}
-
-.cp-error {
-  color: var(--danger);
-}
-
-.cp-note {
-  color: var(--muted);
-}
-
-/* ---- Toast ---- */
-
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: 16px;
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: calc(100% - 24px);
-  padding: 8px 8px 8px 16px;
-  border-radius: 999px;
-  background: #1c1d20;
-  color: #e8eaed;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-  transform: translateX(-50%);
-  animation: toast-in 0.18s ease-out;
-}
-
-@keyframes toast-in {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 8px);
-  }
-}
-
-.toast button {
-  height: 28px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 999px;
-  background: rgba(138, 180, 248, 0.16);
-  color: #8ab4f8;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.toast button:hover {
-  background: rgba(138, 180, 248, 0.26);
-}
-
-/* ---- Topics ---- */
-
-/* Filter row: "All topics", then each topic with its count, on one line that
-   scrolls sideways. */
-.topic-filter {
-  display: flex;
-  gap: 6px;
-  margin-top: 10px;
-  padding-bottom: 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  /* Fades out at the right edge, a hint that more topics scroll into view. */
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-}
-
-.topic-filter::-webkit-scrollbar {
-  display: none;
-}
-
-.topic {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 9px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--topic) 11%, transparent);
-  color: var(--topic);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 0.12s, border-color 0.12s, color 0.12s;
-}
-
-.topic:hover {
-  background: color-mix(in srgb, var(--topic) 19%, transparent);
-}
-
-.topic.on {
-  background: var(--topic);
-  color: var(--bg);
-}
-
-.topic svg {
-  width: 13px;
-  height: 13px;
-  margin-right: -3px;
-  fill: currentColor;
-}
-
-.topic-count {
-  font-weight: 500;
-  opacity: 0.75;
-}
-
-.topic-filter .topic[data-tag=''] {
-  border-color: var(--line);
-  background: none;
-  color: var(--muted);
-}
-
-.topic-filter .topic[data-tag=''].on {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
-  color: var(--fg);
-}
-
-/* Under a highlight: its topics, then a small button to edit them. */
-.topics,
-.topic-suggest {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  margin-top: 6px;
-}
-
-.topics .topic,
-.topic-suggest .topic {
-  height: 22px;
-  padding: 0 8px;
-  font-size: 11.5px;
-}
-
-.topics .topic.edit {
-  justify-content: center;
-  width: 22px;
-  padding: 0;
-  border-color: var(--line);
-  background: none;
-  color: var(--muted);
-}
-
-.topics .topic.edit svg {
-  margin: 0;
-}
-
-.topics .topic.edit:hover {
-  border-color: var(--topic);
-  color: var(--topic);
-}
-
-.topic-suggest {
-  margin-top: 8px;
-  font-size: 11.5px;
-}
-
-.topic-suggest .muted {
-  margin-right: 2px;
-}
-
-.pill[data-action='tags']:hover {
-  border-color: color-mix(in srgb, var(--topic) 45%, var(--line));
-  background: color-mix(in srgb, var(--topic) 9%, var(--bg));
-  color: var(--topic);
-}
-
-.note-editor.tags .editor-label {
-  color: var(--topic);
 }
 
 .note-editor.tags textarea {
@@ -2461,85 +1380,264 @@ main {
   resize: none;
 }
 
-.note-editor.tags textarea:focus {
-  border-color: var(--topic);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--topic) 22%, transparent);
-}
-
-/* ---- Progress (top of the Timeline) ---- */
-
-/* Chart series, checked for color-blind separation and contrast in both modes. */
-.progress-card {
-  --made: #1a73e8;
-  --learned: #188038;
-  --flame: #e8710a;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin-bottom: 18px;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--bg);
-}
-
-.progress-top {
+.note-row {
   display: flex;
   align-items: center;
+  gap: 8px;
+  margin: 8px 0 6px;
+}
+
+.note-row .hint {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.text-btn {
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--soft);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.text-btn:hover {
+  background: color-mix(in srgb, var(--fg) 14%, var(--bg));
+}
+
+.text-btn.primary {
+  background: var(--btn);
+  color: var(--on-btn);
+}
+
+.text-btn.primary:hover {
+  background: color-mix(in srgb, var(--btn) 86%, var(--on-btn));
+}
+
+.more {
+  display: block;
+  height: 40px;
+  margin: 20px auto 0;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--soft);
+  font-weight: 700;
+}
+
+.more:hover {
+  background: color-mix(in srgb, var(--fg) 14%, var(--bg));
+}
+
+/* ---- This page ---- */
+
+.page-hero {
+  margin-bottom: 10px;
+  padding: 16px;
+}
+
+.hero-top {
+  display: flex;
+  align-items: flex-start;
   gap: 12px;
 }
 
-.streak-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--flame) 15%, transparent);
-  color: var(--flame);
-}
-
-.streak-icon.cold {
-  background: var(--hover);
-  color: var(--muted);
-}
-
-.streak-icon svg {
-  width: 22px;
-  height: 22px;
-  fill: currentColor;
-}
-
-.progress-text {
+.hero-title {
   flex: 1;
   min-width: 0;
 }
 
+.hero-title h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.hero-title p {
+  margin-top: 4px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.hero-actions {
+  display: flex;
+  margin: -5px -8px 0 0;
+}
+
+.hero-actions .icon-btn {
+  width: 34px;
+  height: 34px;
+  color: var(--muted);
+}
+
+.hero-actions .icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.page-hero .strip {
+  margin-top: 14px;
+}
+
+.page-hero .strip > * {
+  height: 14px;
+}
+
+.page-hero .strip > :hover {
+  box-shadow: 0 0 0 2px var(--fg);
+}
+
+.page-hero .strip > .orphan {
+  opacity: 0.35;
+}
+
+/* Continue reading: the page's bookmark. */
+.jump-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 13px 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--band);
+  color: #ffffff;
+  text-align: left;
+}
+
+.jump-card:hover {
+  background: #372f9c;
+}
+
+.jump-card.orphan {
+  opacity: 0.6;
+}
+
+.jump-icon {
+  flex: none;
+  display: grid;
+  color: var(--mark);
+}
+
+.jump-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.jump-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+.jump-title {
+  font: 600 15px/1.4 var(--display);
+}
+
+.jump-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jump-when,
+.jump-text {
+  color: #d5d1ff;
+  font-size: 13px;
+}
+
+.jump-when:empty {
+  display: none;
+}
+
+.jump-arrow {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---- Timeline ---- */
+
+.day {
+  margin-top: 24px;
+}
+
+.day-label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 4px 10px;
+  font-size: 18px;
+}
+
+.day-count {
+  color: var(--muted);
+  font: 400 14px/1 var(--body);
+}
+
+/* The streak, today's goal and the last 7 days. */
+.progress-card {
+  /* The chart's two series: yellow and blue stay apart for color-blind readers. */
+  --made: #ffd92e;
+  --learned: #8fd3ff;
+  --quiet: #d5d1ff;
+  display: grid;
+  gap: 18px;
+  padding: 18px;
+  border-radius: 22px;
+  background: var(--band);
+  color: #ffffff;
+}
+
+.progress-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+}
+
+.streak-icon {
+  color: var(--mark);
+}
+
+.streak-icon.cold {
+  color: #8f88e0;
+}
+
+.streak-icon svg {
+  display: block;
+  width: 38px;
+  height: 38px;
+}
+
+.progress-text {
+  flex: 1 1 130px;
+  min-width: 0;
+}
+
 .progress-text h2 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 650;
+  font-size: 22px;
 }
 
 .progress-text p {
-  margin: 2px 0 0;
-  color: var(--muted);
-  font-size: 12.5px;
+  color: var(--quiet);
 }
 
-/* Today against the daily goal. */
 .goal {
-  flex: none;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .goal-ring {
   position: relative;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
 }
 
 .goal-ring svg:first-child {
@@ -2551,11 +1649,11 @@ main {
 
 .goal-ring circle {
   fill: none;
-  stroke-width: 4;
+  stroke-width: 5;
 }
 
 .goal-ring .track {
-  stroke: color-mix(in srgb, var(--made) 18%, transparent);
+  stroke: #4a42a8;
 }
 
 .goal-ring .fill {
@@ -2563,120 +1661,93 @@ main {
   stroke-linecap: round;
 }
 
-.goal.met .goal-ring .track {
-  stroke: color-mix(in srgb, var(--learned) 20%, transparent);
-}
-
-.goal.met .goal-ring .fill {
-  stroke: var(--learned);
-}
-
 .goal-check {
   position: absolute;
-  inset: 9px;
-  width: 20px;
-  height: 20px;
-  fill: var(--learned);
+  inset: 11px;
+  width: 22px;
+  height: 22px;
+  fill: var(--made);
 }
 
 .goal-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.25;
+  display: grid;
+  line-height: 1.3;
 }
 
 .goal-text strong {
-  font-size: 13px;
-  font-weight: 650;
+  font: 600 15px/1.3 var(--display);
 }
 
 .goal-text span {
-  color: var(--muted);
-  font-size: 11.5px;
+  color: var(--quiet);
+  font-size: 13px;
 }
 
-/* The last 7 days. */
 .week-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 10px;
+  gap: 4px 12px;
+  font-size: 13px;
 }
 
 .week-title {
-  font-size: 12px;
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .week-legend {
   display: flex;
   align-items: center;
-  gap: 5px;
-  color: var(--muted);
-  font-size: 11.5px;
+  gap: 6px;
+  color: var(--quiet);
 }
 
 .week-legend .key {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-}
-
-.week-legend .key.goal {
-  width: 12px;
-  height: 0;
-  border-radius: 0;
-  border-top: 1px solid color-mix(in srgb, var(--fg) 45%, transparent);
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
 }
 
 .week-legend .key ~ .key {
   margin-left: 6px;
 }
 
-.key.made {
+.week-legend .key.goal {
+  width: 14px;
+  height: 0;
+  border-top: 2px dashed var(--quiet);
+  border-radius: 0;
+}
+
+.key.made,
+.week-bar .made {
   background: var(--made);
 }
 
-.key.learned {
+.key.learned,
+.week-bar .learned {
   background: var(--learned);
 }
 
 .week-plot {
-  --area: 84px; /* height of the bars' area, above the day labels */
+  --area: 96px; /* height of the bars' area, above the day labels */
   position: relative;
   display: grid;
-  margin-top: 16px; /* room for the value over the tallest bar */
   grid-template-columns: repeat(7, minmax(0, 1fr));
-}
-
-/* The baseline the bars grow from. */
-.week-plot::before {
-  content: '';
-  position: absolute;
-  top: var(--area);
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--line);
+  margin-top: 26px; /* room for the value over the tallest bar */
 }
 
 .week-col {
   display: grid;
   grid-template-rows: var(--area) auto;
   justify-items: center;
-  border-radius: 8px;
-  outline-offset: 1px;
-  transition: background-color 0.12s;
+  border-radius: 10px;
 }
 
 .week-col:hover,
 .week-col:focus-visible {
-  background: color-mix(in srgb, var(--fg) 5%, transparent);
-}
-
-.week-col:focus-visible {
-  outline: 2px solid var(--accent);
+  background: rgb(255 255 255 / 0.1);
 }
 
 .week-bar {
@@ -2684,61 +1755,46 @@ main {
   align-self: end;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  width: min(22px, 60%);
+  gap: 3px;
+  width: min(44px, 68%);
 }
 
 .week-bar .made,
 .week-bar .learned {
-  display: block;
   flex-basis: 0;
-  min-height: 2px;
-}
-
-.week-bar .made {
-  background: var(--made);
-}
-
-.week-bar .learned {
-  background: var(--learned);
-}
-
-/* Rounded at the top, square on the baseline. */
-.week-bar > :first-child {
-  border-radius: 4px 4px 0 0;
+  min-height: 3px;
+  border-radius: 5px;
 }
 
 .week-value {
   position: absolute;
-  bottom: 100%;
+  bottom: calc(100% + 2px);
   left: 50%;
-  margin-bottom: 3px;
-  color: var(--fg);
-  font-size: 11px;
-  font-weight: 650;
+  font-weight: 700;
+  line-height: 1.3;
   transform: translateX(-50%);
 }
 
 .week-day {
-  margin-top: 5px;
-  color: var(--muted);
-  font-size: 11px;
+  margin: 6px 0 3px;
+  color: var(--quiet);
+  font-size: 13px;
   white-space: nowrap;
 }
 
 .week-col.today .week-day {
-  color: var(--fg);
-  font-weight: 650;
+  color: #ffffff;
+  font-weight: 700;
 }
 
 /* The daily goal, across the bars. */
 .goal-line {
   position: absolute;
   top: calc(var(--area) * (1 - var(--at)));
-  left: 0;
   right: 0;
-  z-index: 1;
-  border-top: 1px solid color-mix(in srgb, var(--fg) 45%, transparent);
+  left: 0;
+  border-top: 2px dashed var(--quiet);
+  opacity: 0.6;
   pointer-events: none;
 }
 
@@ -2746,14 +1802,12 @@ main {
   position: absolute;
   bottom: calc(100% + 4px);
   z-index: 2;
-  display: flex;
-  flex-direction: column;
-  padding: 6px 9px;
-  border-radius: 8px;
-  background: var(--fg);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
-  color: var(--bg);
-  font-size: 11.5px;
+  display: grid;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1e1b4b;
+  font-size: 13px;
   line-height: 1.35;
   white-space: nowrap;
   transform: translateX(-50%);
@@ -2768,120 +1822,1082 @@ main {
   transform: translateX(calc(-100% + 18px));
 }
 
-.week-tip strong {
-  font-weight: 650;
-}
-
-.week-tip span {
-  opacity: 0.75;
-}
-
 .week-summary {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12.5px;
+  color: var(--quiet);
 }
 
 .week-summary strong {
-  color: var(--fg);
-  font-weight: 650;
+  color: #ffffff;
 }
 
 .delta {
   margin-left: 8px;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
 }
 
 .delta.up {
-  color: var(--success);
+  color: var(--made);
 }
 
-@media (prefers-color-scheme: dark) {
-  .progress-card {
-    --made: #669df6;
-    --learned: #34a853;
-    --flame: #fcad70;
-  }
+/* ---- To learn ---- */
+
+.learn-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
 }
 
-/* ---- Full tab ---- */
-
-body.in-tab {
-  --page: var(--surface);
-  background: var(--surface);
+/* How much has been learned, on a field of marker yellow. */
+.learn-field {
+  display: grid;
+  gap: 14px;
+  padding: 16px 18px 18px;
+  border-radius: 22px;
+  background: var(--mark);
+  color: var(--on-mark);
 }
 
-body.in-tab .top,
-body.in-tab main {
-  max-width: 960px;
-  margin: 0 auto;
+.learn-field:not(:has(.learn-progress)) {
+  padding-bottom: 16px;
 }
 
-body.in-tab .top {
-  padding: 20px 20px 12px;
-  border-bottom: 0;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-}
-
-body.in-tab main {
-  padding: 12px 20px 64px;
-}
-
-body.in-tab .filters {
+.learn-head-top {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-body.in-tab .search-row {
-  flex: 1;
+.learn-head-icon svg {
+  display: block;
+  width: 32px;
+  height: 32px;
 }
 
-body.in-tab .filter-row {
+.learn-head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.learn-head h2 {
+  font-size: 20px;
+}
+
+.learn-field .text-btn {
+  background: #1e1b4b;
+  color: #ffffff;
+}
+
+.learn-field .text-btn:hover {
+  background: #35307a;
+}
+
+.learn-progress {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: rgb(30 27 75 / 0.17);
+}
+
+.learn-progress span {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: #1e1b4b;
+}
+
+.learn-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.learn-switch button {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--soft);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.learn-switch button:hover {
+  background: color-mix(in srgb, var(--fg) 14%, var(--bg));
+}
+
+.learn-switch [aria-selected='true'],
+.learn-switch [aria-selected='true']:hover {
+  background: var(--btn);
+  color: var(--on-btn);
+}
+
+.switch-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* Cards due today stand out. */
+.learn-switch .due .switch-count {
+  background: var(--mark);
+  color: var(--on-mark);
+}
+
+.learn-switch .due[aria-selected='true'] .switch-count {
+  background: #ffffff;
+  color: #1e1b4b;
+}
+
+/* A passage to learn: the question first. */
+.learn-card {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: 18px 18px 14px;
+}
+
+.learn-card > * {
+  min-width: 0;
+}
+
+.learn-q {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.learn-card.learned .q-mark {
+  background: var(--done);
+  color: #1e1b4b;
+}
+
+.q-text,
+.q-label {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0 0;
+  border: 0;
+  background: none;
+  font: 600 16px/1.38 var(--display);
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.q-text {
+  cursor: text;
+}
+
+.q-text:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.q-text.blank {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.learn-card .note-editor,
+.learn-card .user-note,
+.learn-card .learned-answer,
+.learn-card .topics,
+.learn-card .show-more {
   margin-top: 0;
 }
 
-/* Dark: cards lighter than the page, as surfaces rise toward the viewer. */
-@media (prefers-color-scheme: dark) {
-  body.in-tab {
-    --page: var(--bg);
-    background: var(--bg);
-  }
-
-  body.in-tab .top {
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
-  }
-
-  body.in-tab .card {
-    --card-bg: var(--surface);
-  }
-
-  body.in-tab .timeline,
-  body.in-tab .progress-card,
-  body.in-tab .learn-card,
-  body.in-tab .review-done,
-  body.in-tab .rail-item,
-  body.in-tab .page-hero {
-    background: var(--surface);
-  }
+.learn-card .show-more {
+  justify-self: start;
+  margin-top: -10px;
 }
 
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.learn-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-#search:focus-visible {
+.learn-src {
+  flex: 1;
+}
+
+.learn-tools .pill {
+  margin-inline: 4px 0;
+}
+
+.answer-label {
+  color: var(--success);
+}
+
+.learned-answer .answer-label {
+  margin-bottom: 1px;
+}
+
+/* ---- Review: a flashcard in the highlight's own color ---- */
+
+.review-card {
+  --hl: var(--soft);
+  --on: var(--fg);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 720px;
+  min-height: 290px;
+  margin: 0 auto;
+  padding: 24px 20px 20px;
+  border-radius: 26px;
+  background: var(--hl);
+  color: var(--on);
+}
+
+.review-question {
+  flex: 1;
+  font-size: clamp(22px, 4vw, 34px);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.review-card.shown .review-question {
+  flex: none;
+  font-size: clamp(19px, 3vw, 26px);
+}
+
+.review-answer {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.review-answer > * {
+  min-width: 0;
+  margin: 0;
+}
+
+.review-answer .text {
+  display: block;
+}
+
+.review-answer .learned-answer {
+  padding: 0;
+  background: none;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: auto;
+}
+
+.review-answer .user-note {
+  background: var(--card);
+  cursor: auto;
+}
+
+.review-card .learn-src {
+  flex: none;
+  color: inherit;
+}
+
+.review-show {
+  height: 54px;
+  border: 0;
+  border-radius: 999px;
+  background: #1e1b4b;
+  color: #ffffff;
+  font: 600 16px/1 var(--display);
+}
+
+.review-show:hover {
+  background: #35307a;
+}
+
+.grades {
   outline: none;
 }
 
+.grades p {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.grade-row {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+
+.grade {
+  display: grid;
+  align-content: center;
+  min-height: 62px;
+  padding: 8px 4px;
+  border: 2px solid #1e1b4b;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #1e1b4b;
+}
+
+.grade:hover {
+  background: #efedff;
+}
+
+.grade.good {
+  background: #1e1b4b;
+  color: #ffffff;
+}
+
+.grade.good:hover {
+  background: #35307a;
+}
+
+.grade strong {
+  font: 600 15px/1.35 var(--display);
+}
+
+.grade span {
+  font-size: 13px;
+}
+
+.review-done {
+  display: grid;
+  justify-items: center;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 36px 22px 32px;
+  border-radius: 26px;
+  background: var(--card);
+  outline: none;
+  text-align: center;
+}
+
+.review-done h3 {
+  font-size: 20px;
+}
+
+.review-done p {
+  max-width: 44ch;
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.review-actions:empty {
+  display: none;
+}
+
+/* ---- Nothing to show ---- */
+
+.empty {
+  display: grid;
+  justify-items: center;
+  max-width: 380px;
+  margin: 48px auto;
+  padding: 0 12px;
+  text-align: center;
+}
+
+.empty h2 {
+  margin-bottom: 6px;
+  font-size: 19px;
+}
+
+.empty p {
+  color: var(--muted);
+}
+
+.empty .text-btn {
+  margin-top: 16px;
+}
+
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: var(--mark);
+  color: var(--on-mark);
+}
+
+.empty-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+.empty-art {
+  width: 200px;
+  margin-bottom: 18px;
+}
+
+.empty-art path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 5;
+}
+
+.empty-art .sheet {
+  fill: var(--soft);
+}
+
+.empty-art .words {
+  stroke: color-mix(in srgb, var(--fg) 30%, var(--soft));
+}
+
+.empty-art .stroke {
+  stroke: var(--mark);
+  stroke-linecap: butt;
+  stroke-width: 15;
+}
+
+.empty-art .marked {
+  stroke: var(--on-mark);
+}
+
+.empty-art .nib,
+.empty-art .pen,
+.empty-art .band {
+  stroke: none;
+}
+
+.empty-art .nib {
+  fill: var(--mark);
+}
+
+.empty-art .pen {
+  fill: #4f46e5;
+}
+
+.empty-art .band {
+  fill: #ffffff;
+}
+
+/* ---- Small panels: your own colors, and what to show ---- */
+
+.color-panel {
+  --around: var(--panel);
+  position: fixed;
+  z-index: 10;
+  display: grid;
+  gap: 12px;
+  width: 284px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  padding: 16px;
+  overflow-y: auto;
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.cp-title {
+  font: 600 16px/1.3 var(--display);
+}
+
+.cp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cp-chip {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgb(30 27 75 / 0.3);
+  border-radius: 50%;
+}
+
+.cp-remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+  background: var(--fg);
+  color: var(--panel);
+}
+
+.cp-remove svg {
+  width: 10px;
+  height: 10px;
+}
+
+.cp-remove:hover {
+  background: var(--danger);
+}
+
+.cp-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cp-form input[type='color'] {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.cp-form input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.cp-form input[type='color']::-webkit-color-swatch {
+  border: 1px solid rgb(30 27 75 / 0.3);
+  border-radius: 10px;
+}
+
+.cp-form input[type='text'] {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 11px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  text-transform: uppercase;
+}
+
+.cp-form input[type='text']:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.cp-form input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.cp-error,
+.cp-note {
+  font-size: 13px;
+}
+
+.cp-error {
+  color: var(--danger);
+}
+
+.cp-note {
+  color: var(--muted);
+}
+
+.fields {
+  display: grid;
+  margin: 0 -8px;
+}
+
+.field {
+  display: flex;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.field:hover {
+  background: var(--hover);
+}
+
+.field input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.field small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.fields-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fields-foot .cp-note {
+  flex: 1;
+}
+
+/* ---- View larger ---- */
+
+.viewer {
+  max-width: 100vw;
+  max-height: 100vh;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  cursor: zoom-out;
+}
+
+.viewer::backdrop {
+  background: rgb(19 18 28 / 0.88);
+}
+
+.viewer img {
+  display: block;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.viewer .icon-btn {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  background: #ffffff;
+  color: #1e1b4b;
+}
+
+/* ---- Messages ---- */
+
+.toast {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  min-height: 46px;
+  padding: 7px 18px;
+  border-radius: 999px;
+  background: #1e1b4b;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+  color: #ffffff;
+  transform: translateX(-50%);
+  animation: rise 0.18s ease-out;
+}
+
+.toast:has(button:not([hidden])) {
+  padding-right: 7px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
+
+.toast button {
+  height: 32px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mark);
+  color: var(--on-mark);
+  font-weight: 700;
+}
+
+/* ---- A tab that isn't wide ---- */
+
+body.in-tab:not(.wide) .page {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.in-tab:not(.wide) .views {
+  justify-content: flex-start;
+  gap: 14px;
+}
+
+/* ---- A wide tab ---- */
+
+body.wide {
+  display: grid;
+  grid-template-columns: 256px minmax(0, 1fr);
+  font-size: 15px;
+}
+
+.side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 24px 16px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  background: var(--soft);
+}
+
+.wide .brand {
+  gap: 12px;
+  margin: 0 0 22px;
+  padding: 0 10px;
+}
+
+.wide .logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+}
+
+.wide .brand-text {
+  position: static;
+  display: grid;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+
+.wide .brand strong {
+  font-size: 19px;
+}
+
+.wide .brand .muted {
+  font-size: 13px;
+}
+
+.wide .views {
+  display: grid;
+  justify-content: stretch;
+  flex: none;
+  gap: 4px;
+  margin: 0;
+}
+
+.wide .views button {
+  gap: 12px;
+  height: 46px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: var(--fg);
+  font: inherit;
+  font-size: 16px;
+}
+
+.wide .views svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+.wide .view-name {
+  flex: 1;
+  padding: 0;
+  text-align: left;
+}
+
+.wide .views button:hover {
+  background: var(--hover);
+}
+
+.wide .views button[aria-selected='true'] {
+  background: var(--mark);
+  color: var(--on-mark);
+  font-weight: 700;
+}
+
+.wide .view-count {
+  min-width: 24px;
+  background: var(--bg);
+  font-size: 13px;
+  line-height: 24px;
+}
+
+.wide .views [aria-selected='true'] .view-count {
+  background: #1e1b4b;
+  color: #ffffff;
+}
+
+.wide .filters {
+  --around: var(--soft);
+  gap: 14px;
+  margin-top: 20px;
+  padding: 22px 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.wide .chips button {
+  width: 26px;
+  height: 26px;
+}
+
+.wide .side select,
+.wide .dates input {
+  background: var(--bg);
+  font-size: 14px;
+}
+
+.wide .more-filters select {
+  flex: 1 0 100%;
+  height: 38px;
+  padding: 0 14px;
+}
+
+.wide .more-filters select.on {
+  background: var(--mark);
+}
+
+/* The topics as a list, with their counts at the end of the line. */
+.wide .topic-filter {
+  display: grid;
+  gap: 2px;
+  max-height: none;
+  margin: 0 -10px;
+  overflow: visible;
+}
+
+.wide .topic-filter .topic {
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: none;
+  font-size: 15px;
+}
+
+.wide .topic-filter .topic:hover {
+  background: var(--hover);
+}
+
+.wide .topic-filter .topic.on {
+  background: var(--mark);
+}
+
+.wide .topic-filter [data-tag=''].on {
+  background: none;
+  font-weight: 700;
+}
+
+.wide .topic-count {
+  margin-left: auto;
+}
+
+.wide .topic svg {
+  margin: 0;
+}
+
+.wide .page {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+}
+
+.wide .top {
+  padding: 24px 36px 14px;
+  border: 0;
+}
+
+.wide .bar {
+  gap: 10px;
+}
+
+.wide #viewTitle {
+  position: static;
+  flex: 1;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.wide .search {
+  flex: 0 1 380px;
+}
+
+.wide #search {
+  height: 44px;
+  padding-left: 44px;
+}
+
+.wide .search svg {
+  left: 15px;
+  width: 20px;
+  height: 20px;
+}
+
+.wide #sort {
+  height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+
+.wide #filterButton {
+  display: none;
+}
+
+.wide .bar .icon-btn {
+  width: 44px;
+  height: 44px;
+}
+
+.wide main {
+  padding: 8px 36px 80px;
+}
+
+.wide .list-bar {
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+
+.wide .link-btn {
+  font-size: 14px;
+}
+
+.wide .card-title a {
+  font-size: 17px;
+}
+
+.wide .text {
+  font-size: 17px;
+}
+
+.wide .q-text {
+  font-size: 18px;
+}
+
+.wide .day {
+  margin-top: 34px;
+}
+
+.wide .day-label {
+  margin: 0 0 14px;
+  font-size: 22px;
+}
+
+/* The streak beside the week, across the page. */
+.wide .progress-card {
+  grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr);
+  gap: 14px 44px;
+  padding: 28px 32px;
+  border-radius: 28px;
+}
+
+.wide .progress-top {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.wide .streak-icon svg {
+  width: 52px;
+  height: 52px;
+}
+
+.wide .progress-text {
+  flex: none;
+}
+
+.wide .progress-text h2 {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.wide .week-plot {
+  --area: 128px;
+}
+
+.wide .week-summary {
+  grid-column: 1 / -1;
+}
+
+.wide .learn-field {
+  padding: 24px 28px 26px;
+  border-radius: 28px;
+}
+
+.wide .learn-field:not(:has(.learn-progress)) {
+  padding-bottom: 24px;
+}
+
+.wide .learn-head h2 {
+  font-size: 26px;
+}
+
+.wide .learn-switch button {
+  flex: none;
+  height: 42px;
+  padding: 0 18px;
+}
+
+.wide .review-card {
+  min-height: 400px;
+  padding: 40px 40px 32px;
+  border-radius: 32px;
+}
+
+.wide .empty {
+  margin-top: 88px;
+}
+
+/* ---- Focus and motion ---- */
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.progress-card :focus-visible,
+.jump-card:focus-visible {
+  outline-color: var(--mark);
+}
+
+.review-card :focus-visible,
+.learn-field :focus-visible {
+  outline-color: currentColor;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  select,
+  .card-actions,
+  .ink,
+  .learn-progress span {
+    transition: background-color 0.12s, color 0.12s, opacity 0.12s, box-shadow 0.12s, transform 0.12s, width 0.3s;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
-    animation: none !important;
+  .toast {
+    animation: none;
   }
 }

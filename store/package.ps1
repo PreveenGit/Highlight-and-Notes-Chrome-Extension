@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 
 $root = Split-Path $PSScriptRoot -Parent
-$include = @('manifest.json', 'background.js', 'shared', 'content', 'popup', 'library', 'guide', 'sync', 'icons')
+$include = @('manifest.json', 'background.js', 'shared', 'content', 'popup', 'library', 'guide', 'sync', 'fonts', 'icons')
 $manifestText = [System.IO.File]::ReadAllText((Join-Path $root 'manifest.json'))
 $manifest = $manifestText | ConvertFrom-Json
 
