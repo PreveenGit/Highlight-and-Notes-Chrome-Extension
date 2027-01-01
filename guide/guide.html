@@ -5,17 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Highlight guide</title>
     <link rel="icon" href="../icons/icon32.png" />
+    <link rel="stylesheet" href="../shared/fonts.css" />
     <link rel="stylesheet" href="../shared/theme.css" />
+    <link rel="stylesheet" href="../shared/brand.css" />
     <link rel="stylesheet" href="../content/highlight.css" />
     <link rel="stylesheet" href="guide.css" />
   </head>
   <body>
-    <!-- What Highlight does and how to use it. Opens on first install, from the popup's
-         "?" button, the library's menu, and "Options" on the toolbar icon's menu. -->
+    <!-- What Highlight does and how to use it. Opens from the popup's "?" button, the
+         library's menu, the last step of the welcome page, and "Options" on the toolbar
+         icon's menu. -->
     <header class="topbar">
       <div class="topbar-inner">
         <a class="brand" href="#overview">
-          <img src="../icons/icon32.png" alt="" width="26" height="26" />
+          <img src="../icons/icon128.png" alt="" width="28" height="28" />
           <span>Highlight</span>
         </a>
         <nav class="nav" aria-label="Sections">
@@ -33,8 +36,7 @@
     <main>
       <!-- Hero -->
       <section id="overview" class="hero">
-        <div class="hero-text reveal">
-          <p id="welcome" class="eyebrow" hidden>Welcome! Highlight is installed.</p>
+        <div class="hero-text">
           <h1>Read the web the way you read a <mark class="brush">good book</mark>.</h1>
           <p class="lede">
             Highlight what matters, write notes in the margin, keep your place, and come back to what you didn't
@@ -43,9 +45,10 @@
           <div class="hero-actions">
             <a class="btn primary" href="#try">Try it right here</a>
             <button id="openLibraryHero" type="button" class="btn">Open your library</button>
+            <a class="replay" href="../welcome/welcome.html">Replay the welcome</a>
           </div>
         </div>
-        <div class="hero-art reveal" aria-hidden="true">
+        <div class="hero-art" aria-hidden="true">
           <div class="art-page">
             <span class="art-line"></span>
             <span class="art-line"><span class="art-mark yellow">a sentence that changed your mind</span></span>
@@ -67,7 +70,7 @@
       </section>
 
       <!-- Your reading (live counts), or how to start -->
-      <section id="you" class="you reveal" aria-live="polite">
+      <section id="you" class="you" aria-live="polite">
         <div id="stats" class="stats" hidden>
           <div class="stat"><strong id="statHighlights">0</strong><span>Highlights</span></div>
           <div class="stat"><strong id="statPages">0</strong><span>Pages</span></div>
@@ -94,14 +97,13 @@
 
       <!-- Try it -->
       <section id="try" class="section">
-        <div class="section-head reveal">
-          <p class="kicker">Try it</p>
+        <div class="section-head">
           <h2>Give it a go, right on this page</h2>
           <p>This is a practice area: nothing you do here is saved or added to your library.</p>
         </div>
-        <div class="try reveal">
+        <div class="try">
           <div class="try-tips">
-            <div class="tip"><span class="tip-n">1</span><span><strong>Select</strong> a sentence below, then pick a color.</span></div>
+            <div class="tip"><span class="tip-n">1</span><span><strong>Select</strong> a sentence in the article, then pick a color.</span></div>
             <div class="tip"><span class="tip-n">2</span><span><strong>Click</strong> your highlight to add a note or change its color.</span></div>
             <div class="tip"><span class="tip-n">3</span><span>Try the <strong>bookmark</strong> and <strong>learn more</strong> buttons too.</span></div>
             <button id="resetDemo" type="button" class="btn small">Clear the practice area</button>
@@ -127,19 +129,18 @@
 
       <!-- Features -->
       <section id="features" class="section">
-        <div class="section-head reveal">
-          <p class="kicker">Features</p>
+        <div class="section-head">
           <h2>Everything you need to read with intent</h2>
         </div>
         <div class="bento">
-          <article class="card wide reveal">
+          <article class="card wide">
             <div class="card-art colors" aria-hidden="true">
               <span style="background: #fff176"></span><span style="background: #b9f6ca"></span><span style="background: #b3e5fc"></span><span style="background: #f8bbd0"></span><span style="background: #ffcc80"></span><span class="custom" style="background: #c4b5fd"></span><span class="add">+</span>
             </div>
             <h3>Highlight in any color</h3>
             <p>Select text and pick one of five colors, or add up to five of your own by color code. Lists, links, bold text and code keep their look in your library. Right-click a picture to save it, or drag over any part of a page to keep a screenshot.</p>
           </article>
-          <article class="card wide reveal">
+          <article class="card wide">
             <div class="card-art reader" aria-hidden="true">
               <span class="reader-page"><b></b><i></i><i></i><i class="short"></i></span>
               <span class="reader-page sepia"><b></b><i></i><i></i><i class="short"></i></span>
@@ -148,7 +149,7 @@
             <h3>Reader mode</h3>
             <p>Only the article, without ads, menus and pop-ups, in the size, font and colors you like. Highlights, notes and bookmarks work there too. Click the Highlight icon, then “Reader mode”.</p>
           </article>
-          <article class="card reveal">
+          <article class="card">
             <div class="card-art note" aria-hidden="true">
               <span class="note-line"><mark>The habit of the margin</mark></span>
               <span class="note-box">Compare with old books</span>
@@ -156,7 +157,7 @@
             <h3>Notes</h3>
             <p>Write your thoughts next to the text, with a click or a keyboard shortcut. Hover a highlight to read its note again.</p>
           </article>
-          <article class="card reveal">
+          <article class="card">
             <div class="card-art bookmark" aria-hidden="true">
               <span class="chip">Resume</span>
               <span class="jump">Continue reading →</span>
@@ -164,7 +165,7 @@
             <h3>Bookmark your place</h3>
             <p>One bookmark per page. Click Continue reading in the toolbar icon to jump back to it.</p>
           </article>
-          <article class="card reveal">
+          <article class="card wide">
             <div class="card-art learn" aria-hidden="true">
               <span class="q"><b>?</b> How does this work?</span>
               <span class="bar"><span></span></span>
@@ -172,7 +173,7 @@
             <h3>Learn more later</h3>
             <p>Mark what you don't understand yet with a question. Click Got it once you do, and it comes back as a flashcard so it sticks.</p>
           </article>
-          <article class="card reveal">
+          <article class="card">
             <div class="card-art library" aria-hidden="true">
               <span class="search">Search notes, titles, sites</span>
               <span class="rows"><i></i><i></i><i></i></span>
@@ -180,14 +181,14 @@
             <h3>One library</h3>
             <p>Every highlight in the side panel or a tab. Search, filter by color, website or date, and browse by page or by day.</p>
           </article>
-          <article class="card reveal">
+          <article class="card">
             <div class="card-art topics" aria-hidden="true">
               <span class="topic">#biology</span><span class="topic on">#memory</span><span class="topic">#writing</span><span class="topic">#design</span>
             </div>
             <h3>Topics</h3>
             <p>Tag highlights by subject, on the page or in the library. Then see, search (#memory) or export one topic from every page.</p>
           </article>
-          <article class="card wide reveal">
+          <article class="card wide">
             <div class="card-art progress" aria-hidden="true">
               <span class="flame">4-day streak</span>
               <span class="week"><i style="height: 40%"></i><i style="height: 0"></i><i style="height: 70%"></i><i style="height: 55%"></i><i class="learned" style="height: 30%"></i><i style="height: 85%"></i><i class="today" style="height: 100%"></i></span>
@@ -196,7 +197,7 @@
             <h3>Progress and streaks</h3>
             <p>Set a daily goal, keep a streak going and see your last 7 days: highlights made and passages learned. Worked out on your computer from dates Highlight already keeps.</p>
           </article>
-          <article class="card wide reveal">
+          <article class="card wide">
             <div class="card-art backup" aria-hidden="true">
               <span class="file">highlights.pdf</span>
               <span class="file">backup.json</span>
@@ -206,7 +207,7 @@
             <h3>Export, back up and move</h3>
             <p>Export what you see as a PDF, a web page, or Markdown for Obsidian and Notion. Save everything to one backup file and import it anywhere; nothing is duplicated.</p>
           </article>
-          <article class="card wide reveal">
+          <article class="card">
             <div class="card-art secure" aria-hidden="true">
               <span class="lock"></span>
             </div>
@@ -218,11 +219,10 @@
 
       <!-- Shortcuts -->
       <section id="shortcuts" class="section">
-        <div class="section-head reveal">
-          <p class="kicker">Shortcuts</p>
+        <div class="section-head">
           <h2>Faster with the keyboard</h2>
         </div>
-        <div class="shortcuts reveal">
+        <div class="shortcuts">
           <ul id="shortcutList" class="shortcut-list"></ul>
           <button id="changeShortcuts" type="button" class="btn small">Change shortcuts</button>
         </div>
@@ -230,10 +230,9 @@
 
       <!-- Privacy -->
       <section id="privacy" class="section">
-        <div class="privacy reveal">
+        <div class="privacy">
           <div class="privacy-icon" aria-hidden="true"></div>
           <div>
-            <p class="kicker">Privacy</p>
             <h2>Your reading stays yours</h2>
             <p>
               Your highlights, notes, questions and pictures are kept in Chrome's storage on your computer. You don't need
@@ -251,20 +250,18 @@
 
       <!-- What's new -->
       <section id="whats-new" class="section">
-        <div class="section-head reveal">
-          <p class="kicker">What's new</p>
+        <div class="section-head">
           <h2>Recent updates</h2>
         </div>
-        <ol id="changes" class="changes reveal"></ol>
+        <ol id="changes" class="changes"></ol>
       </section>
 
       <!-- Questions -->
       <section id="faq" class="section">
-        <div class="section-head reveal">
-          <p class="kicker">Questions</p>
+        <div class="section-head">
           <h2>Good to know</h2>
         </div>
-        <div class="faq reveal">
+        <div class="faq">
           <details>
             <summary>Why doesn't the toolbar appear on some pages?</summary>
             <p>Chrome doesn't let extensions run on chrome:// pages, the Chrome Web Store or the built-in PDF viewer. If you just installed Highlight, reload pages that were already open. Highlight also can't draw inside plain text boxes, like search boxes and simple forms.</p>
@@ -341,6 +338,10 @@
             <summary>Can I hide only the toolbar that appears when I select text?</summary>
             <p>Yes. Click the toolbar icon, open Settings (the gear) and switch off "Show toolbar when selecting text". To hide it only in text you're writing, like an email draft, switch off "Show it while writing too" instead. You can still highlight with the keyboard shortcut, and click a highlight to edit it.</p>
           </details>
+          <details>
+            <summary>How do I suggest a feature or report a problem?</summary>
+            <p>Click the toolbar icon, open Settings (the gear) and choose “Suggest a feature”, or find it in the library's ⋮ menu. It opens a page on the Highlight website where you can write to the developer. You don't need an account, and your email address is only for a reply. What you write and your extension version are sent, and nothing from your library.</p>
+          </details>
         </div>
       </section>
     </main>
@@ -351,13 +352,14 @@
       <span class="dot-sep">·</span>
       <a class="link" href="https://preveengit.github.io/Highlight-and-Notes-Chrome-Extension/privacy-policy.html" target="_blank" rel="noopener">Privacy policy</a>
       <span class="dot-sep">·</span>
-      <a class="link" href="https://github.com/PreveenGit/Highlight-and-Notes-Chrome-Extension/issues" target="_blank" rel="noopener">Report a problem</a>
+      <a id="suggest" class="link" target="_blank" rel="noopener">Suggest a feature or report a problem</a>
     </footer>
 
     <script src="../shared/common.js"></script>
     <script src="../shared/rich.js"></script>
     <script src="../shared/pictures.js"></script>
     <script src="../library/data.js"></script>
+    <script src="../sync/state.js"></script>
     <script src="guide.js"></script>
     <!-- The real highlighter, for the practice area (guide.js turns on demo mode first). -->
     <script src="../content/guard.js"></script>

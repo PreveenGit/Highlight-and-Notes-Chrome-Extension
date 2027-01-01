@@ -345,8 +345,7 @@
 
   // A "New" dot on the "?" until the guide has been opened since the last
   // feature update (the guide records the major.minor version it was seen at).
-  const featureVersion = chrome.runtime.getManifest().version.split('.').slice(0, 2).join('.');
-  $('guideDot').hidden = settings.guideSeen === featureVersion;
+  $('guideDot').hidden = settings.guideSeen === HL.featureVersion();
   if (!$('guideDot').hidden) $('openGuide').title = "How Highlight works · What's new";
 
   function openGuide() {
@@ -355,6 +354,10 @@
   }
   $('openGuide').addEventListener('click', openGuide);
   $('guideLink').addEventListener('click', openGuide);
+  $('suggestLink').addEventListener('click', () => {
+    chrome.tabs.create({ url: HL.suggestUrl() });
+    window.close();
+  });
 
   // ---- Settings screen -----------------------------------------------------
 

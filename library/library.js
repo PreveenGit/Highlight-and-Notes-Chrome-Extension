@@ -2662,6 +2662,7 @@
       else if (b.dataset.command === 'import') $('importFile').click();
       else if (b.dataset.command === 'fields') openFieldsPanel($('menuButton'));
       else if (b.dataset.command === 'guide') chrome.tabs.create({ url: chrome.runtime.getURL('guide/guide.html') });
+      else if (b.dataset.command === 'suggest') chrome.tabs.create({ url: HL.suggestUrl() });
     });
     $('importFile').addEventListener('change', (e) => {
       const file = e.target.files[0];

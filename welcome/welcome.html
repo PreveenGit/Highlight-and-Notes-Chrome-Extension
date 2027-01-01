@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Welcome to Highlight</title>
+    <link rel="icon" href="../icons/icon32.png" />
+    <link rel="stylesheet" href="../shared/fonts.css" />
+    <link rel="stylesheet" href="../shared/brand.css" />
+    <link rel="stylesheet" href="../content/highlight.css" />
+    <link rel="stylesheet" href="welcome.css" />
+  </head>
+  <body>
+    <!-- Opens on the first install (background.js), and from the guide. Four lines on the
+         left, one thing to do for each on the right. welcome.js marks a line when it's done. -->
+    <header class="story">
+      <p class="brand"><img src="../icons/icon128.png" alt="" width="32" height="32" /> Highlight</p>
+      <div>
+        <h1>Highlight is installed. This is the whole setup, and it takes about a minute.</h1>
+        <ol id="passage" class="passage">
+          <li><button type="button"><span>Highlight what matters.</span></button></li>
+          <li><button type="button"><span>Keep it one click away.</span></button></li>
+          <li><button type="button"><span>Choose where it lives.</span></button></li>
+          <li><button type="button"><span>Then go read.</span></button></li>
+        </ol>
+      </div>
+      <p class="promise">No account needed. No ads, no tracking.</p>
+    </header>
+
+    <main class="stage">
+      <button id="skip" class="skip" type="button">Skip setup</button>
+
+      <!-- Practice. Nothing here is saved (HL.demo in welcome.js). -->
+      <section class="step">
+        <div class="say" aria-live="polite">
+          <h2 id="tryTitle" tabindex="-1">Drag over a sentence you like</h2>
+          <p id="tryText">A small toolbar appears next to it. Pick a color, and it's yours.</p>
+        </div>
+        <article id="practice" class="sheet">
+          <h3>The habit of the margin</h3>
+          <p>
+            For centuries, readers kept a pencil nearby. They underlined the lines that surprised them and wrote small
+            notes for their future selves in the margins.
+          </p>
+          <p>
+            <span id="sentence">Marking a sentence is a tiny decision: this matters.</span> That decision is what makes an
+            idea easier to find, and easier to remember, a week later.
+          </p>
+        </article>
+        <div class="go">
+          <button id="tried" class="btn" type="button" hidden>Continue</button>
+          <button id="showMe" class="btn plain" type="button">Show me how</button>
+        </div>
+      </section>
+
+      <!-- The toolbar button. The picture follows whether Chrome really has it pinned. -->
+      <section class="step" hidden>
+        <div class="say">
+          <h2 tabindex="-1">Pin it to your toolbar</h2>
+          <p>
+            Click the puzzle piece at the top right of Chrome, then the pin next to Highlight &amp; Library. Reader mode,
+            screenshots and your settings are behind that button.
+          </p>
+        </div>
+        <div id="chromePicture" class="chrome" aria-hidden="true">
+          <div class="tools">
+            <span class="address">en.wikipedia.org/wiki/Marginalia</span>
+            <span class="slot landed"><img src="../icons/icon128.png" alt="" /></span>
+            <span class="slot puzzle"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 0 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 0 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z" /></svg></span>
+            <span class="slot person"></span>
+          </div>
+          <div class="drop">
+            <b>Extensions</b>
+            <div class="row">
+              <img src="../icons/icon128.png" alt="" />
+              <span>Highlight &amp; Library</span>
+              <span class="pin"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M16 9V4h1a1 1 0 0 0 0-2H7a1 1 0 0 0 0 2h1v5a3 3 0 0 1-3 3v2h5.97v7l1 1 1-1v-7H19v-2a3 3 0 0 1-3-3z" /></svg></span>
+            </div>
+            <div class="row"><i class="dot"></i><i class="ghost"></i></div>
+          </div>
+        </div>
+        <p id="pinState" class="state" role="status"></p>
+        <div class="go"><button id="pinned" class="btn" type="button"></button></div>
+      </section>
+
+      <!-- This computer, or website sync. -->
+      <section class="step" hidden>
+        <div class="say">
+          <h2 id="homeTitle" tabindex="-1">Where should your highlights live?</h2>
+          <p>Both are free. You can change your mind any time in Settings.</p>
+        </div>
+        <div class="homes" role="radiogroup" aria-labelledby="homeTitle">
+          <label class="home">
+            <input id="here" type="radio" name="home" checked />
+            <svg viewBox="0 0 190 110" aria-hidden="true">
+              <rect class="screen" x="32" y="12" width="126" height="78" rx="8" />
+              <path class="base" d="M14 94h162l-8 10H22z" />
+              <rect fill="#fff176" x="48" y="30" width="70" height="10" rx="2" />
+              <rect fill="#b9f6ca" x="48" y="47" width="94" height="10" rx="2" />
+              <rect fill="#f8bbd0" x="48" y="64" width="52" height="10" rx="2" />
+            </svg>
+            <strong>On this computer</strong>
+            <small>They stay inside Chrome. No account, and nothing is uploaded.</small>
+          </label>
+          <label class="home">
+            <input id="everywhere" type="radio" name="home" />
+            <svg viewBox="0 0 190 110" aria-hidden="true">
+              <rect class="screen" x="14" y="12" width="118" height="78" rx="8" />
+              <path class="base" d="M0 94h146l-8 10H8z" />
+              <rect fill="#fff176" x="28" y="30" width="62" height="10" rx="2" />
+              <rect fill="#b9f6ca" x="28" y="47" width="74" height="10" rx="2" />
+              <rect fill="#f8bbd0" x="28" y="64" width="46" height="10" rx="2" />
+              <rect class="screen" x="120" y="28" width="52" height="78" rx="9" />
+              <rect fill="#fff176" x="130" y="44" width="28" height="8" rx="2" />
+              <rect fill="#b9f6ca" x="130" y="58" width="32" height="8" rx="2" />
+              <rect fill="#f8bbd0" x="130" y="72" width="20" height="8" rx="2" />
+            </svg>
+            <strong>On all your devices</strong>
+            <small>Read, edit and review them on your phone or another computer. Needs a free account.</small>
+          </label>
+        </div>
+        <p id="homeText" class="fine" role="status"></p>
+        <div class="go">
+          <button id="chosen" class="btn" type="button"></button>
+          <button id="again" class="link" type="button" hidden></button>
+        </div>
+      </section>
+
+      <section class="step" hidden>
+        <div class="say">
+          <h2 tabindex="-1">You're ready</h2>
+          <p>Open something you've been meaning to read and select a line. These save you a click:</p>
+        </div>
+        <ul id="keys" class="keys"></ul>
+        <p class="note">Tabs that were already open need a reload before you can highlight in them.</p>
+        <div class="go">
+          <button id="library" class="btn" type="button">Open your library</button>
+          <a class="btn plain" href="../guide/guide.html">See everything it can do</a>
+        </div>
+      </section>
+    </main>
+
+    <script src="../shared/common.js"></script>
+    <script src="../shared/rich.js"></script>
+    <script src="../shared/pictures.js"></script>
+    <script src="../sync/state.js"></script>
+    <script src="welcome.js"></script>
+    <!-- The real highlighter, for the practice article (welcome.js turns on demo mode first). -->
+    <script src="../content/guard.js"></script>
+    <script src="../content/anchor.js"></script>
+    <script src="../content/capture.js"></script>
+    <script src="../content/painter.js"></script>
+    <script src="../content/images.js"></script>
+    <script src="../content/area.js"></script>
+    <script src="../content/marker.js"></script>
+    <script src="../content/store.js"></script>
+    <script src="../content/toolbar.js"></script>
+    <script src="../content/main.js"></script>
+  </body>
+</html>

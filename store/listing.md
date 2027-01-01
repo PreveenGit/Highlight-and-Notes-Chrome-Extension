@@ -108,7 +108,10 @@ Your highlights stay on your computer unless you turn on sync.
 • No tracking, no ads, and your data is never sold.
 
 NEW HERE?
-A built-in guide (the "?" in the toolbar popup) walks you through every feature, lists your shortcuts, and has a practice area where you can try everything without saving anything.
+A one-minute welcome gets you started: make your first highlight, pin the button and choose where your highlights live. A built-in guide (the "?" in the toolbar popup) covers every feature, lists your shortcuts, and has a practice area where you can try everything without saving anything.
+
+GOT AN IDEA?
+"Suggest a feature" in the popup's settings takes you to a page where you can write to the developer. No account needed.
 
 Works on most web pages. Chrome doesn't allow extensions on chrome:// pages, the Chrome Web Store or the built-in PDF viewer. Plain text boxes and Google Docs aren't supported.
 ```

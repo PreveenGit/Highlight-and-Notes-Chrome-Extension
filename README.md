@@ -27,7 +27,7 @@ Read the web the way you read a good book. Highlight text and save images and sc
 
 Install it from the **[Chrome Web Store](https://chromewebstore.google.com/detail/hmkkngoakbmjbglnjohkjlaibagmkadl)**. It's free and works in Chrome on a computer.
 
-A guide opens when you first install it, with a practice area where nothing you try is saved. Open it again any time from the **?** in the toolbar popup, or **How Highlight works** in the library's **⋮** menu.
+A short welcome opens when you first install it: make a practice highlight, pin the button, choose between keeping highlights on this computer and syncing them, and see the shortcuts. The full guide, with every feature and answers to common questions, is behind the **?** in the toolbar popup and **How Highlight works** in the library's **⋮** menu. You can replay the welcome from there.
 
 Reload any tabs that were already open: the extension only starts in pages loaded after it is installed. To use it on local `file://` pages, open the extension's **Details** in `chrome://extensions` and turn on **Allow access to file URLs**.
 
@@ -72,8 +72,9 @@ Text you can edit (email drafts, documents, ChatGPT's writing blocks and prompts
 | `shared/common.js` | Color palette, storage keys, message types, settings, page keys, shared storage writes (used everywhere) |
 | `shared/rich.js`, `shared/rich.css` | Formatted text: checks it, shows it, and turns it into HTML, Markdown or plain text for copying and exports |
 | `shared/pictures.js` | The copies of saved images, in the extension's own IndexedDB |
-| `shared/theme.css` | Color tokens for the popup, guide and other pages (light and dark); the library has its own in `library/library.css` |
-| `shared/fonts.css`, `fonts/` | The library's typefaces, Lexend and Atkinson Hyperlegible, bundled so nothing loads from the internet; licenses in `fonts/LICENSES.txt` |
+| `shared/theme.css` | Color tokens for the popup, the sync page and Export PDF (light and dark) |
+| `shared/brand.css` | Color tokens and typefaces of the library, the welcome page and the guide (light and dark) |
+| `shared/fonts.css`, `fonts/` | The typefaces of those three, Lexend and Atkinson Hyperlegible, bundled so nothing loads from the internet; licenses in `fonts/LICENSES.txt` |
 | `content/guard.js` | Runs first on every page and keeps typing in the note box away from the page's own key handlers |
 | `content/anchor.js` | Converts a selection into a saveable anchor and finds it again |
 | `content/capture.js` | Reads the formatting of a selection |
@@ -87,9 +88,10 @@ Text you can edit (email drafts, documents, ChatGPT's writing blocks and prompts
 | `content/article.js` | Finds the article on a page, for reader mode |
 | `content/reader.js`, `content/reader.css` | Reader mode |
 | `content/highlight.css` | Highlight styles |
-| `background.js` | Keyboard commands (highlight the selection, with or without a note, save a screenshot, and open the side panel); the right-click menu, screenshots and storage for saved images; opens the guide on first install |
+| `background.js` | Keyboard commands (highlight the selection, with or without a note, save a screenshot, and open the side panel); the right-click menu, screenshots and storage for saved images; opens the welcome page on first install, and has Chrome open the website's goodbye page when the extension is removed |
 | `popup/` | The toolbar popup |
 | `library/` | The library page (side panel and tab); `data.js` holds its search, filter, sort, export and import logic; `print.html` is the page behind Export PDF. `arrange()` in `library.js` moves the views and filters beside the highlights in a tab at least 900 px wide |
+| `welcome/` | The welcome page: four steps, with a practice article that runs the real highlighter without saving anything |
 | `guide/` | The built-in guide, with a practice area that runs the real highlighter without saving anything |
 
 **Saving.** Each page is stored under the key `hl:<url>` (the `#hash` and `utm_*` parameters are dropped, so they count as the same page). Every highlight keeps its color, the date it was made and two anchors: its character offsets in the page text, and a quote — the exact text plus 32 characters of context on each side. A note, topics, the bookmark, the Learn more state and the review schedule are optional fields on the same highlight, so they move and back up with it. Settings, including custom colors, the daily goal and the details hidden in the library, are under `settings`.
@@ -142,8 +144,9 @@ python -m http.server 8000
 - `http://localhost:8000/test/harness.html` — automated checks of anchoring, marking and the library's data functions. The page title shows `PASS n/n` or `FAIL k/n`.
 - `http://localhost:8000/test/test-page.html` — a manual test page (formatting, lists, tables, inputs, editable text, late-loading text, SPA navigation). Use it with the installed extension.
 - `http://localhost:8000/test/test-page.html?stub` — the same page running the content scripts directly with a fake `chrome.*` API (`test/chrome-stub.js`, storage in `localStorage`; `test/load-extension.js` loads the scripts listed in `manifest.json`), so it works without installing the extension. Don't use `?stub` while the extension is installed, or both copies will run.
-- `http://localhost:8000/test/preview.html?ui=popup|panel|tab|guide|print` — the popup, the library or another extension page next to the stubbed test page. Add `&seed` to fill storage with a few sample pages. The comment at the top of `preview.html` lists the other options (another page, panel on the right, starting view and search).
+- `http://localhost:8000/test/preview.html?ui=popup|panel|tab|welcome|guide|print` — the popup, the library or another extension page next to the stubbed test page. Add `&seed` to fill storage with a few sample pages. The comment at the top of `preview.html` lists the other options (another page, panel on the right, starting view and search).
 - `node test/reader-e2e.mjs` — reader mode in a real headless Chrome, on pages made for its difficult cases. Needs only Chrome and Node 22+.
+- `node test/welcome-e2e.mjs` — the welcome page in a real headless Chrome, from the first install to the last step. Needs only Chrome and Node 22+, and never opens the website.
 - `node test/sync-e2e.mjs` — website sync from end to end: a temporary copy of the extension in a real headless Chrome, with the Highlight website and `quanta-service` from the `dailyLife` repo. The comment at the top lists what it needs. It uses its own database and Chrome profile, and removes both.
 
 ## Publishing
@@ -174,4 +177,4 @@ Highlights inside iframes or shadow DOM, and automatic keyword highlighting.
 
 ## Feedback
 
-Found a bug or have an idea? [Open an issue](https://github.com/PreveenGit/Highlight-and-Notes-Chrome-Extension/issues).
+Found a bug or have an idea? Use **Suggest a feature** in the popup's settings, the library's **⋮** menu or the guide. It opens [a page on the website](https://highlight.preveenchandran.in/suggest) that needs no account; `quanta-service` saves what's sent and emails it. When the extension is removed, Chrome opens [a page that asks why](https://highlight.preveenchandran.in/goodbye), sent the same way. Or [open an issue](https://github.com/PreveenGit/Highlight-and-Notes-Chrome-Extension/issues).

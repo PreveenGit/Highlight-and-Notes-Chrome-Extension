@@ -11,10 +11,10 @@
   <body>
     <!-- Development only. Renders the popup or the library next to a page running the
          content scripts through test/chrome-stub.js. Parameters:
-           ui=popup|panel|tab|guide|print   what to show: the toolbar popup (default), the
+           ui=popup|panel|tab|welcome|guide|print   what to show: the toolbar popup (default), the
                                 library in the side panel, the library as a full tab, the
-                                guide, or the page behind Export PDF (use page=none with the
-                                last three; print also needs the #id that Export PDF logs)
+                                welcome page, the guide, or the page behind Export PDF (use
+                                page=none with the last four; print also needs the #id that Export PDF logs)
            page=<path>|none     page beside it (default test-page.html?stub; the page
                                 needs ?stub); "none" shows the UI alone at full width
            side=right           put the UI on the right, where Chrome's side panel is
@@ -97,7 +97,7 @@
           window.__hlTabSend = (msg) => frame.contentWindow.__hlSend(msg);
         }
 
-        const UI_PAGES = { popup: '../popup/popup.html', guide: '../guide/guide.html', print: '../library/print.html' };
+        const UI_PAGES = { popup: '../popup/popup.html', welcome: '../welcome/welcome.html', guide: '../guide/guide.html', print: '../library/print.html' };
         const pageUrl = new URL(UI_PAGES[ui] || '../library/library.html', location.href);
         // Cache-buster so edited files are always picked up.
         const fresh = (href) => {

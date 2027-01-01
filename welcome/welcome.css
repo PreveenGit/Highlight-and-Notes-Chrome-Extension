@@ -1,0 +1,594 @@
+/* The welcome page. Colors and typefaces are in shared/brand.css. */
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+/* Elements with a display rule below must still hide with the hidden attribute. */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  display: grid;
+  grid-template-columns: 46fr 54fr;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 17px/1.55 var(--body);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+svg {
+  flex: none;
+  fill: currentColor;
+}
+
+:focus-visible {
+  border-radius: 6px;
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ---- The field on the left: the setup as a short passage, marked as you go ---- */
+
+.story {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 36px clamp(24px, 4.2vw, 72px);
+  background: var(--band);
+  color: #ffffff;
+}
+
+.story :focus-visible {
+  outline-color: var(--mark);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 600 18px/1 var(--display);
+}
+
+h1 {
+  max-width: 34ch;
+  margin-bottom: 22px;
+  color: #dedaff;
+  font: inherit;
+  font-size: 18px;
+}
+
+.passage {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 600 clamp(26px, 2.95vw, 58px) / 1.62 var(--display);
+  letter-spacing: -0.015em;
+}
+
+.passage button {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #b9b3ee;
+  letter-spacing: inherit;
+  text-align: left;
+  transition: color 0.25s;
+}
+
+.passage button:hover,
+.passage [aria-current] {
+  color: #ffffff;
+}
+
+/* The marker stroke (--hl, set by welcome.js) sweeps over a line when it's done. */
+.passage span {
+  margin-left: -0.16em;
+  padding: 0.04em 0.16em 0.08em;
+  border-radius: 0.1em;
+  background: linear-gradient(var(--hl, transparent), var(--hl, transparent)) no-repeat 0 50% / 0% 100%;
+  transition: background-size 0.6s cubic-bezier(0.3, 0.1, 0.2, 1), color 0.3s 0.12s;
+}
+
+.passage .done span {
+  background-size: 100% 100%;
+  color: var(--on);
+}
+
+.promise {
+  color: #dedaff;
+  font-size: 15px;
+}
+
+/* ---- The stage on the right: one thing to do ---- */
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  padding: 28px clamp(24px, 4.6vw, 84px) 64px;
+}
+
+.skip {
+  align-self: flex-end;
+  min-height: 40px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.skip:hover {
+  color: var(--fg);
+}
+
+/* Keeps its room on the last step, so nothing moves up. */
+.skip.gone {
+  visibility: hidden;
+}
+
+.step {
+  display: grid;
+  gap: 26px;
+  width: 100%;
+  max-width: clamp(560px, 39vw, 760px);
+  margin: auto;
+  animation: arrive 0.35s ease-out;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+h2 {
+  margin-bottom: 8px;
+  font: 600 clamp(24px, 2.3vw, 32px) / 1.2 var(--display);
+  letter-spacing: -0.01em;
+}
+
+/* Focused from the script when its step opens, for screen readers. */
+h2:focus {
+  outline: 0;
+}
+
+.say p {
+  max-width: 52ch;
+  color: var(--muted);
+}
+
+.go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 2px solid var(--btn);
+  border-radius: 12px;
+  background: var(--btn);
+  color: var(--on-btn);
+  font: 600 16px/1 var(--display);
+  text-decoration: none;
+}
+
+.btn:hover {
+  filter: brightness(1.12);
+}
+
+.btn.plain {
+  border-color: var(--line);
+  background: none;
+  color: var(--fg);
+}
+
+.btn.plain:hover {
+  border-color: var(--edge);
+  filter: none;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fine {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* ---- 1. The practice article ---- */
+
+.sheet {
+  padding: clamp(24px, 2.8vw, 52px);
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  font-size: clamp(18px, 1.36vw, 23px);
+  line-height: 1.75;
+}
+
+.sheet h3 {
+  margin-bottom: 10px;
+  font: 600 1.12em/1.3 var(--display);
+}
+
+.sheet p + p {
+  margin-top: 14px;
+}
+
+.sheet ::selection {
+  background: #c9c4ff;
+  color: #1e1b4b;
+}
+
+/* ---- 2. The corner of Chrome ---- */
+
+.chrome {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--soft);
+}
+
+.address {
+  flex: 1;
+  overflow: hidden;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 99px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 36px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slot {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+.slot img,
+.row img {
+  width: 22px;
+  height: 22px;
+}
+
+.landed {
+  display: none;
+  background: var(--mark);
+}
+
+.puzzle {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.person {
+  background: #f8bbd0;
+}
+
+.drop {
+  width: min(330px, calc(100% - 28px));
+  margin: 10px 14px 22px auto;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgb(30 27 75 / 0.16), 0 0 0 1px var(--line);
+}
+
+.drop b {
+  display: block;
+  margin-bottom: 10px;
+  font: 600 15px/1.2 var(--display);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  font-size: 15px;
+}
+
+.row span:first-of-type {
+  flex: 1;
+}
+
+.dot {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--line);
+}
+
+.ghost {
+  flex: 1;
+  height: 10px;
+  border-radius: 9px;
+  background: var(--line);
+}
+
+.pin {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--mark);
+  color: var(--on-mark);
+}
+
+.chrome.pinned .pin {
+  background: var(--soft);
+  color: var(--accent);
+}
+
+.chrome.pinned .landed {
+  display: grid;
+  animation: land 0.4s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(46px) scale(0.6);
+  }
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.state::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+}
+
+.state.ok {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.state.ok::before {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+/* ---- 3. Where it lives ---- */
+
+.homes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.home {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.home:hover {
+  border-color: var(--edge);
+}
+
+.home:has(:checked) {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+
+.home:has(:disabled) {
+  border-color: var(--line);
+  opacity: 0.55;
+  cursor: default;
+}
+
+.home:has(:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.home input {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  outline: 0;
+  accent-color: var(--accent);
+}
+
+.home strong {
+  font: 600 18px/1.3 var(--display);
+}
+
+.home small {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.home svg {
+  width: 100%;
+  max-width: 190px;
+  height: auto;
+  margin-bottom: 10px;
+}
+
+.screen {
+  fill: var(--panel);
+  stroke: var(--fg);
+  stroke-width: 4;
+}
+
+.base {
+  fill: var(--fg);
+}
+
+/* ---- 4. Keys ---- */
+
+.keys {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keys li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 18px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.keys li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.keys span {
+  display: flex;
+  gap: 6px;
+}
+
+kbd {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--edge);
+  border-bottom-width: 3px;
+  border-radius: 8px;
+  background: var(--panel);
+  font: 600 14px/1 var(--display);
+}
+
+.note {
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #fff176;
+  color: #1e1b4b;
+}
+
+/* ---- Narrow windows: the passage on top ---- */
+
+@media (max-width: 860px) {
+  body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .story {
+    gap: 18px;
+    padding: 20px 20px 24px;
+  }
+
+  h1 {
+    margin-bottom: 10px;
+    font-size: 16px;
+  }
+
+  .passage {
+    font-size: clamp(22px, 6.4vw, 34px);
+    line-height: 1.42;
+  }
+
+  .promise {
+    display: none;
+  }
+
+  .stage {
+    padding: 12px 20px 40px;
+  }
+
+  .step {
+    gap: 20px;
+    margin-block: 12px auto;
+  }
+}
+
+@media (max-width: 460px) {
+  .homes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home svg {
+    max-width: 130px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

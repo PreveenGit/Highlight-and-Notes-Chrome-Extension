@@ -1,0 +1,52 @@
+/* The look of the library, the welcome page and the guide: indigo ink, marker yellow and the
+   highlight colors, like the website. Load it after theme.css, which the popup still uses. */
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --soft: #efedff; /* the side column, and buttons that sit on --bg */
+  --card: #f7f6ff;
+  --chip: #ebe8ff; /* small things on a card */
+  --tile: #ffffff; /* behind a site's icon, which may be dark in both themes */
+  --panel: #ffffff; /* menus and text boxes */
+  --fg: #1e1b4b;
+  --muted: #5a5675;
+  --line: #dcd8f5;
+  --edge: #8f88bd; /* the outline of keys and empty circles */
+  --hover: color-mix(in srgb, var(--fg) 8%, transparent);
+  --accent: #3f35c4;
+  --danger: #b3261e;
+  --success: #14693a;
+  --done: #b9f6ca; /* learned */
+  --btn: #1e1b4b;
+  --on-btn: #ffffff;
+  /* The same in both themes: marker yellow with the ink that goes on it, and indigo. */
+  --mark: #ffd92e;
+  --on-mark: #1e1b4b;
+  --band: #2b2482;
+  --shadow: 0 12px 32px rgb(30 27 75 / 0.18), 0 2px 6px rgb(30 27 75 / 0.08);
+  --display: 'Lexend', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --body: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --system: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #13121c;
+    --soft: #1d1b2b;
+    --card: #1e1c2c;
+    --chip: #322f4a;
+    --tile: #d5d1ee;
+    --panel: #282540;
+    --fg: #efeefa;
+    --muted: #b3afca;
+    --line: #37334f;
+    --edge: #7d77a3;
+    --accent: #b7b1ff;
+    --danger: #f5a29b;
+    --success: #8be0a8;
+    --done: #8be0a8;
+    --btn: #ffd92e;
+    --on-btn: #1e1b4b;
+    --shadow: 0 12px 32px rgb(0 0 0 / 0.5), 0 0 0 1px #433f60;
+  }
+}

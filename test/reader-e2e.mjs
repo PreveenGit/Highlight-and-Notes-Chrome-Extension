@@ -113,6 +113,7 @@ try {
 
     assert.equal(await tab.reader(), true);
     assert.equal(await tab.isOpen(), false);
+    await until('the change of looks to end', async () => !(await tab.run('document.documentElement.hasAttribute("data-hl-reader-switch")')));
     assert.equal(await tab.run('document.documentElement.outerHTML'), before, 'the page is as it was');
     assert.equal(await tab.run('JSON.stringify([...document.querySelectorAll("*")].map((e) => [getComputedStyle(e).display, getComputedStyle(e).color, e.getBoundingClientRect().width]))'), look, 'and looks as it did');
     await tab.close();

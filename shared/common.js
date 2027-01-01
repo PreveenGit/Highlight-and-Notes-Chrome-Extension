@@ -351,6 +351,9 @@
     return next;
   };
 
+  // "2.1" for version 2.1.3: what the popup's "New" dot goes by (settings.guideSeen).
+  HL.featureVersion = () => chrome.runtime.getManifest().version.split('.').slice(0, 2).join('.');
+
   // "OFF" on the toolbar icon while highlighting is switched off. Only for the popup
   // and the service worker: content scripts have no chrome.action.
   HL.showOnIcon = async function showOnIcon({ enabled }) {

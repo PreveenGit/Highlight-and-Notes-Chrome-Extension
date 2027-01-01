@@ -132,7 +132,8 @@
   chrome.action = {
     setBadgeText: async ({ text }) => void (icon.text = text),
     setBadgeBackgroundColor: async () => {},
-    setTitle: async ({ title }) => void (icon.title = title)
+    setTitle: async ({ title }) => void (icon.title = title),
+    getUserSettings: async () => ({ isOnToolbar: false })
   };
   chrome.sidePanel = {
     open: async (options) => console.log('[chrome-stub] sidePanel.open', options)

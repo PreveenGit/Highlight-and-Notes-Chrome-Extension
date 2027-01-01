@@ -4,7 +4,7 @@
 //   node test/sync-e2e.mjs [folder for screenshots]
 //
 // Needs Chrome, Node 22+, MongoDB on this computer, and the dailyLife repo next to this
-// one (or DAILY_LIFE=path) with quanta-service built. Ports 4001 and 5184 must be free.
+// one (or DAILY_LIFE=path) with quanta-service built (or QUANTA=path, another copy of it). Ports 4001 and 5184 must be free.
 // The extension runs from a temporary copy that points at localhost instead of the website.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DAILY = resolve(process.env.DAILY_LIFE || join(ROOT, '../../dailyLife'));
-const QUANTA = join(DAILY, 'quanta-service');
+const QUANTA = resolve(process.env.QUANTA || join(DAILY, 'quanta-service'));
 const WEB = join(DAILY, 'highlight/web-frontend');
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const SITE = 'http://localhost:5184';
@@ -39,6 +39,7 @@ function start(command, args, options) {
   return child;
 }
 async function until(what, check, ms = 15000) {
+  ms *= Number(process.env.SLOW) || 1; // SLOW=4 waits four times as long, for a busy computer
   const end = Date.now() + ms;
   let last;
   while (Date.now() < end) {
@@ -114,7 +115,12 @@ class Page {
     return result.value;
   }
   text = () => this.run('document.body.innerText');
-  see = (words, ms) => until(`"${words}" on the page`, async () => (await this.text()).includes(words), ms);
+  see = async (words, ms) => {
+    let text;
+    await until(`"${words}" on the page`, async () => (text = await this.text()).includes(words), ms).catch((err) => {
+      throw new Error(`${err.message}\n--- the page says: ${text?.slice(0, 300)}`);
+    });
+  };
   click = (label) =>
     until(`a "${label}" button`, () =>
       this.run(`(() => { const b = [...document.querySelectorAll('button, a')].find((e) => e.textContent.trim() === ${JSON.stringify(label)} && e.checkVisibility() && !e.disabled); if (b) b.click(); return !!b; })()`));
@@ -147,7 +153,7 @@ const made = (id, extra = {}) => ({ id, color: 'yellow', text: `Text of ${id}`, 
 async function main() {
   // A temporary copy of the extension, for localhost.
   const copy = join(temp, 'extension');
-  for (const item of ['manifest.json', 'background.js', 'shared', 'content', 'popup', 'library', 'guide', 'sync', 'fonts', 'icons']) cpSync(join(ROOT, item), join(copy, item), { recursive: true });
+  for (const item of ['manifest.json', 'background.js', 'shared', 'content', 'popup', 'library', 'welcome', 'guide', 'sync', 'fonts', 'icons']) cpSync(join(ROOT, item), join(copy, item), { recursive: true });
   const edit = (file, from, to) => {
     const text = readFileSync(join(copy, file), 'utf8');
     assert.ok(text.includes(from), `${file}: ${from}`);
@@ -167,8 +173,8 @@ async function main() {
   start(process.execPath, ['node_modules/vite/bin/vite.js'], { cwd: WEB });
   startChrome();
   await Promise.all([
-    until('the server', () => log.includes('listening on'), 40000),
-    until('the website', async () => (await fetch(SITE)).ok, 20000),
+    until('the server', () => log.includes('listening on'), 150000),
+    until('the website', async () => (await fetch(SITE)).ok, 150000),
     send('Extensions.loadUnpacked', { path: copy }).then(({ id }) => assert.equal(id, EXTENSION_ID))
   ]);
 
@@ -192,7 +198,7 @@ async function main() {
   const A = 'https://site.test/a';
 
   // Opened on install. It runs the page script too, which must leave sync messages alone.
-  await until('the guide', async () => (await targets()).some((t) => t.url.startsWith(`${EXTENSION}/guide/`)));
+  await until('the welcome page', async () => (await targets()).some((t) => t.url.startsWith(`${EXTENSION}/welcome/`)));
 
   await step('unconnected: nothing is sent', async () => {
     await change(A, [made('a1', { note: 'n' }), made('a2')]);
@@ -207,6 +213,30 @@ async function main() {
     await popup.shot('1-popup-off', 380, 640);
     await popup.close();
     await ext.shot('2-sync-off');
+  });
+
+  await step('unconnected: suggestions from the popup, the library and the guide', async () => {
+    const version = await ext.run('chrome.runtime.getManifest().version');
+    const sent = db.collection('highlight_suggestions');
+    const ways = {
+      popup: ['popup/popup.html', async (page) => { await page.run("document.getElementById('openSettings').click()"); await page.shot('popup-suggest', 380, 760); await page.run("document.getElementById('suggestLink').click()"); }],
+      library: ['library/library.html', async (page) => { await page.run("document.getElementById('menuButton').click()"); await page.shot('library-suggest', 420, 760); await page.click('Suggest a feature'); }],
+      guide: ['guide/guide.html', (page) => page.click('Suggest a feature or report a problem')]
+    };
+    for (const [name, [path, choose]] of Object.entries(ways)) {
+      const page = await Page.open(`${EXTENSION}/${path}`);
+      await choose(page);
+      const { targetId } = await until(`the website, from the ${name}`, async () => (await targets()).find((t) => t.url === `${SITE}/suggest?v=${version}`));
+      const form = await Page.attach(targetId);
+      await form.see(`Your extension version (${version}) is sent too`);
+      await form.run(`(() => { const e = document.querySelector('textarea'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(e, 'From the ${name}'); e.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+      await form.click('Send');
+      await form.see('Thank you');
+      assert.equal((await sent.findOne({ message: `From the ${name}` })).version, version);
+      await form.close();
+      await page.close().catch(() => {}); // the popup closes itself
+    }
+    assert.deepEqual(requests, [], 'the extension itself sends nothing');
   });
 
   await step('connecting: shows what would be uploaded, and sends none of it', async () => {
@@ -490,6 +520,24 @@ async function main() {
     assert.equal(await account(), null);
     await ext.see('Sync is off');
     await noError(ext);
+  });
+
+  await step('removed: Chrome asks why, on the website', async () => {
+    const version = await ext.run('chrome.runtime.getManifest().version');
+    const count = requests.length;
+    ext.run('chrome.management.uninstallSelf()').catch(() => {}); // the page goes away with it
+    const { targetId } = await until('the goodbye page', async () => (await targets()).find((t) => t.url === `${SITE}/goodbye?v=${version}`));
+    assert.ok(!(await targets()).some((t) => t.url.startsWith(EXTENSION)), 'the extension is gone');
+    const goodbye = await Page.attach(targetId);
+    await goodbye.see('Sorry to see you go');
+    await goodbye.see(`Your extension version (${version}) is sent too`);
+    await goodbye.run("document.querySelector('input[value=switched]').click()");
+    await goodbye.see('What does it do better?');
+    await goodbye.click('Send');
+    await goodbye.see('Your answer is on its way');
+    const answer = await db.collection('highlight_suggestions').findOne({ kind: 'goodbye' });
+    assert.deepEqual([answer.reason, answer.message, answer.version], ['switched', '', version]);
+    assert.equal(requests.length, count, 'the extension itself sends nothing');
   });
 
   assert.ok(!log.includes('Unhandled error'), 'no server errors');

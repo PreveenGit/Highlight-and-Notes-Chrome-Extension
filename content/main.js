@@ -34,7 +34,7 @@
 
   // The popup's switch. Off means no toolbar (on a selection or a clicked highlight)
   // and no shortcut; saved highlights stay on the page, and the popup and library
-  // still work. The guide's practice area is always on.
+  // still work. The practice in the welcome page and the guide is always on.
   function isOn() {
     return !!HL.demo || settings.enabled;
   }
@@ -56,8 +56,9 @@
   }
 
   // Whether selecting this text should bring up the toolbar (the popup's settings).
-  // The shortcut, and clicking a highlight, work either way.
+  // The shortcut, and clicking a highlight, work either way. Practice always has it.
   function wantsToolbar(range) {
+    if (HL.demo) return true;
     return settings.showToolbar && (settings.toolbarInEditors || !HL.painter.inEditor(range.commonAncestorContainer));
   }
 
@@ -466,7 +467,7 @@
   function rememberColor(color) {
     if (settings.defaultColor !== color) {
       settings.defaultColor = color;
-      if (!HL.demo) HL.setSettings({ defaultColor: color }); // the guide's practice saves nothing
+      if (!HL.demo) HL.setSettings({ defaultColor: color }); // practice saves nothing
     }
   }
 
@@ -532,7 +533,7 @@
     if (active && active.matches('input, textarea, select')) return null;
     const range = sel.getRangeAt(0);
     if (!range.toString().trim()) return null;
-    // The guide only allows highlighting in its practice article.
+    // The welcome page and the guide only allow it in their practice article.
     const root = HL.demoRoot && HL.demoRoot();
     if (root && !root.contains(range.commonAncestorContainer)) return null;
     return range;

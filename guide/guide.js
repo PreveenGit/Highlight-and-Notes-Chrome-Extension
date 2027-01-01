@@ -1,5 +1,5 @@
 // The Highlight guide: live counts, the practice area (the real highlighter in demo
-// mode, which saves nothing), shortcuts, what's new, and scroll effects.
+// mode, which saves nothing), shortcuts, what's new, and the current section in the top bar.
 // Loaded before the content scripts, so demo mode is on before they start.
 (() => {
   const HL = globalThis.HL;
@@ -14,7 +14,9 @@
       items: [
         'Passages now show in their highlight color, the way they look on the page.',
         'In a full tab, the views, filters and topics stay beside your highlights, and cards sit side by side when there is room.',
-        'In the side panel, colors, sorting and topics are under the filter button next to the search. Filters you turn on stay in sight, and one click takes them off.'
+        'In the side panel, colors, sorting and topics are under the filter button next to the search. Filters you turn on stay in sight, and one click takes them off.',
+        'This guide has the new look too. New here, or showing it to a friend? “Replay the welcome” at the top goes through the basics in a minute.',
+        'Tell the developer what you miss: “Suggest a feature” in the popup’s settings and the library’s ⋮ menu. You don’t need an account.'
       ]
     },
     {
@@ -147,11 +149,10 @@
     HL.store && HL.store.clear();
   });
 
-  const version = chrome.runtime.getManifest().version;
-  $('version').textContent = version;
-  if (location.hash === '#welcome') $('welcome').hidden = false;
+  $('version').textContent = chrome.runtime.getManifest().version;
+  $('suggest').href = HL.suggestUrl();
   // Seen: the popup's "New" dot goes away until the next feature update.
-  HL.setSettings({ guideSeen: version.split('.').slice(0, 2).join('.') }).catch(() => {});
+  HL.setSettings({ guideSeen: HL.featureVersion() }).catch(() => {});
 
   // ---- Your reading -----------------------------------------------------------
   async function renderStats() {
@@ -212,26 +213,12 @@
     })
   );
 
-  // ---- Scroll effects: fade sections in, mark the current section in the nav --------
-  const reveal = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) {
-        if (e.isIntersecting) {
-          e.target.classList.add('shown');
-          reveal.unobserve(e.target);
-        }
-      }
-    },
-    { threshold: 0.12 }
-  );
-  document.querySelectorAll('.reveal').forEach((n) => reveal.observe(n));
-
+  // ---- Mark the current section in the top bar ------------------------------------
   const links = [...document.querySelectorAll('.nav a')];
   const spy = new IntersectionObserver(
     (entries) => {
       for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        links.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === `#${e.target.id}`));
+        links.find((a) => a.hash === `#${e.target.id}`).classList.toggle('active', e.isIntersecting);
       }
     },
     { rootMargin: '-45% 0px -50% 0px' }

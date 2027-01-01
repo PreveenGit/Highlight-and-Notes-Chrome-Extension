@@ -21,9 +21,15 @@
 (() => {
   const HL = (globalThis.HL = globalThis.HL || {});
 
-  // The website, and its server. Sync is the only part of the extension that uses them.
+  // The website, and its server. Sync is the only part of the extension that talks to them.
   HL.SITE = 'https://highlight.preveenchandran.in';
   HL.API = `${HL.SITE}/api/highlights`;
+
+  // The website's page for sending an idea or a problem. The version goes along in the
+  // address, so an answer can fit what they have; the page says so.
+  HL.suggestUrl = () => `${HL.SITE}/suggest?v=${chrome.runtime.getManifest().version}`;
+  // And the one Chrome opens when the extension is removed, which asks why.
+  HL.goodbyeUrl = () => `${HL.SITE}/goodbye?v=${chrome.runtime.getManifest().version}`;
 
   const STORES = ['state', 'sent', 'pages'];
   let opening = null;

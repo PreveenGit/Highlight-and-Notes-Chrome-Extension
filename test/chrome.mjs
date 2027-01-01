@@ -11,6 +11,7 @@ const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function until(what, check, ms = 10000) {
+  ms *= Number(process.env.SLOW) || 1; // SLOW=4 waits four times as long, for a busy computer
   const end = Date.now() + ms;
   let last;
   while (Date.now() < end) {
@@ -28,7 +29,7 @@ export async function until(what, check, ms = 10000) {
 export async function startChrome({ width = 1100, height = 900 } = {}) {
   const temp = mkdtempSync(join(tmpdir(), 'highlight-chrome-'));
   const copy = join(temp, 'extension');
-  for (const item of ['manifest.json', 'background.js', 'shared', 'content', 'popup', 'library', 'guide', 'sync', 'fonts', 'icons']) cpSync(join(ROOT, item), join(copy, item), { recursive: true });
+  for (const item of ['manifest.json', 'background.js', 'shared', 'content', 'popup', 'library', 'welcome', 'guide', 'sync', 'fonts', 'icons']) cpSync(join(ROOT, item), join(copy, item), { recursive: true });
   const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-pipe', '--enable-unsafe-extension-debugging', `--user-data-dir=${join(temp, 'profile')}`, '--no-first-run', '--no-default-browser-check', `--window-size=${width},${height}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
   let nextId = 1;
   const waiting = new Map();

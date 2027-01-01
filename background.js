@@ -15,11 +15,18 @@ chrome.runtime.onStartup.addListener(tidyPicturesSoon);
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   // 1.8 gave Learn more its own question; earlier versions saved it as the note.
-  HL.migrateLearnQuestions().catch((err) => console.warn('[Highlight] migration failed:', err));
-  // A first install opens the guide as a welcome. Updates don't open anything: the
+  HL.migrateLearnQuestions()
+    .catch((err) => console.warn('[Highlight] migration failed:', err))
+    // Someone who just installed Highlight has nothing new to read about in the guide.
+    // After the migration, since both save the settings.
+    .then(() => reason === 'install' && HL.setSettings({ guideSeen: HL.featureVersion() }))
+    .catch((err) => console.warn('[Highlight] could not save the settings:', err));
+  // A first install opens the welcome page. Updates don't open anything: the
   // popup's "?" shows a "New" dot instead.
-  if (reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('guide/guide.html#welcome') });
+  if (reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('welcome/welcome.html') });
   createMenu().catch((err) => console.warn('[Highlight] could not add the menu:', err));
+  // Chrome remembers this one too. An update sets it again, for the version in it.
+  chrome.runtime.setUninstallURL(HL.goodbyeUrl()).catch((err) => console.warn('[Highlight] could not set the goodbye page:', err));
   tidyPicturesSoon();
 });
 
