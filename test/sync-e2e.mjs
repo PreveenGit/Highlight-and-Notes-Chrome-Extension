@@ -527,7 +527,7 @@ async function main() {
     const count = requests.length;
     ext.run('chrome.management.uninstallSelf()').catch(() => {}); // the page goes away with it
     const { targetId } = await until('the goodbye page', async () => (await targets()).find((t) => t.url === `${SITE}/goodbye?v=${version}`));
-    assert.ok(!(await targets()).some((t) => t.url.startsWith(EXTENSION)), 'the extension is gone');
+    await until('the extension to be gone', async () => !(await targets()).some((t) => t.url.startsWith(EXTENSION))); // Chrome can open the page first
     const goodbye = await Page.attach(targetId);
     await goodbye.see('Sorry to see you go');
     await goodbye.see(`Your extension version (${version}) is sent too`);
